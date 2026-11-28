@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 28 Nov 2026 – Logistics Hub › Cargo bay: new ⛽ Fuel a fleet – fill the tanks of several ships parked on the same rock from the propellant in storage there, in one approval. All ships ticked to start with; pick which stores and in what order (nearest first); not enough for them all? share it out evenly or fill them in order; best ready crew picked (can be changed). No propellant there? a button opens Production with enough to fill them. Help page updated. (A community request from Fristy.)
+
 ## 27 Nov 2026 – Logistics Hub › Production: when an input is used both by the propellant step and an earlier step (e.g. Hydrogen for Hydrogen Propellant and for Tungsten Powder), each store now gets only its own share – the fuel processing store gets what the propellant needs, the materials warehouse the rest. Before, it all went to the materials warehouse and wouldn't fit.
 
 ## 27 Nov 2026 – Logistics Hub › Fuel a ship: the message after sending now says the right thing – after moving the inputs it tells you to finish the moves and come back to start the refinery; after starting the refinery it says the propellant goes in the tank when it's done.

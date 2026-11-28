@@ -1,4 +1,4 @@
-/* ⛽ Fuel a fleet – Logistics Hub › Cargo bay – TEST ONLY (?beta=1&dock=1), Mark 27 Nov 2026
+/* ⛽ Fuel a fleet – Logistics Hub › Cargo bay – LIVE 28 Nov 2026 (Mark tested 4 ships on Jiayuguan for real), Mark 27 Nov 2026
    From Fristy's 23 Nov batch (B): "Fuel Fleet: fill all chosen ships with fuel from a number of chosen tank farms,
    and pick a crew for this action." Mark's choices (27 Nov):
    - ships parked on the SAME rock only (fuel transport ships may come in Discovery – not now)
@@ -72,7 +72,7 @@
     host = el;
     if (!k) { el.innerHTML = ''; return; }
     const esc = k.esc, all = parked();
-    let h = `<div class="card"><h2><span class="n">⛽</span>Fuel a fleet <span class="sl-tag" style="background:#2a1d08;color:#ffd28a">TEST</span></h2>
+    let h = `<div class="card"><h2><span class="n">⛽</span>Fuel a fleet</h2>
 <div class="hint" style="margin:0 0 8px">Fills the tanks of several ships parked on the same rock, from propellant already in storage there.</div>
 <style>#dk-ov .ff-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}#dk-ov .ff-card{display:flex;flex-direction:column;gap:3px;text-align:left;padding:8px 10px;border-radius:8px;border:1px solid #ffb03b55;background:#ffffff08;color:var(--ink);cursor:pointer;font:inherit;position:relative}#dk-ov .ff-card.on{border-color:#ffb03b;box-shadow:0 0 0 1px #ffb03b inset,0 0 10px #ffb03b55;background:#2a1d08}#dk-ov .ff-card.full{opacity:.55}#dk-ov .ff-card .sl-bar{display:block}#dk-ov .ff-card .ff-img{width:100%;height:80px;object-fit:contain;background:#000;border-radius:6px;margin-bottom:4px}#dk-ov .ff-card .ff-n{position:absolute;top:6px;right:8px;background:#ffb03b;color:#1a1206;border-radius:10px;padding:0 7px;font-weight:700}#dk-ov .ff-arr{background:none;border:1px solid #ffb03b55;color:var(--amber);border-radius:4px;cursor:pointer;padding:0 6px;font:inherit}#dk-ov .ff-arr:disabled{opacity:.3;cursor:default}</style>`;
     const rocks = [...new Set(all.map((x) => x.rock))].sort();

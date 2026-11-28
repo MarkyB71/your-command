@@ -287,7 +287,7 @@
   // what to put on it, with an optional "Fill it for something to make" that works out what the rock you'll make it on
   // is missing and fills the amounts in from this rock's storage. The Export for production button goes.
   const MRG = true; // LIVE 26 Nov 2026 (tested on ?beta=1 – Mark)
-  const FLEETFB = /[?&]beta=1\b/.test(location.search); // ⛽ Fuel a fleet – TEST ONLY (?beta=1), Mark 27 Nov 2026: vendor/fleetfuel.js
+  const FLEETFB = true; // ⛽ Fuel a fleet – LIVE 28 Nov 2026 (Mark tested a real send on ?beta=1): vendor/fleetfuel.js
   const FUELB = true; // ⛽ Fuel a ship – LIVE 26 Nov 2026 (tested on ?beta=1 – Mark)
   // ⛽ Make propellant straight into a ship's tank (Mark, 26 Nov – TEST ONLY ?beta=1): "the game does that – it's too hard to
   // work out how much to make, and if you make too much the refinery won't let you start". Step 5 gets a "Ship's tank" choice
