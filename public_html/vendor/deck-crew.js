@@ -156,6 +156,10 @@ body.dk-crew #main h2,body.dk-crew #main th{color:${P.lite}}
     const readyIn = (c) => { const r = raw[c.id], t = r && r.Crew && r.Crew.readyAt; return t && t > now ? t - now : 0; };
     const sortBy = (o) => (a, b) => ORDERS[o][1](a, b, readyIn);
     const crews = (D.crewList || []).filter((c) => c.roster && c.roster.length).sort(sortBy(getOrder()));
+    // by asteroid: a heading per rock, so the grouping shows even when crew names already follow their rock (Mark, 28 Nov)
+    const cardsHTML = (list, o) => { let last = null; return list.map((c) => { let hd = '';
+      if (o === 'ast') { const a = c.ast || 'Not on a rock'; if (a !== last) { last = a; hd = '<div style="grid-column:1/-1;margin:6px 0 0;font:700 12px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:' + COL + '">' + Y.esc(a) + ' · ' + list.filter((x) => (x.ast || 'Not on a rock') === a).length + '</div>'; } }
+      return hd + card(c, raw[c.id], Y); }).join(''); };
     const busyN = crews.filter((c) => { const r = raw[c.id]; return r && r.Crew && r.Crew.readyAt > now; }).length;
     const hungryN = crews.filter((c) => c.food != null && c.food < 0.5).length;
     const mates = crews.reduce((s, c) => s + c.roster.length, 0);
@@ -165,13 +169,13 @@ body.dk-crew #main h2,body.dk-crew #main th{color:${P.lite}}
       '<b style="color:#ffab3d">' + busyN + '</b> busy' + (hungryN ? ' · <b style="color:#ff6b6b">' + hungryN + '</b> hungry' : '') + '</div>' +
       (window.YICexportCrews && crews.length ? '<button type="button" class="cq-exp" title="Download a spreadsheet (CSV) of every crew and crewmate">⬇ Export crews</button>' : '') +
       (BETA && crews.length ? '<label class="cq-ord" style="display:inline-block;margin:0 12px 8px 0;font:600 12px system-ui,sans-serif;color:#cfd8e3">↕ Order <select id="cq-ord" style="margin-left:4px">' + Object.keys(ORDERS).map((o) => '<option value="' + o + '"' + (o === getOrder() ? ' selected' : '') + '>' + ORDERS[o][0] + '</option>').join('') + '</select></label>' : '') +
-      (crews.length ? ('<div class="cq-row cqg">' + crews.map((c) => card(c, raw[c.id], Y)).join('') + '</div>') : '<div class="cq-none">No crews yet</div>') +
+      (crews.length ? ('<div class="cq-row cqg">' + cardsHTML(crews, getOrder()) + '</div>') : '<div class="cq-none">No crews yet</div>') +
       '<div class="cq-bench"></div>';
     const ord = el.querySelector('#cq-ord');
     if (ord) ord.addEventListener('change', () => {
       try { localStorage.setItem(OKEY, ord.value); } catch (e) {}
       const row = el.querySelector('.cq-row');
-      if (row) { row.innerHTML = crews.slice().sort(sortBy(ord.value)).map((c) => card(c, raw[c.id], Y)).join(''); if (Y.fillFacesIn) Y.fillFacesIn(row); }
+      if (row) { row.innerHTML = cardsHTML(crews.slice().sort(sortBy(ord.value)), ord.value); if (Y.fillFacesIn) Y.fillFacesIn(row); }
     });
     el.addEventListener('click', (e) => {
       if (e.target.closest('.cq-exp')) { window.YICexportCrews(D); return; }
