@@ -94,7 +94,7 @@
       ' (refreshes every 2 minutes)' + (an ? ' · showing <b>' + esc(an) + '</b> only' : '') +
       (DLV.err ? ' · <span style="color:#ff7a7a">' + esc(DLV.err) + '</span>' : '') + '</div>';
 
-    // Trade Deck › Trade deliveries (Fristy, community request – Mark 24 Nov 2026, TEST ONLY ?beta=1): only deliveries
+    // Trade Deck › Trade deliveries (Fristy, community request – LIVE 28 Nov 2026): only deliveries
     // to and from other players – mostly sales from your marketplaces – so they can be followed from the Trade Deck too.
     if (opt.trade) {
       const tradeRecent = recent.filter(r => !(r[3][3] && r[4][3]));
@@ -184,9 +184,8 @@
   window.PAGES = window.PAGES || {};
   window.PAGES.V = drawDeliveries;
 
-  // Trade Deck console "Trade deliveries" – TEST ONLY (?beta=1). Added like the deck status pages (pages/status.js).
-  const TDB = /[?&]beta=1\b/.test(location.search);
-  if (TDB) {
+  // Trade Deck console "Trade deliveries" (Fristy – LIVE 28 Nov 2026). Added like the deck status pages (pages/status.js).
+  {
     const hook = () => {
       const main = document.getElementById('main'), after = document.getElementById('vMS') || document.getElementById('vO');
       if (!main || !after || document.getElementById('vTD')) return;

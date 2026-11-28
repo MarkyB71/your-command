@@ -7,9 +7,7 @@
    Pages are not changed: this file works on the tables after each page draws. */
 (function () {
   'use strict';
-  var VSB = true; // LIVE 19 Nov 2026 (tested on ?beta=1 – Mark)
   // NTF (LIVE 20 Nov 2026, tested on ?beta=1 – Mark): no filter box on a table inside another table (Market opened product with 8+ listings looped, adding boxes forever)
-  var NTF = true;
   // Solid band over the top of the viewscreen (behind NAVIGATION / SHIPS / rock picker) so rows and the
   // filter box scroll out of sight under it instead of showing above the stuck headings.
   var VSB_CSS =
@@ -43,7 +41,7 @@
     if (document.getElementById('yic-tbl-css')) return;
     var s = document.createElement('style');
     s.id = 'yic-tbl-css';
-    s.textContent = CSS + (VSB ? VSB_CSS : '');
+    s.textContent = CSS + VSB_CSS;
     document.head.appendChild(s);
   }
 
@@ -203,7 +201,7 @@
         mark(hs, s);
       }
       stripes(t);
-      if (t.tHead && !(NTF && t.parentNode.closest('table'))) filterBox(t, v + '|' + ti + '|' + heads(t).map(function (h) { return h.textContent.trim(); }).join('/'));
+      if (t.tHead && !(t.parentNode.closest('table'))) filterBox(t, v + '|' + ti + '|' + heads(t).map(function (h) { return h.textContent.trim(); }).join('/'));
     });
     busy = false;
     stick();
@@ -221,7 +219,7 @@
     var bar = document.querySelector('.bar[data-mv="1"]') || document.querySelector('header');
     var y = bar ? bar.getBoundingClientRect().bottom : 0;
     // On a deck viewscreen the page scrolls inside .dkr-pg, so stick to its top (below its padding) instead.
-    var pg = VSB && main && main.closest && main.closest('.dkr-pg');
+    var pg = main && main.closest && main.closest('.dkr-pg');
     if (pg) y = Math.max(y, pg.getBoundingClientRect().top + (parseFloat(getComputedStyle(pg).paddingTop) || 0));
     return Math.max(0, y);
   }
@@ -231,7 +229,7 @@
     raf = requestAnimationFrame(function () {
       raf = 0;
       if (!main) return;
-      var inPg = VSB && main.closest && main.closest('.dkr-pg');
+      var inPg = main.closest && main.closest('.dkr-pg');
       if (inPg) {                                 // CSS sticky does it on the viewscreen
         Array.prototype.forEach.call(main.querySelectorAll('thead th'), function (th) { th.style.removeProperty('transform'); });
         Array.prototype.forEach.call(main.querySelectorAll('table'), function (t) { t.__yicDy = null; });
@@ -250,8 +248,7 @@
         Array.prototype.forEach.call(t.tHead.rows, function (tr) {
           Array.prototype.forEach.call(tr.cells, function (th) {
             // !important inline beats decks.js '#deckroom .dkr-pg th{transform:none!important}'
-            if (VSB) th.style.setProperty('transform', on ? 'translateY(' + dy + 'px)' : '', on ? 'important' : '');
-            else th.style.transform = on ? 'translateY(' + dy + 'px)' : '';
+            th.style.setProperty('transform', on ? 'translateY(' + dy + 'px)' : '', on ? 'important' : '');
           });
         });
       });
@@ -260,8 +257,7 @@
 
   // VSB (LIVE 19 Nov 2026, tested on ?beta=1 – Mark): headings also stay in view on a deck viewscreen (.dkr-pg).
   // capture catches scrolling inside .dkr-pg, which doesn't bubble to window.
-  if (VSB) document.addEventListener('scroll', stick, { passive: true, capture: true });
-  else window.addEventListener('scroll', stick, { passive: true });
+  document.addEventListener('scroll', stick, { passive: true, capture: true });
   window.addEventListener('resize', stick);
 
   var obs = null, pending = 0;

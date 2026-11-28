@@ -10,7 +10,7 @@
   const S = { ship: null, prop: 'full', cargo: 'empty', leave: 0, allAst: false, fuel: false, from: null };
   let run = 0;   // stops an old calculation when the page redraws
 
-  // Adalia Prime option (community idea, Mark 15 Nov 2026 – TEST ONLY, ?beta=1): a tick box adds Adalia Prime (#1) to the
+  // Adalia Prime option (community idea, Mark 15 Nov 2026 – now live): a tick box adds Adalia Prime (#1) to the
   // table even though it isn't yours – everyone starts there and most players still fly out from it. Off to start with;
   // the choice is remembered in this browser, so ticking it makes it your default.
   const AP_ID = 1, APKEY = 'yic-travel-ap';
@@ -28,7 +28,7 @@
   // Launch windows chart
   // Can this rock make its own propellant? Every step of the chain needs a raw it can mine or a working
   // facility on it (no stock counted). Hydrogen Propellant = Hydrogen + Silica Powder + Tungsten Powder in a Refinery.
-  // st (?beta=1 test, Mark 15 Nov): what's in storage on the rock. Some chains loop round (e.g. Ammonia goes into
+  // st (Mark 15 Nov): what's in storage on the rock. Some chains loop round (e.g. Ammonia goes into
   // Ammonium Paratungstate and comes back out with Tungsten; Sulfuric Acid ↔ Sulfur Dioxide) – a loop is fine when the
   // rock already has some of it in storage to start the loop off (never propellant itself).
   function canMake(Y, D, ast, prod, seen, st) {
@@ -47,7 +47,7 @@
       Object.keys(inp).every(k => (out && out[k]) || canMake(Y, D, ast, k, seen, st)));   // catalysts that come back are fine
   }
   let REF = {};
-  // Refuel check with stock (community idea + Mark, 15 Nov 2026 – TEST ONLY, ?beta=1): a rock also counts as a refuel
+  // Refuel check with stock (community idea + Mark, 15 Nov 2026 – now live): a rock also counts as a refuel
   // stop if it has Hydrogen Propellant in storage. And a rock with a working Refinery that can get Hydrogen is flagged
   // "can make it if you bring the powders" (Silica Powder + Tungsten Powder) – still the half-propellant rule there.
   // RFN (Mark 21 Nov 2026 – LIVE, straight in): a rock only counts as "can refuel" from storage or its markets when it has at
@@ -57,7 +57,7 @@
   let NEED = 1000;
   const RST = {};   // id -> 'make' | 'stock' | 'powders' | 'no'
   const STK = {};   // id -> kg of Hydrogen Propellant stored
-  // Belt markets selling propellant (Mark, 15 Nov – ?beta=1): asteroid id -> { kg, name }, from window.BELTDATA (pages/market.js)
+  // Belt markets selling propellant (Mark, 15 Nov): asteroid id -> { kg, name }, from window.BELTDATA (pages/market.js)
   let SELL = null;
   function beltFuel(Y, B) {
     SELL = {};
@@ -185,7 +185,7 @@
     if (asts.length + (apAdd ? 1 : 0) < 2) {
       m.innerHTML = '<div class="note">You need at least two asteroids for a travel table.' + apBox() + '</div>'; apWire(m); return;
     }
-    // Test (?beta=1): only asteroids with a crew on them (a button shows them all)
+    // Test: only asteroids with a crew on them (a button shows them all)
     let hidden = 0;
     {
       const crewed = new Set((D.crewsRaw || []).filter(c => ((c.Crew && c.Crew.roster) || []).length)
@@ -194,7 +194,7 @@
       if (!S.allAst && few.length >= 2) { hidden = asts.length - few.length; asts.splice(0, asts.length, ...few); }
     }
     if (apAdd) asts.unshift({ id: AP_ID, name: 'Adalia Prime', o: apOrbit });
-    // Fuel on the belt (Mark, 15 Nov – ?beta=1): trips start from one of your rocks or Adalia Prime
+    // Fuel on the belt (Mark, 15 Nov): trips start from one of your rocks or Adalia Prime
     const fromList = (D.owned || []).filter(a => a.Orbit && a.Orbit.a)
       .map(a => ({ id: a.id, name: (a.Name && a.Name.name) || ('Asteroid #' + a.id), o: a.Orbit }))
       .sort((a, b) => a.name.localeCompare(b.name));

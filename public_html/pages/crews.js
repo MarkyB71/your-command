@@ -51,9 +51,9 @@
       (astName ? ' at or heading to <b>' + esc(astName) + '</b>' : '') +
       (starving ? ' · <b style="color:#ff7a7a">' + starving + ' crew' + (starving > 1 ? 's' : '') + ' starving</b>' : '') + '</div>';
 
-    // ⬇ Export crews (Fristy, community request – Mark 24 Nov 2026, TEST ONLY ?beta=1): a spreadsheet (CSV) of every crew
+    // ⬇ Export crews (Fristy, community request – LIVE 28 Nov 2026): a spreadsheet (CSV) of every crew
     // and crewmate – crew make-up, class, collection, title tier and bonuses. Uses all crews, not just the filtered ones.
-    if (XPB) h += '<div style="text-align:center;margin:0 0 10px"><button type="button" id="crExport" style="cursor:pointer">⬇ Export crews (CSV)</button></div>';
+    h += '<div style="text-align:center;margin:0 0 10px"><button type="button" id="crExport" style="cursor:pointer">⬇ Export crews (CSV)</button></div>';
 
     // Sort + hide-empty controls
     h += '<div style="text-align:center;margin:0 0 12px"><label style="font-weight:bold">Sort crews by: <select id="crSort">' +
@@ -77,12 +77,11 @@
     m.innerHTML = h;
     Y.fillFacesIn(m);
 
-    if (XPB) m.querySelector('#crExport').addEventListener('click', () => exportCrews(D));
+    m.querySelector('#crExport').addEventListener('click', () => exportCrews(D));
     m.querySelector('#crSort').addEventListener('change', e => { window.crSort = e.target.value; Y.draw(); });
     m.querySelector('#crHide').addEventListener('change', e => { window.crHide = e.target.checked; Y.draw(); });
   }
 
-  const XPB = /[?&]beta=1\b/.test(location.search);
   const COLL = { 1: 'Arvad Specialist', 2: 'Arvad Citizen', 3: 'Arvad Leadership', 4: 'Adalian' };
   function exportCrews(D) {
     const cm = D.crewmates || {}, CL = typeof CMC !== 'undefined' ? CMC : {}, TR = typeof CMT !== 'undefined' ? CMT : {};

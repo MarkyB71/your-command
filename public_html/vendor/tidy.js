@@ -657,7 +657,7 @@ ${plan.fill.sort((a, b) => Math.max(b[1], b[2]) - Math.max(a[1], a[2])).map(([n,
     }
   }
 
-  // In the Logistics Hub (Mark, 10 Nov – moved there, beta): dock.js draws it on the viewscreen via YICTIDY.render(el)
+  // In the Logistics Hub (Mark, 10 Nov – moved there): dock.js draws it on the viewscreen via YICTIDY.render(el)
   let hubEl = null;
   const isOn = () => !!(hubEl && hubEl.isConnected);
   window.YICTIDY = { render: (el) => { hubEl = el; page(el); } };

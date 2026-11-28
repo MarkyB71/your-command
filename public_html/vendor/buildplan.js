@@ -26,7 +26,7 @@ function canMk(Y,D,ast,prod,seen){if(+prod<=22){const c=ast.Celestial||{};const 
   return(MK[prod]||[]).some(([,pt,inp,,out])=>has(pt)&&Object.keys(inp).every(k=>(out&&out[k])||canMk(Y,D,ast,k,seen)))}
 /* Shipyard tab (LIVE 31 Oct 2026, tested on ?beta=1 first) – ship parts such as Habitation Modules; whole ships stay in the Construction planner (they are built in the dry dock, type 5) */
 const PTABS=[1,2,3,4];
-/* HLP (?beta=1, 7 Nov 2026, Mark): another rock counts if it can make an item with only some ingredients flown in from your other rocks (e.g. Lead: Troilite there, Sulfur Dioxide from elsewhere) */
+/* HLP (7 Nov 2026, Mark): another rock counts if it can make an item with only some ingredients flown in from your other rocks (e.g. Lead: Troilite there, Sulfur Dioxide from elsewhere) */
 let run=0;
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -51,7 +51,7 @@ export function drawBuildPlan(m){
   const Y=window.YIC;if(!Y)return;
   const D=Y.D||{},PX=D.products||{},A=asteroids(),me=++run;
   if(!A.length){m.innerHTML='<div class="note">No asteroids found for this wallet.</div>';return}
-  /* beta (Mark, 29 Oct): pick a rock first – nothing is planned until one is chosen (a rock in the top box counts) */
+  /* Mark, 29 Oct: pick a rock first – nothing is planned until one is chosen (a rock in the top box counts) */
   {const s=document.getElementById('ast'),v=s&&s.value!==''?(Y.asts[+s.value]||{}).id:null;if(v&&A.find(a=>a.id===v)){S.ast=v;S.picked=true}else if(!(S.picked&&A.find(a=>a.id===S.ast&&a.i===null)))S.picked=false}
   if(!S.picked){const PM0=S.mode==='prod';
     m.innerHTML='<style>'+CSS+'#bpw .bp-need{flex-direction:column;align-items:center;text-align:center;gap:10px;padding:18px 4px}#bpw .bp-need select{font-size:17px;padding:8px 12px;border:2px solid #ffd24a;box-shadow:0 0 16px -2px #ffd24a;border-radius:8px;min-width:0!important}#bpw .bp-need b{font-size:18px;color:#ffd24a}</style><div id="bpw"><div class="bp-bar bp-need"><b>👉 First, pick the rock you want to '+(PM0?'make things on':'build on')+'</b><select id="bpA"><option value="">– Pick a rock –</option>'+A.map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('')+'</select><span class="a">Everything below is worked out for that rock: its stock, what it can mine and the buildings on it.</span></div></div>';
@@ -126,7 +126,7 @@ export function drawBuildPlan(m){
     if(fl.length)return'<em class="bp-cb fl" title="Fly in: '+esc(fl.map(k=>{const t=window.YICSRCTXT?window.YICSRCTXT(k,E.fly[k],S.ast):'';return nm(k)+(t?' ('+t.replace(/&#(\d+);/g,(x,n)=>String.fromCharCode(n))+')':'')}).join(', '))+'">✈ Fly some in</em>';
     if(nf.length)return'<em class="bp-cb pt" title="Needs '+esc(nf.map(t=>PTYPE[t]).join(' and '))+' here">⚒ Needs '+esc(nf.map(t=>PTYPE[t]).join(' + '))+'</em>';
     return'<em class="bp-cb mk bp-go" role="button" tabindex="0" data-go="'+k+'" title="Open in The SkippyChain (new tab)">⚒ Make it here ↗</em>'};
-  /* NFC (community idea, Mark 15 Nov 2026 – TEST ONLY ?beta=1): something none of your rocks has is only followed down to
+  /* NFC (community idea, Mark 15 Nov 2026 – now live): something none of your rocks has is only followed down to
      raw materials if this rock has the buildings to make it (Habitation Modules on Zolex with no Shipyard were turned into
      raws to fly in). Otherwise it's flagged as missing – buy it, or make it on a rock that can. */
   const facNeed=r=>{const E=expand(stk,canMine,[[r.id,r.short]],UC1,AW);return E.USED[r.id]?Object.keys(E.fac).filter(t=>!myFac(t)):null};
@@ -211,7 +211,7 @@ export function drawBuildPlan(m){
     const howTxt=(c,it)=>{const h=c.can[it.k];if(h.how==='help')return'<span class="part">make it there</span> <span class="a">('+esc(h.R?h.R[0]:'')+' · '+h.fac.map(t=>(myFac(t,c.id)?'✓ ':'✗ ')+esc(PTYPE[t])).join(', ')+')</span><div class="a">– '+helpTxt(h)+'</div>';if(h.how==='stock')return'<span class="ok">in stock</span>';if(h.how==='mine')return'<span class="bp-mn">mine it there</span>';
       return'<span class="part">make it there</span> <span class="a">('+esc(h.R?h.R[0]:'')+' · '+h.fac.map(t=>(myFac(t,c.id)?'✓ ':'✗ ')+esc(PTYPE[t])).join(', ')+')</span>'};
     const posN=pick.filter(c=>!ready(c.id).length).length;
-    /* Fleet (community idea, Mark 15 Nov – TEST ONLY ?beta=1): tick several of the ships parked at a pick-up rock; the load is
+    /* Fleet (community idea, Mark 15 Nov – now live): tick several of the ships parked at a pick-up rock; the load is
        shared so each ship carries about the same weight (a ship with less room takes what fits, the others share the rest) */
     const fleetHTML=(c,kg)=>{const rd=ready(c.id);if(rd.length<2)return'';
       S.fleet=S.fleet||{};let sel=(S.fleet[c.id]||[rd[0].id]).filter(id=>rd.some(sh=>sh.id===id));if(!sel.length)sel=[rd[0].id];S.fleet[c.id]=sel;
@@ -277,7 +277,7 @@ export function drawBuildPlan(m){
       const thenOne=async ln=>{const ft=ln.querySelector('.bp-ft'),sh=(D.ships||[]).find(z=>String(z.id)===ln.dataset.ship),a=O[ln.dataset.from],b=O[S.ast];
         if(!sh){ft.textContent='(no ship chosen yet)';return}if(!a||!b){ft.textContent='(distance unknown)';return}
         const load=Math.min(+ln.dataset.kg,sh.capM/1000);let f=null;ft.textContent='(working out…)';
-        /* NFC (Mark 15 Nov – TEST ONLY): fuel slider (S.fuel 'pct' = S.fpc % of the tank) and the new refuel rule from Navigation:
+        /* NFC (Mark 15 Nov – now live): fuel slider (S.fuel 'pct' = S.fpc % of the tank) and the new refuel rule from Navigation:
            the build rock also counts as a refuel stop if it holds 1 t+ of propellant, sells it on the belt, or is Adalia Prime */
         const SH0=(T.SHIPS||{})[sh.st],pct=(S.fuel==='pct')&&SH0,full=(S.fuel==='full')&&SH0,P=full?SH0[2]/1000:pct?SH0[2]/1000*(S.fpc||100)/100:sh.prop*1000,dAst=(D.owned||[]).find(x=>x.id===S.ast)||{};
         const refHere=()=>{if(S.ast===1)return true;const a=A.find(x=>x.id===S.ast),n=a&&a.i!==null?((Y.tot[a.i]||{})[170]||0):0;if((Y.kg?Y.kg(170,n):n)>=1000)return true;

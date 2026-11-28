@@ -160,8 +160,8 @@
   const BTYPES = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
   const bName = (k) => { try { return window.YICBL[k][0]; } catch (e) { return 'Building'; } };
   const guessB = (t) => { t = String(t || '').toLowerCase(); return BTYPES.find((k) => t.includes(bName(k).toLowerCase())) || '9'; };
-  let needsFor = null, procFor = null, editFor = null; // editFor: note being edited (✎, Mark 13 Nov – TEST ONLY)
-  // 🚚 notes → Logistics Hub (Mark, 13 Nov – TEST ONLY ?beta=1): a ⚙ box can open Production with its rock, product and
+  let needsFor = null, procFor = null, editFor = null; // editFor: note being edited (✎, Mark 13 Nov – now live)
+  // 🚚 notes → Logistics Hub (Mark, 13 Nov – now live): a ⚙ box can open Production with its rock, product and
   // amount filled in; a 📦 box's short items each get a "make ›" link. The hub still goes through the airlock and sends
   // nothing until you approve.
   // can this rock make it? – a finished building of a kind that has a process for it (Mark, 13 Nov: "make ›" on a

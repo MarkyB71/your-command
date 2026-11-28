@@ -1,4 +1,4 @@
-/* ⛽ Fuel a ship – Logistics Hub › Cargo bay – TEST ONLY (?beta=1&dock=1), Mark 26 Nov 2026
+/* ⛽ Fuel a ship – Logistics Hub › Cargo bay – now live, Mark 26 Nov 2026
    Mark: "use the hub to work out how much fuel is needed in a ship, then start the process and send it to the ship".
    1. Ship – one of your ships parked on a rock (shows what's in its tank now).
    2. How much – fills the tank to the top (Mark, 26 Nov: "work out how much to fill the ship", not a flight).

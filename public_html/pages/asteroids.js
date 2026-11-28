@@ -456,7 +456,7 @@
           }
           ctx.fillStyle = '#c4adff'; ctx.font = '10px system-ui,sans-serif'; ctx.fillText(ds.length + ' docked', q[0] + 8, q[1] + 16);
         };
-        // Ships tick box (Mark, 21 Nov – beta): hide the ships and courses to declutter; saved in the browser
+        // Ships tick box (Mark, 21 Nov): hide the ships and courses to declutter; saved in the browser
         const SHK = 'yic-map-ships';
         let shipsOn = (() => { try { return localStorage.getItem(SHK) !== '0'; } catch (e) { return true; } })();
         const shipLayer = () => {

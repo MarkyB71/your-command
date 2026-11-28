@@ -8,9 +8,8 @@
   const PRODUCTION_TYPES = [2, 3, 4, 5, 6];   // extractor, refinery, bioreactor, factory, shipyard
   const STATE = { run: ['#0ca30c', 'Working'], done: ['#fab219', 'Finished – collect'], idle: ['#d03b3b', 'Idle'],
     build: ['#36a7cd', 'Being built'], built: ['#fab219', 'Built – ready to finish'] };
-  // Non-production buildings (Storage / market, Spaceport, Habitat status – ?beta=1)
+  // Non-production buildings (Storage / market, Spaceport, Habitat status)
   Object.assign(STATE, { ok: ['#0ca30c', 'Operating'], warn: ['#fab219', 'Nearly full (75%+)'], full: ['#d03b3b', 'Full (90%+)'] });
-  const LIM = /[?&]beta=1\b/.test(location.search); // habitat / spaceport limits – TEST ONLY (?beta=1), Mark 24 Nov 2026
   Object.assign(STATE, { delay: ['#fab219', 'Launches delayed'], dkfull: ['#d03b3b', 'Full (50 ships)'], hbdrop: ['#fab219', 'Bonus dropping'], hbnone: ['#d03b3b', 'No bonus (1,000)'] });
   const RANK = { idle: 0, full: 0, dkfull: 0, hbnone: 0, done: 1, built: 1, warn: 1, delay: 1, hbdrop: 1, run: 2, ok: 2, build: 3 };
   // Buildings under construction listed with their time left (LIVE 2 Nov 2026, tested on ?beta=1 – Mark)
@@ -18,7 +17,7 @@
   const dot = s => '<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + STATE[s][0] +
     ';margin-right:7px;vertical-align:middle"></span>' + STATE[s][1];
 
-  // types = which building types to list; label = what to call them (Mining status: extractors only – ?beta=1, Mark 12 Nov)
+  // types = which building types to list; label = what to call them (Mining status: extractors only, Mark 12 Nov)
   function drawStatus(m, types, label) {
     types = types || PRODUCTION_TYPES;
     label = label || 'production buildings';
@@ -141,9 +140,9 @@
       const nm = (b.Name && b.Name.name) || '';
       const n = nm ? (D.ships || []).filter((x) => !x.fl && x.place === nm).length : 0;
       const mine = n ? pl(n, 'ship') + ' of yours docked' : 'None of your ships docked';
-      // LIM (Fristy, community request – Mark 24 Nov 2026, TEST ONLY ?beta=1). Game rules (SDK dock.js): a spaceport holds
+      // Spaceport + Habitat limits (Fristy, community request – LIVE 28 Nov 2026). Game rules (SDK dock.js): a spaceport holds
       // 50 ships; launches get a delay once more than 25 are docked – 720 game seconds (30 real seconds) for each ship over 25.
-      if (LIM && b.Dock) {
+      if (b.Dock) {
         const d = +b.Dock.dockedShips || 0, over = Math.max(0, d - 25), sec = over * 30;
         const delay = over ? 'launch delay about ' + (sec < 60 ? sec + ' s' : Math.round(sec / 60) + ' min') : (25 - d) + ' more before launches are delayed';
         return { s: d >= 50 ? 'dkfull' : over ? 'delay' : 'ok', what: d + ' of 50 ships docked (all players) – ' + delay + ' · ' + mine };
@@ -153,9 +152,9 @@
     if (bt === 9) {
       const n = (D.crewList || []).filter((c) => c.mates && +c.stn === +b.id).length;
       const mine = n ? pl(n, 'crew') + ' stationed here' : 'None of your crews here';
-      // LIM: game rules (SDK station.js): a Habitat holds 1,000 crewmates and gives a +20% bonus; above 500 the bonus
+      // Game rules (SDK station.js): a Habitat holds 1,000 crewmates and gives a +20% bonus; above 500 the bonus
       // shrinks evenly, down to nothing at 1,000.
-      if (LIM && b.Station) {
+      if (b.Station) {
         const p = +b.Station.population || 0, bonus = p > 500 ? 20 * (1 - (Math.min(p, 1000) - 500) / 500) : 20;
         const left = p < 500 ? (500 - p).toLocaleString('en-GB') + ' more before the bonus starts to drop' : 'bonus now +' + (Math.round(bonus * 10) / 10) + '% (drops to 0 at 1,000)';
         return { s: p >= 1000 ? 'hbnone' : p > 500 ? 'hbdrop' : 'ok', what: p.toLocaleString('en-GB') + ' of 1,000 crewmates (all players) – full +20% bonus up to 500, ' + left + ' · ' + mine };
@@ -177,7 +176,7 @@
         : '<b data-fin="' + j.fin + '">' + Y.tLeft(j.fin, now) + '</b>') : '').join('<br>') + '</td></tr>';
   }
 
-  // Decks by crew + building (?beta=1 test): each deck gets a status page for its own buildings –
+  // Decks by crew + building : each deck gets a status page for its own buildings –
   // Mining: extractors, Science Lab: bioreactors, Trade: marketplaces + storage, Flight: spaceports, Crew: habitats,
   // Engineering's Status: refinery, factory, shipyard (Mark, 12 Nov).
   window.PAGES = window.PAGES || {};

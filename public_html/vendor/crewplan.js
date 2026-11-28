@@ -105,7 +105,7 @@ export function drawCrewPlan(m){
 
   function draw(){
     m.innerHTML='';
-    const top=el('div','cp-top');m.appendChild(top); /* title, help, bar and spare bench stay put while the crews scroll (Mark, 9 Nov – beta) */
+    const top=el('div','cp-top');m.appendChild(top); /* title, help, bar and spare bench stay put while the crews scroll (Mark, 9 Nov) */
     top.appendChild(el('h2','cp-title','Crew planner'));
     top.appendChild(el('div','note','Drag a crewmate onto another crew (or click a crewmate, then click a crew) to see how the bonuses change. Gold border = changed. This is a planner only – nothing changes in the game. In Influence, crewmates can only swap between crews in the same place.'));
     const bar=el('div','cp-bar'),js=el('select'),qs=el('input'),rs=el('button',null,'Reset all');

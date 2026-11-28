@@ -19,9 +19,7 @@
   const COL = '#4f90ff'; // Scientist blue – the Science Lab colour
   const S = { sel: new Set(), raw: 0, rock: '' };
   // LIVE 27 Nov 2026 (tested on ?beta=1 – Mark): pick a type you own a scanned rock of → the tubes fill to that rock's abundance
-  const BETA = true;
   // LIVE 27 Nov 2026 (tested on ?beta=1 – Mark): a table of every scanned rock's abundances – best rock for each raw lit up
-  const TBL = true;
 
   const CSS = `.rt-h{color:#c9d6e8;font-size:15px;font-weight:600;margin:4px 0 2px}
 .rt-note{color:#8b9ab0;font-size:13px;margin:0 0 10px}
@@ -175,7 +173,7 @@
     const sel = types.filter((t) => S.sel.has(t.n));
     let has = (p) => sel.some((t) => t.r.has(p));
     // BETA: one of your scanned rocks picked → its abundances
-    const sc = BETA ? scanned(Y) : {};
+    const sc = scanned(Y);
     const rks = sel.flatMap((t) => sc[t.n] || []);
     if (!rks.some((r) => r.id === S.rock)) S.rock = '';
     const R = S.rock ? rks.find((r) => r.id === S.rock) : null;
@@ -217,7 +215,7 @@
       });
       h += '</div></div>';
     });
-    if (TBL) {
+    {
       const all = scanned(Y);
       if (Object.keys(all).length) {
         if (!Y.ABM) { if (!Y.abLoad) Y.abLoad = import('./abund.js?v=' + Y.VER).then((x) => { Y.ABM = x; if (m.querySelector('.rt-types')) page(m); }).catch(() => {}); }

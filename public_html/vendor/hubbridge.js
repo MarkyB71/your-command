@@ -109,7 +109,7 @@
     return { idle, docked, ships: ships.length, feed, hungry, dels, now };
   }
 
-  // Hub tidy-up (Mark, 14 Nov – TEST ONLY ?beta=1): 4 consoles, 2 each side. Deliveries + Storage Management go into Storage.
+  // Hub tidy-up (Mark, 14 Nov – now live): 4 consoles, 2 each side. Deliveries + Storage Management go into Storage.
   const STATIONS4 = [
     // order left to right (Mark, 21 Nov): Storage · Galley · chair · Production · Cargo bay
     { m: 'tidy', name: 'Storage', ico: '🗄', col: '#c98a3a', ry: 13, k: 'store' },
@@ -153,7 +153,7 @@
       (S.incErr ? `<div class="src" style="color:var(--red)">${esc(S.incErr)}</div>` : del ? '<div class="src">Each one shows up in the game as a Surface Transfer for the crew that sent it. When it says Ready, use <b>Finish All Ready Items</b> on that crew.</div>' : '<div class="src">Nothing on its way right now.</div>') +
       '</div>';
   }
-  // Storage console (TEST ONLY): 🗄 Storage tidy · 📦 Storage Management · 🚚 Deliveries
+  // Storage console (now live): 🗄 Storage tidy · 📦 Storage Management · 🚚 Deliveries
   function storage(m, S, render) {
     const t = S.smode || 'tidy';
     const b = (v, x) => `<button type="button" class="dk-shipbtn${t === v ? ' on' : ''}" data-smode="${v}" style="cursor:pointer">${x}</button>`;

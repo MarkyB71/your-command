@@ -528,7 +528,7 @@
     m.innerHTML = h + planH;
   }
 
-  // Today's workload drawn somewhere else – the Captain's log's 🗓 Today tab (vendor/captainslog.js, Mark 10 Nov – beta)
+  // Today's workload drawn somewhere else – the Captain's log's 🗓 Today tab (vendor/captainslog.js, Mark 10 Nov)
   // ai: which rock (index into the rock list, '' = all rocks) – the Today tab has its own picker, so it doesn't
   // follow the rock picked on another deck (Mark, 10 Nov 22:27: "Today seems to be fixed to one asteroid")
   window.YICdrawToday = (el, ai) => {
@@ -578,7 +578,7 @@
   ];
   // The SkippyChain gets its own gold console in front of the captain's chair (Mark, 29 Oct). Beta test.
   Object.assign(DECKS[3], { k: 'P', alt: '' });
-  // Decks by BUILDING colour (Mark, 12 Nov 2026) – TEST ONLY on ?beta=1 (same flag as vendor/decks.js).
+  // Decks by BUILDING colour (Mark, 12 Nov 2026) – now live (same flag as vendor/decks.js).
   // Six stations, three each side so the chair stays central: one per crew class + its buildings (Mark).
   DECKS.splice(0, DECKS.length,
       { k: 'C', id: 'crew', name: 'Crew Quarters', role: 'All crews', col: '#ffff00', ry: 15, dots: [['#ffff00'], 'Habitat'] },
@@ -689,7 +689,7 @@
     (D.allB || []).forEach((b) => {
       const B = b.Building || {};
       if (B.status === 3 && B.buildingType === 1) wh++;
-      // beta: extractors get their own Mining station
+      // extractors get their own Mining station
       if ((B.status === 3) && B.buildingType === 2) {
         const busy = (b.Extractors || []).some((x) => x.status === 1);
         if (busy) xRun++; else xIdle++;

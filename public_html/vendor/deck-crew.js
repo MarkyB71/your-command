@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   if (!window.YICDECKS) return;
-  // Crew Quarters in Habitat yellow on ?beta=1 (decks by crew + building – Mark trying it, 13 Nov 2026)
+  // Crew Quarters in Habitat yellow (decks by crew + building, 13 Nov 2026)
   const COL = '#ffff00';
   const P = { rgb: '255,255,0', lite: '#fff59a', pale: '#fffbd0', mute: '#a8a68a', d1: '#21200f', d2: '#110f06', d3: '#16150a', d4: '#38361f', d5: '#3d3b24', d6: '#2c2a17', d7: '#1c1b0e' };
   const CLASS_COL = { 1: '#884fff', 2: '#e0282e', 3: '#ff8c1a', 4: '#ffd94f', 5: '#4f90ff' };

@@ -65,10 +65,7 @@ function wNameBox(pen) {
   DECKS[3].pages.push('LL');
   // Spectral Type Raws (Mark, 10 Nov 2026) – LIVE 11 Nov: raw materials on each asteroid type (vendor/rocktypes.js)
   DECKS[3].pages.push('RT');
-  // Storage tidy (Mark, 6 Nov 2026) – TEST ONLY on ?beta=1: renames storage to the "Skippy's X" standard (vendor/tidy.js)
-  // moved into the Logistics Hub's 🗄 Storage console (Mark, 10 Nov) – no longer an Engineering page
-  // if (/[?&]beta=1\b/.test(location.search)) DECKS[4].pages.push('ST');
-  // Decks by BUILDING colour (Mark, 12 Nov 2026) – TEST ONLY on ?beta=1. Players see the building
+  // Decks by BUILDING colour (Mark, 12 Nov 2026) – now live. Players see the building
   // colours while playing, and new buildings in Discovery just get a new deck. Colours = the game's
   // Building Categories (same table as the extension's lotcolours.js). Old layout stays for everyone else.
   DECKS.splice(1, DECKS.length - 1,
@@ -78,10 +75,10 @@ function wNameBox(pen) {
       { id: 'eng', name: 'Engineering', ico: '🏭', col: '#e8645a', bld: 'Refinery · Factory · Shipyard · Warehouse', pages: ['P', 'U', 'D', 'T', 'B', 'V', 'L', 'LL'] },
       { id: 'sci', name: 'Science Lab', ico: '🔬', col: '#4f90ff', bld: 'Bioreactor', pages: ['A', 'RT', 'BS'] },
       { id: 'trade', name: 'Trade Deck', ico: '💰', col: '#57ff65', bld: 'Marketplace', pages: ['K', 'Y', 'M', 'W', 'O', 'MS'] });
-  // Trade deliveries console (Fristy, community request – Mark 24 Nov 2026, TEST ONLY ?beta=1; page in pages/deliveries.js)
-  if (/[?&]beta=1\b/.test(location.search)) { const td = DECKS.find((d) => d.id === 'trade'); if (td) td.pages.push('TD'); }
+  // Trade deliveries console (Fristy, community request – LIVE 28 Nov 2026; page in pages/deliveries.js)
+  { const td = DECKS.find((d) => d.id === 'trade'); if (td) td.pages.push('TD'); }
   window.YICDECKLIST = DECKS;
-  // TOP BAR LAYOUT (Mark, 11 Nov – built 13 Nov, TEST ONLY ?beta=1): left = Play Influence; middle = SWAY, Deck controls,
+  // TOP BAR LAYOUT (Mark, 11 Nov – built 13 Nov, now live): left = Play Influence; middle = SWAY, Deck controls,
   // Refresh Game Data; right (personal corner) = Search, Command Deck, wallet + ✎, Help. Done with CSS order + auto margins
   // (sway.js skips its own centring and midRf() leaves Refresh in the row while this is on).
   window.YICBAR2 = true;
@@ -643,7 +640,7 @@ body:has(#deckbar .dk-hubtab) #dkhub{display:none!important}
           '<button type="button" class="dk' + (x === d ? ' on' : '') + '" data-deck="' + x.id + '" style="--dc:' + x.col +
           '"><i class="dl"></i>' + x.name + '</button>' +
           // Logistics Hub as a deck tab, in its orange, right after The Bridge so it's one click to switch (Mark, 10 Nov 2026)
-          // – TEST ONLY (?beta=1); replaces the tool-row button
+          // – now live; replaces the tool-row button
           ((i === 0) ? '<button type="button" class="dk dk-hubtab" style="--dc:#ffb03b" title="Opens the page that acts in the game – it only sends what you approve in your wallet"><i class="dl"></i>Logistics Hub</button>' : ''),
       ).join('') +
       '</div><div class="dk-sub">' +

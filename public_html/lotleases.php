@@ -1,5 +1,5 @@
 <?php
-// Lot leases (Mark, 5 Nov 2026 – test ?beta=1) – who leases which lots on ANY asteroid, and the owner's lease offer.
+// Lot leases (Mark, 5 Nov 2026 – now live) – who leases which lots on ANY asteroid, and the owner's lease offer.
 // Public game data only. Gentle on the game's server: one shared answer per asteroid, kept for 30 minutes,
 // read 500 lots per request with a short pause between requests.
 // ?a=<asteroid number>  or  ?n=<asteroid name>

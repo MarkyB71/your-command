@@ -1,4 +1,4 @@
-/* Logistics Hub (was "Loading Dock" – renamed by Mark 8 Nov) – Skippy's Awesome Command Deck – TEST ONLY (?beta=1&dock=1), 8 Nov 2026
+/* Logistics Hub (was "Loading Dock" – renamed by Mark 8 Nov) – Skippy's Awesome Command Deck – now live, 8 Nov 2026
    Design: project doc claude/loading-dock-idea-2026-11-08.md (Mark).
    Pick a rock, a warehouse/tank farm, a building and a process; the page works out the inputs, finds them in
    your other storage on that rock, lists what must be flown in, picks a crew (with an option to feed it),
@@ -18,7 +18,7 @@
       a.title = 'Opens a page that acts in the game – it can send moves and process starts from your wallet, only when you approve them';
       a.href = (() => { const u = new URLSearchParams(location.search); ['mk', 'q', 'rock'].forEach((x) => u.delete(x)); u.set('dock', '1'); return location.pathname + '?' + u.toString(); })();
       a.style.cssText = 'display:inline-block;padding:5px 10px;border-radius:8px;border:1px solid #ffb03b;color:#ffd28a;background:#2a1d08;text-decoration:none;font-weight:600;font-size:12px;line-height:1.2;white-space:nowrap;order:8';
-      // the deck bar's own Logistics Hub tab replaces it; it showed loose on the page for a moment on load (Mark, 13 Nov – TEST ONLY ?beta=1)
+      // the deck bar's own Logistics Hub tab replaces it; it showed loose on the page for a moment on load (Mark, 13 Nov – now live)
       a.style.display = 'none'; // LIVE 13 Nov 2026 (tested on ?beta=1 – Mark)
       document.body.appendChild(a);
     };
@@ -226,7 +226,7 @@ ${R.map(route).join('')}
     setTimeout(() => { minDone = true; maybe(); }, 4500);
     try {
       speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance('Welcome to the centre where all the moves come together.') /* LIVE 13 Nov 2026 */ /* the airlock now says 'Entering the Logistics Hub' (Mark, 13 Nov – TEST ONLY) */; u.rate = 0.95; u.pitch = 0.8; u.volume = 0.9;
+      const u = new SpeechSynthesisUtterance('Welcome to the centre where all the moves come together.') /* LIVE 13 Nov 2026 */ /* the airlock now says 'Entering the Logistics Hub' (Mark, 13 Nov – now live) */; u.rate = 0.95; u.pitch = 0.8; u.volume = 0.9;
       if (window.YICvoice && !YICvoice.apply(u)) throw 0; // player chose no voice (Deck controls, test)
       u.onstart = () => { spoke = true; }; u.onend = () => setTimeout(() => { said = true; maybe(); }, 400); u.onerror = () => { said = true; maybe(); };
       setTimeout(() => speechSynthesis.speak(u), 350); // Chrome/Brave drop a speak() made straight after cancel()
@@ -582,7 +582,7 @@ ${R.map(route).join('')}
   //    origin(5,id), origin_slot, destination(5,id), destination_slot, caller_crew(1,id)]  → 15 values
   function startCall(c) {
     const mag = BigInt(Math.round(c.runs)) * 4294967296n;
-    const data = [5, c.b.id, c.slot || 1, PID[c.r.name], c.p, mag, 0, 5, c.from.id, SLOT, ...(c.to.ship ? [6, c.to.id, c.to.slot || 1] : [5, c.to.id, SLOT]), 1, c.crew || S.mover]; // c.to.ship: output straight into a ship's propellant slot (Mark, 26 Nov – TEST ONLY ?beta=1) // c.crew: Production's process crew (Mark, 9 Nov – LIVE 9 Nov)
+    const data = [5, c.b.id, c.slot || 1, PID[c.r.name], c.p, mag, 0, 5, c.from.id, SLOT, ...(c.to.ship ? [6, c.to.id, c.to.slot || 1] : [5, c.to.id, SLOT]), 1, c.crew || S.mover]; // c.to.ship: output straight into a ship's propellant slot (Mark, 26 Nov – now live) // c.crew: Production's process crew (Mark, 9 Nov – LIVE 9 Nov)
     return { contract_address: DISPATCHER, entry_point: 'run_system', calldata: [short('ProcessProductsStart'), hex(data.length), ...data.map(hex)] };
   }
   // APPROVAL SIZE (go-live item 1, Mark 8 Nov): one failing action cancels the whole approval, so actions go in
@@ -654,7 +654,7 @@ ${R.map(route).join('')}
       try { localStorage.setItem('yicLastSent', JSON.stringify(S.lastSent)); } catch (e) {}
       S.sentAt = Date.now(); S.busy = false; render(); setTimeout(() => { loadDeliveries().then(render); }, 150000);
       say('✓ Sent to the game. ' + (h ? `Transaction <a href="https://voyager.online/tx/${esc(h)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${esc(String(h).slice(0, 10))}…</a>. ` : '') + 'Finish the deliveries in the game with Finish All Ready Items, then press ↻ Check the game again.' +
-        // which crew to finish with, with an in-game link (Mark, 9 Nov: hard to find the crew afterwards) – TEST ONLY
+        // which crew to finish with, with an in-game link (Mark, 9 Nov: hard to find the crew afterwards) – now live
         crewLink(S.moverObj, esc));
     } catch (e) {
       const t = String((e && e.message) || e || '');
@@ -681,9 +681,9 @@ ${R.map(route).join('')}
     S.feedCalls = null; S.srcRock = null; // only Production / Cargo bay (prodplan.js) set these, each time they draw
     const LB = window.YICHUBBRIDGE;
     if (LB) { m = LB.screen(m, S, render); if (!m) return; }
-    // new Production screen (Mark, 9 Nov – TEST ONLY, vendor/prodplan.js): rock → what to make + amount → what you need → processes
+    // new Production screen (Mark, 9 Nov – now live, vendor/prodplan.js): rock → what to make + amount → what you need → processes
     // 🗄 Storage tidy (Mark, 10 Nov – moved into the hub; LIVE 13 Nov 2026)
-    if (LB && S.mode === 'tidy' && LB.storage) { LB.storage(m, S, render); return; } // Storage console: tidy · Storage Management · Deliveries (Mark, 14 Nov – TEST ONLY ?beta=1)
+    if (LB && S.mode === 'tidy' && LB.storage) { LB.storage(m, S, render); return; } // Storage console: tidy · Storage Management · Deliveries (Mark, 14 Nov – now live)
     if (LB && S.mode === 'tidy' && window.YICTIDY) { window.YICTIDY.render(m); return; }
     if (LB && S.mode === 'core' && window.YICCORE) { window.YICCORE.render(m); return; } // 🧪 Core samples (Mark, 27 Nov – LIVE 27 Nov)
     if (LB && S.mode === 'mine' && window.YICMINE) { window.YICMINE.render(m); return; } // ⛏ Mining (Mark, 26 Nov – LIVE 27 Nov)
@@ -992,7 +992,7 @@ ${`<details class="dkp-fold"${window.YICplanOpen ? ' open' : ''} ontoggle="windo
   // ---------- start ----------
   function start() {
     if (/[?&]feed=1\b/.test(location.search)) S.mode = 'feed'; // from Crew Quarters' "Feed crews" button
-    // from a Captain's log box (Mark, 13 Nov – TEST ONLY ?beta=1): ?mk=product&q=amount&rock=name opens Production filled in
+    // from a Captain's log box (Mark, 13 Nov – now live): ?mk=product&q=amount&rock=name opens Production filled in
     { const u = new URLSearchParams(location.search); if (u.get('mk')) { /* LIVE 13 Nov 2026 */ S.mode = 'make'; window.YICPRODGO = { p: +u.get('mk'), q: +u.get('q') || 0, rock: u.get('rock') || '' }; ['mk', 'q', 'rock'].forEach((x) => u.delete(x)); try { history.replaceState(null, '', location.pathname + '?' + u.toString()); } catch (e) {} } } // used once – a reload opens the Hub normally (Mark, 21 Nov)
     build();
     loadRecipes().then(() => {

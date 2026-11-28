@@ -2,6 +2,10 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 28 Nov 2026 – Fristy's requests, now live for everyone: Belt flights show other players' crew names · Crew Quarters › Crews: ⬇ Export crews (CSV) · Habitat status shows how full each habitat is and when the crew bonus starts to drop · Spaceport status shows how full each spaceport is and when launches get delayed · Trade Deck: new Trade deliveries page (only deliveries with other players). Also live: Production's ⛏ "No, I'll mine it" for raw resources the plan would make. Help page updated.
+
+## 28 Nov 2026 – Tidy-up: the old Flight Deck map drawing and other unused code removed; every test switch folded away (nothing should look different).
+
 ## 28 Nov 2026 – The viewscreen map (Bridge, Asteroids page, Flight Deck): asteroids now go round the Adalia star anticlockwise, the right way, like the game. The map was drawn as a mirror image before, so everything turned clockwise and your rocks sat on the wrong side of the star.
 
 ## 28 Nov 2026 – Extension 0.7.4 is on the Chrome Web Store: a new Asteroids card at the top of the game, right of the Buildings card. It lists your asteroids, Adalia Prime and any you add – pick one and the game's camera flies to it. Camera only, no game actions.
