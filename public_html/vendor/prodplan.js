@@ -1407,7 +1407,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     if (!withStuff.find((b) => b.id === P.esrc)) P.esrc = 0;
     const src = withStuff.find((b) => b.id === P.esrc);
     let h = `<div class="card"><h2><span class="n">1</span>Rock</h2><select id="pp-er">${rl.map((x) => `<option${x === r ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></div>`;
-    h += `<div class="card"><h2><span class="n">2</span>Storage to empty</h2><div class="src" style="margin-bottom:8px">Everything in it goes to the other storage on ${esc(r)} that already holds the same resource.</div>` +
+    h += `<div class="card"><h2><span class="n">2</span>Storage to empty</h2><div class="src" style="margin-bottom:8px">Everything in it goes to the other storage on ${esc(r)} that already holds the same resource – or, if none does, the nearest storage with room.</div>` +
       (withStuff.length ? `<select id="pp-es"><option value="">— pick one —</option>${withStuff.map((b) => `<option value="${b.id}"${b.id === P.esrc ? ' selected' : ''}>${esc(k.nm(b))} · ${b.Building.buildingType === TANK ? 'tank farm' : 'warehouse'} · ${Math.round(full(b) * 100)}% full</option>`).join('')}</select>`
         : `<div class="src">Nothing stored on ${esc(r)}.</div>`) + '</div>';
     S.calls = []; S.startList = []; S.feed = false; S.feedCalls = []; S.srcRock = r;
@@ -1419,13 +1419,16 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
         const p = c.product; let n = c.amount;
         const homes = stores.filter((b) => b !== src && holds(b, p) > 0 && !(b.Building.buildingType === TANK && !k.TANKOK.has(p)))
           .sort((a, b) => holds(b, p) - holds(a, p) || (k.kmBetween(k.lotOf(a), k.lotOf(src), ast) ?? 1e9) - (k.kmBetween(k.lotOf(b), k.lotOf(src), ast) ?? 1e9));
-        homes.forEach((b) => {
+        // then (Mark, 28 Nov): nothing else holds it, or those are full → the nearest storage that has room
+        const near = stores.filter((b) => b !== src && !homes.includes(b) && !(b.Building.buildingType === TANK && !k.TANKOK.has(p)))
+          .sort((a, b) => (k.kmBetween(k.lotOf(a), k.lotOf(src), ast) ?? 1e9) - (k.kmBetween(k.lotOf(b), k.lotOf(src), ast) ?? 1e9));
+        homes.concat(near).forEach((b) => {
           if (n <= 0) return; const rm = room[b.id], q = Math.max(0, Math.min(n, Math.floor(rm[0] / g(p)), Math.floor(rm[1] / v(p)))); if (!q) return;
-          rm[0] -= q * g(p); rm[1] -= q * v(p); n -= q; (mv[b.id] = mv[b.id] || { b, items: [] }).items.push([p, q]);
+          rm[0] -= q * g(p); rm[1] -= q * v(p); n -= q; (mv[b.id] = mv[b.id] || { b, items: [] }).items.push([p, q, !homes.includes(b)]);
         });
-        if (n > 0) stay.push([p, n, homes.length ? 'no room left' : 'no other storage holds it']);
+        if (n > 0) stay.push([p, n, 'no storage on this rock has room']);
       });
-      S.calls = Object.keys(mv).map((id) => ({ from: src.id, to: +id, items: mv[id].items }));
+      S.calls = Object.keys(mv).map((id) => ({ from: src.id, to: +id, items: mv[id].items.map(([p, q]) => [p, q]) }));
       const cl = k.crews(r);
       if (!cl.find((c) => c.id === S.mover)) S.mover = (cl[0] || {}).id || 0;
       S.moverObj = cl.find((c) => c.id === S.mover);
@@ -1433,8 +1436,8 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
       h += `<div class="card"><h2><span class="n">3</span>Where it goes</h2>` +
         (S.calls.length ? `<div style="padding-left:12px;border-left:2px solid #ffb03b55">` + Object.keys(mv).map((id) => { const b = mv[id].b, km = k.kmBetween(k.lotOf(src), k.lotOf(b), ast);
           return `<div style="margin:6px 0">${esc(k.nm(src))} → 🗄 <b>${esc(k.nm(b))}</b> <span class="src">· ${Math.round(full(b) * 100)}% full${km != null ? ' · ' + k.kmTxt(km) : ''}</span>` +
-            mv[id].items.map(([p, a]) => `<div class="src" style="margin-left:16px">└ ${esc(k.pname(p))} <b>${k.amt(p, a)}</b></div>`).join('') + '</div>'; }).join('') + '</div>'
-          : `<div class="src" style="color:var(--amber)">Nothing in ${esc(k.nm(src))} has another home on ${esc(r)}.</div>`) +
+            mv[id].items.map(([p, a, nr]) => `<div class="src" style="margin-left:16px">└ ${esc(k.pname(p))} <b>${k.amt(p, a)}</b>${nr ? ' <i>– nearest with room</i>' : ''}</div>`).join('') + '</div>'; }).join('') + '</div>'
+          : `<div class="src" style="color:var(--amber)">No other storage on ${esc(r)} has room.</div>`) +
         (stay.length ? `<div class="src" style="margin-top:10px"><b>Stays in ${esc(k.nm(src))}:</b>` + stay.map(([p, a, why]) => `<div style="margin-left:16px">└ ${esc(k.pname(p))} ${k.amt(p, a)} <span style="color:var(--amber)">– ${why}</span></div>`).join('') +
           '<div class="hint" style="margin-top:4px">Move these with 📦 Storage Management if you want it fully empty.</div></div>' : '') + '</div>';
       if (S.calls.length) h += `<div class="card"><h2><span class="n">4</span>Move it</h2>` +
