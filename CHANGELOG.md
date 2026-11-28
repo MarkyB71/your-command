@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 28 Nov 2026 – Logistics Hub › Production › Where things go: the fuel processing store now shows how full it is and "not used in this plan" when the plan makes no Hydrogen Propellant, instead of a blank space.
+
 ## 28 Nov 2026 – Logistics Hub › Storage: 📦 Storage Management is now the first button (and opens first), then 🚚 Deliveries, then 🗄 Storage tidy.
 
 ## 28 Nov 2026 – Logistics Hub › Production plans: a step you started in the game yourself now shows as ⚙ running ("started in the game") instead of waiting. Also: Crew Quarters has an ⬇ Export crews button on its screen, and status pages for spaceports, habitats, marketplaces and storage no longer show empty Output / Finishes / Time left columns.
