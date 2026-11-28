@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 28 Nov 2026 – Logistics Hub › Production › ⛏ Mining: crew time now allows for each crew's mining bonus, station and food. A crew with no Miner mines at half speed, so its 24-hour queue fills sooner – this caused a "crew resting" failure when starting lots of extractors at once. The Time column now shows the real time for the crew picked.
+
 ## 28 Nov 2026 – Logistics Hub › Cargo bay: new ⛽ Fuel a fleet – fill the tanks of several ships parked on the same rock from the propellant in storage there, in one approval. All ships ticked to start with; pick which stores and in what order (nearest first); not enough for them all? share it out evenly or fill them in order; best ready crew picked (can be changed). No propellant there? a button opens Production with enough to fill them. Help page updated. (A community request from Fristy.)
 
 ## 27 Nov 2026 – Logistics Hub › Production: when an input is used both by the propellant step and an earlier step (e.g. Hydrogen for Hydrogen Propellant and for Tungsten Powder), each store now gets only its own share – the fuel processing store gets what the propellant needs, the materials warehouse the rest. Before, it all went to the materials warehouse and wouldn't fit.

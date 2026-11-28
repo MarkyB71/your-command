@@ -33,6 +33,15 @@
   // Game client (main.js): extraction time = (√(left/1e10) − √((left − y)/1e10)) × 1 year ÷ bonus, with yield and left in
   // GRAMS (units × massPerUnit), then ÷ 24 for real time. (Was in kg – 31.6× too short; found 26 Nov after E6009.)
   const realSecs = (y, left, p) => { if (!(y > 0) || !(left > 0)) return 0; const g = K().grams(p) || 1000; const a = Math.sqrt(left * g / MAXY), b = Math.sqrt(Math.max(0, left - y) * g / MAXY); return Math.ceil((a - b) * YEAR / 24); };
+  // crew's Extraction Time bonus (ability 4, Miner class) × station × food – same maths as the game (SDK getAbilityBonus).
+  // A crew with NO Miner works at HALF speed (class stacking 0.5) – the cause of Mark's E6009 on 28 Nov 19:54 (call 23 of 29).
+  // Surveyor/Prospector traits only touch core samples, not mining.
+  const exBonus = (c, fed) => {
+    const y = window.YIC || {}, d = K().D() || {}, cm = d.crewmates || {}, cr = (d.crewList || []).find((x) => x.id === c.id) || c;
+    let m = 1; try { m = y.crewMult(4, ((cr && cr.roster) || []).map((id) => cm[id]).filter(Boolean)) || 1; } catch (e) {}
+    let h = 1; try { h = y.habEff(cr) || 1; } catch (e) {}
+    return Math.max(0.1, m * h * (fed ? 1 : (c.fm || 1)));
+  };
   const hrs = (s) => s < 3600 ? Math.max(1, Math.round(s / 60)) + ' min' : s < 86400 * 2 ? (s / 3600).toFixed(1).replace(/\.0$/, '') + ' h' : (s / 86400).toFixed(1).replace(/\.0$/, '') + ' days';
   const capOf = (b) => b.Building.buildingType === K().TANK ? [75e9, 997.5e9] : [1.5e12, 75e9];
   const used = (b) => { const i = K().inv(b) || { mass: 0, volume: 0 }; return [(i.mass || 0) + (i.reservedMass || 0), (i.volume || 0) + (i.reservedVolume || 0)]; };
@@ -92,6 +101,10 @@
     // plan: per extractor, sample, amount, storage, crew
     const promised = {}, Q = {}; // store id → [g, v]; crew id → when its queue ends (this plan)
     const calls = [], rows = []; M.feeds = [];
+    // a crew that will be fed first (free now, under 95%, not unticked, Food on its rock) is planned at full speed
+    const fOn = {};
+    const hasFood = (rock) => { if (fOn[rock] == null) fOn[rock] = k.allB().some((b) => k.isStore(b) && b.Building.status === 3 && k.rockOf(b) === rock && ((k.inv(b) || { contents: [] }).contents || []).some((x) => x.product === 129 && x.amount > 0)); return fOn[rock]; };
+    const willFeed = (c, rock) => c.food < 0.95 && k.crewReady(c) <= now() && M.feed[c.id] !== false && hasFood(rock);
     ready.forEach((e) => {
       const key = e.b.id + ':' + e.slot;
       if (M.pick[key] == null) M.pick[key] = true;
@@ -118,7 +131,7 @@
       const cl = k.crews(e.rock); // crews aboard a ship CAN mine (Mark, 26 Nov 23:08) – E6009 was something else
       // Same as the game client (main.js, extraction dialog): trip to the extractor + on-site labour (mining time ÷ 8) +
       // trip back; a crew can take a new job while its queue ends no more than 24 h from now (client _readyToSequence).
-      const cost = (c) => Math.ceil(realSecs(y, left, p) / 8) + 2 * (k.tripSecs(k.kmBetween(c.lot, k.lotOf(e.b), k.astId(e.rock)), c) || 0);
+      const cost = (c) => Math.ceil(realSecs(y, left, p) / exBonus(c, willFeed(c, e.rock)) / 8) + 2 * (k.tripSecs(k.kmBetween(c.lot, k.lotOf(e.b), k.astId(e.rock)), c) || 0);
       const qEnd = (c) => Q[c.id] != null ? Q[c.id] : Math.max(now(), k.crewReady(c));
       const lim = now() + 86400;
       let crew = null, over = false;
@@ -139,7 +152,7 @@
     if (rows.length) {
       h += `<div class="card"><h2><span class="n">1</span>Extractors to restart (${rows.length})</h2><div class="row" style="gap:8px;margin:0 0 8px"><button type="button" class="dk-shipbtn" id="mn-all" style="cursor:pointer">Select all</button><button type="button" class="dk-shipbtn" id="mn-none" style="cursor:pointer">Clear selected</button></div><table><thead><tr><th></th><th>Extractor</th><th>Core sample</th><th class="num">Mine</th><th>Into</th><th>Crew</th><th class="num">Time</th></tr></thead><tbody>` +
         rows.map((r) => {
-          const t = r.y ? realSecs(r.y, r.left, r.p) : 0, short = r.y < r.want;
+          const t = r.y ? realSecs(r.y, r.left, r.p) / (r.crew ? exBonus(r.crew, willFeed(r.crew, r.e.rock)) : 1) : 0, short = r.y < r.want;
           return `<tr><td><input type="checkbox" data-mpick="${r.key}"${M.pick[r.key] ? ' checked' : ''}></td>` +
             `<td><b>${esc(k.nm(r.e.b))}</b><div class="src">${esc(r.e.rock)} · lot ${k.lotOf(r.e.b)}</div></td>` +
             `<td>${r.sl.length > 1 ? `<select data-msamp="${r.key}">${r.sl.map((s) => `<option value="${s[0]}"${s === r.s ? ' selected' : ''}>${esc(k.pname(s[1]))} · ${k.tonnes(s[2])} left${s[6] === 3 ? ' (used before)' : ''}</option>`).join('')}</select>` : `${esc(k.pname(r.p))}<div class="src">${k.tonnes(r.left)} left${r.s[6] === 3 ? ' · used before' : ' · new sample'}</div>`}</td>` +
@@ -151,7 +164,7 @@
               (M.pick[r.key] && r.y && !r.crew ? '<div class="src" style="color:var(--amber)">every crew’s 24 h queue is full – start this one later</div>' : '') +
               (r.over ? `<div class="src" style="color:var(--red)">${esc(r.crew.name)}’s queue would go past 24 h</div>` : '')}</td>` +
             `<td class="num">${r.y ? '~' + hrs(t) : '–'}</td></tr>`;
-        }).join('') + '</tbody></table><div class="hint">Time is without crew or building bonuses. The amount is in tonnes; it’s capped at what’s left in the sample and the room in the storage.</div></div>';
+        }).join('') + '</tbody></table><div class="hint">Time includes the crew’s mining bonus – a crew with no Miner mines at half speed. The amount is in tonnes; it’s capped at what’s left in the sample and the room in the storage.</div></div>';
       // crews used and how far ahead their queue goes
       const used = {}; rows.filter((r) => r.on).forEach((r) => { const u = used[r.crew.id] = used[r.crew.id] || { c: r.crew, n: 0, end: 0 }; u.n++; u.end = Math.max(u.end, Q[r.crew.id]); });
       const ul = Object.values(used);
