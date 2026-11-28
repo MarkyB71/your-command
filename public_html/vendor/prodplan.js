@@ -35,11 +35,10 @@
   function noteStarts(plan, list) {
     (list || []).forEach((c) => { if (c.i == null) return; (plan.started[c.i] = plan.started[c.i] || []).push({ b: c.b.id, runs: c.runs, at: Math.floor(Date.now() / 1000) }); });
   }
-  // GSB (Mark, 28 Nov 2026 – TEST ONLY ?beta=1): "does it check if the process was already started in game?" – it didn't:
+  // Processes started in the game (Mark, 28 Nov 2026 – LIVE, tested on ?beta=1): "does it check if the process was already started in game?" – it didn't:
   // only starts sent from here counted. Now a processor on the plan's rock running this step's process, that finishes after
   // the plan was made and isn't one of the plan's own starts, counts as started in the game (runs = its recipeTally, else
   // the runs still left). Saved into the plan (g: 1) so it stays counted after it's collected.
-  const GSB = /[?&]beta=1\b/.test(location.search);
   function planKeep(plan) { const a = plansGet(), i = a.findIndex((x) => x.id === plan.id); if (i >= 0) { a[i] = plan; plansPut(a); } }
   function savePlan(plan) { const a = plansGet().filter((x) => x.id !== plan.id); a.unshift(plan); plansPut(a.slice(0, 30)); }
   // where each step of a saved plan stands now
@@ -53,7 +52,7 @@
     return plan.steps.map((st, i) => {
       const org = (st.from && byId(st.from)) || mat, pool = poolOf(org);
       const r = R.find((x) => x.name === st.name), pid = k.PID[st.name], bt = r ? k.FBT[r.type] : 0;
-      if (GSB && pid) {
+      if (pid) {
         const mine = plan.started[i] || [], had = mine.reduce((t, x) => t + x.runs, 0);
         let add = 0;
         on.forEach((b) => (b.Processors || []).forEach((q) => {
