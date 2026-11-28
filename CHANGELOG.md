@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 28 Nov 2026 – Logistics Hub › Storage: 📦 Storage Management is now the first button (and opens first), then 🚚 Deliveries, then 🗄 Storage tidy.
+
 ## 28 Nov 2026 – Logistics Hub › Production plans: a step you started in the game yourself now shows as ⚙ running ("started in the game") instead of waiting. Also: Crew Quarters has an ⬇ Export crews button on its screen, and status pages for spaceports, habitats, marketplaces and storage no longer show empty Output / Finishes / Time left columns.
 
 ## 28 Nov 2026 – Fristy's requests, now live for everyone: Belt flights show other players' crew names · Crew Quarters › Crews: ⬇ Export crews (CSV) · Habitat status shows how full each habitat is and when the crew bonus starts to drop · Spaceport status shows how full each spaceport is and when launches get delayed · Trade Deck: new Trade deliveries page (only deliveries with other players). Also live: Production's ⛏ "No, I'll mine it" for raw resources the plan would make. Help page updated.

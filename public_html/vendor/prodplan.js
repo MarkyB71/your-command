@@ -15,6 +15,16 @@
   // or to a tank farm when it's all fluid. Warehouses take anything; tank farms only fluids (SDK Inventory.TYPES 10 / 19).
   // The stores are remembered per rock in this browser.
   const SKEY = 'sk_prod_stores';
+  // STORAGE-AWARE PLANS (Mark, 28 Nov 2026 – TEST on ?beta=1): 1 Fused Quartz came out at 1013% of the warehouse because
+  // Silica was made by the Pidgeon Process (Magnesia → 1.5 Mt of Water for Borax). Three fixes:
+  // 1 recipes are now scored by the storage they fill over the whole chain (inputs + by-products, flying in counts extra),
+  //   and the old "item must be 25% of the output" rule is gone (it hid Olivine Enhanced Weathering, 20% Silica)
+  // 2 the player can swap the recipe on any step (remembered per product in this browser)
+  // 3 a plan that won't fit can be split into rounds that each fit
+  const BETA = /[?&]beta=1\b/.test(location.search);
+  const RKEY = 'sk_prod_recipe';
+  function recGet() { try { return JSON.parse(localStorage.getItem(RKEY) || '{}'); } catch (e) { return {}; } }
+  function recPut(o) { try { localStorage.setItem(RKEY, JSON.stringify(o)); } catch (e) {} }
   const FOR = [['stock', 'Stock'], ['market', 'Market'], ['build', 'Building']];
   function storesGet() { try { return JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch (e) { return {}; } }
   function storesPut(o) { try { localStorage.setItem(SKEY, JSON.stringify(o)); } catch (e) {} }
@@ -226,23 +236,29 @@
     const here = (p) => all(p).filter((x) => types.has(k.FBT[x.type]));
     // rough cost of one unit of p made here: [kg to fly in, processes] – used only to pick between recipes
     const memo = {};
+    const vol = (p) => ((k.mv() || {})[p] || [1000, 1000])[1], FLYX = 3; // flying in fills storage AND takes trips – counts 3×
+    const pick = BETA ? recGet() : {};
     function est(p, path) {
-      if (pool[p] > 0 || k.canMine(p)) return [0, 0];
+      if (pool[p] > 0 || k.canMine(p)) return [0, 0, 0];
       if (memo[p]) return memo[p];
-      if (path.length > 8) return [k.grams(p) / 1000, 0];
-      const rs = here(p).filter((r) => !Object.keys(r.inp).some((ip) => path.includes(+ip)));
-      if (!rs.length) return [k.grams(p) / 1000, 0];
-      let best = rs.map((r) => recipeEst(r, p, path.concat(p))).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0];
+      const flyE = [k.grams(p) / 1000, 0, FLYX * vol(p)];
+      if (path.length > 8) return flyE;
+      let rs = here(p).filter((r) => !Object.keys(r.inp).some((ip) => path.includes(+ip)));
+      if (!rs.length) return flyE;
+      if (BETA && pick[p] != null && rs.some((r) => r.i === pick[p])) rs = rs.filter((r) => r.i === pick[p]);
+      let best = rs.map((r) => recipeEst(r, p, path.concat(p))).sort(BETA ? (a, b) => a[2] - b[2] || a[0] - b[0] || a[1] - b[1] : (a, b) => a[0] - b[0] || a[1] - b[1])[0];
       // making it must not mean flying in more than 5× what the item itself weighs (Mark, 9 Nov: 53 trips of Troilite for one
       // Solids Automation Module – Silver / Tin are tiny by-products of Lead / Troilite processing). Then just fly it in.
-      if (best[0] > 5 * k.grams(p) / 1000) best = [k.grams(p) / 1000, 0];
+      if (best[0] > 5 * k.grams(p) / 1000) best = flyE;
       if (!path.length || path.length < 3) memo[p] = best;
       return best;
     }
     function recipeEst(r, p, path) {
-      let f = 0, n = 1;
-      Object.keys(r.inp).forEach((ip) => { const e = est(+ip, path); f += e[0] * r.inp[ip] / r.out[p]; n += e[1]; });
-      return [f, n];
+      // [kg to fly in, processes, storage (cm³) filled over the chain] per unit of p
+      let f = 0, n = 1, v = 0;
+      Object.keys(r.inp).forEach((ip) => { const e = est(+ip, path), m = r.inp[ip] / r.out[p]; f += e[0] * m; n += e[1]; v += m * (vol(+ip) + e[2]); });
+      Object.keys(r.out).forEach((o) => { if (+o !== p) v += r.out[o] / r.out[p] * vol(+o); });
+      return [f, n, v];
     }
     function need(p, q, path, depth, top) {
       if (q <= 0) return;
@@ -261,12 +277,13 @@
       // best recipe: p a main output (not a small by-product), then the least to fly in over the whole chain below it,
       // then the fewest processes (est), then the least input weight
       const share = (r) => { const tot = Object.keys(r.out).reduce((t, o) => t + r.out[o] * k.grams(+o), 0); return tot ? r.out[p] * k.grams(p) / tot : 0; };
-      const main = rs.filter((r) => share(r) >= 0.25);
+      const main = BETA ? [] : rs.filter((r) => share(r) >= 0.25);
+      const forced = BETA && pick[p] != null ? rs.find((r) => r.i === pick[p]) : null;
       const cost = (r) => Object.keys(r.inp).reduce((t, ip) => t + r.inp[ip] * k.grams(+ip), 0) / (r.out[p] * k.grams(p));
       const sc = (r) => recipeEst(r, p, path.concat(p));
-      const best = (main.length ? main : rs).map((x) => [x, sc(x)]).sort((a, b) => a[1][0] - b[1][0] || a[1][1] - b[1][1] || cost(a[0]) - cost(b[0]))[0];
+      const best = forced ? [forced, sc(forced)] : (main.length ? main : rs).map((x) => [x, sc(x)]).sort(BETA ? (a, b) => a[1][2] - b[1][2] || a[1][0] - b[1][0] || a[1][1] - b[1][1] || cost(a[0]) - cost(b[0]) : (a, b) => a[1][0] - b[1][0] || a[1][1] - b[1][1] || cost(a[0]) - cost(b[0]))[0];
       // over 5× its own weight to fly in what making it needs (e.g. Silver from tons of Lead) → fly the item in instead
-      if (!top && best[1][0] > 5 * k.grams(p) / 1000) { fly[p] = (fly[p] || 0) + q; return; }
+      if (!top && !forced && best[1][0] > 5 * k.grams(p) / 1000) { fly[p] = (fly[p] || 0) + q; return; }
       const r = best[0];
       const runs = Math.ceil(q / r.out[p]);
       let st = key[r.i], fresh = false;
@@ -856,27 +873,41 @@
         // ⛽ into the ship's tank: never more runs than the room left (the refinery won't start if it can't all fit)
         if (fsh && fin.p === 170 && fluid(fin.r)) { fin.to = { ship: true, id: fsh.id, slot: 1, Name: { name: fsh.name + '’s tank' } }; fin.runs = Math.min(fin.runs, Math.floor(fRoom / fin.r.out[170])); }
         // step 6: the processes to run, in order
-        const blds = (bt) => k.onRock().filter((b) => b.Building.buildingType === bt);
+        const blds = (bt) => k.onRock().filter((b) => b.Building.buildingType === bt), onTypes = new Set(k.onRock().map((b) => b.Building.buildingType));
         h += `<div class="card"><h2><span class="n">4</span>Processes to run (${W.steps.length}), in order</h2><table><thead><tr><th>#</th><th>Process</th><th>Makes</th><th class="num">Runs</th><th>Building</th><th>Outputs go to</th><th class="num">Time</th></tr></thead><tbody>` +
           W.steps.map((s, i) => {
             const bt = k.FBT[s.r.type], bs = blds(bt), free = bs.filter((b) => k.freeSlot(b)).length;
-            return `<tr><td>${i + 1}</td><td>${esc(s.r.name)}</td><td>${esc(k.pname(s.p))} ${k.amt(s.p, s.r.out[s.p] * s.runs)}${s.p <= 22 ? ` <button type="button" class="dk-shipbtn" data-illmine="${s.p}" style="cursor:pointer;padding:1px 6px" title="Don’t make it – put it on the mine list instead">⛏ No, I’ll mine it</button>` : ''}</td><td class="num">${s.runs.toLocaleString('en-GB')}</td>` +
+            // 2 swap the recipe (TEST): every recipe for this product whose building is on the rock
+            const alt = BETA ? k.recipes().filter((r) => r.out[s.p] && !/Unbundling/.test(r.name) && onTypes.has(k.FBT[r.type])) : [];
+            const pk0 = recGet()[s.p];
+            const pname = alt.length > 1 ? `<select data-recipe="${s.p}" title="Pick another way to make ${esc(k.pname(s.p))}"><option value="">${pk0 == null ? '★ ' : ''}Best for storage</option>${alt.map((r) => `<option value="${r.i}"${r.i === s.r.i && pk0 != null ? ' selected' : ''}>${r.i === s.r.i && pk0 == null ? '★ ' : ''}${esc(r.name)}</option>`).join('')}</select>` : esc(s.r.name);
+            return `<tr><td>${i + 1}</td><td>${pname}</td><td>${esc(k.pname(s.p))} ${k.amt(s.p, s.r.out[s.p] * s.runs)}${s.p <= 22 ? ` <button type="button" class="dk-shipbtn" data-illmine="${s.p}" style="cursor:pointer;padding:1px 6px" title="Don’t make it – put it on the mine list instead">⛏ No, I’ll mine it</button>` : ''}</td><td class="num">${s.runs.toLocaleString('en-GB')}</td>` +
               `<td>${esc(k.BTN[bt])} <span class="${free ? 'ok' : 'src'}">· ${free} of ${bs.length} free</span></td><td>${s.to ? esc(k.nm(s.to)) : '<span style="color:var(--red)">no storage</span>'}</td><td class="num">${hrs(k.procSecs(s.r.name, s.runs) || 0)}</td></tr>`;
           }).join('') + '</tbody></table>' +
-          '<div class="hint">Earlier steps make what later steps need. Times are without crew or building bonuses.</div></div>';
+          '<div class="hint">Earlier steps make what later steps need. Times are without crew or building bonuses.' +
+          (BETA ? ' Pick another recipe on a step to change how it’s made – ★ is the one that fills the least storage.' + (Object.keys(recGet()).length ? ' <button type="button" class="dk-shipbtn" id="pp-recclear" style="cursor:pointer;padding:1px 6px">↺ back to best for all</button>' : '') : '') + '</div></div>';
         // step 7: where things go
         const after = fullAfter(W, ST, byId), pk = peakMat(W, ST, byId), fuelB = ST.fuel ? byId(ST.fuel) : null, pkF = fuelB ? peakMat(W, ST, byId, fuelB) : 0;
         const fuelUsed = fuelB && W.steps.some((s) => s.from === fuelB);
         P.peakBad = pk > 100 || (fuelUsed && pkF > 100); // now live with Fuel a ship, 26 Nov
         const pc = (n) => `<b style="color:${n > 100 ? '#ff4d4d' : n >= 90 ? '#ff6b6b' : n >= 75 ? '#ffb03b' : '#3fd68a'}">${n}%</b>`;
         const aft = (key) => { const b = byId(ST[key]); if (!b) return '<td></td>'; const a = after(b), n = ST.full(b); return `<td class="num" style="white-space:nowrap">${n}% → ${pc(a)}${a > 100 ? ' <span style="color:#ff4d4d">won’t fit</span>' : ''}</td>`; };
+        // 3 make it in rounds (TEST): split the amount so each round fits the materials store
+        let roundsTxt = '';
+        { const mb = byId(ST.mat), worst = mb ? Math.max(pk, after(mb) || 0) : 0, cur = mb ? ST.full(mb) : 0;
+          if (BETA && mb && worst > 100 && qty > 1) {
+            const room = 95 - cur, n = room > 0 ? Math.ceil((worst - cur) / room) : 0;
+            if (!n) roundsTxt = '<br><span style="color:var(--amber)">This store is already ' + cur + '% full – pick another, or move things out first.</span>';
+            else { const per = Math.ceil(qty / n), bulkP = k.bulk(P.p), show = bulkP ? k.amt(P.p, per) : per.toLocaleString('en-GB');
+              P.roundTo = per;
+              roundsTxt = `<br><button type="button" class="dk-shipbtn" id="pp-rounds" style="cursor:pointer;padding:2px 8px;border:1px solid #ffb03b;color:#ffd28a">✂ Make it in ${n} rounds of ${show}</button> <span class="src">Each round fits. Run this plan, then make it again for the next round – move the leftovers (by-products) out between rounds.</span>`; } } }
         const sel = (key, list, none) => `<select data-st="${key}">${none ? `<option value="">${none}</option>` : ''}${list.map((b) => `<option value="${b.id}"${b.id === ST[key] ? ' selected' : ''}>${esc(k.nm(b))} · ${ST.full(b)}% full</option>`).join('')}</select>`;
         h += `<div class="card"><h2><span class="n">5</span>Where things go</h2>
 <div class="row"><span class="src">What it's for</span>${FOR.concat(P.p === 170 && fuelShips().length ? [['ship', '⛽ Ship’s tank']] : []).map(([v, t]) => `<button type="button" class="dk-shipbtn${pf === v ? ' on' : ''}" data-for="${v}">${t}</button>`).join('')}</div>
 <table style="margin-top:10px"><tbody>
 ${fsh ? `<tr><td>⛽ Ship’s tank</td><td><select id="pp-fship">${fuelShips().map((s) => `<option value="${s.id}"${s.id === fsh.id ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select></td><td class="num" style="white-space:nowrap">${Math.round((s0 => (s0.prop || 0) * 1e6 / TANKG[s0.st] * 100)(fsh))}% → ${pc(Math.round(((fsh.prop || 0) * 1e6 + fin.runs * fin.r.out[170] * k.grams(170)) / TANKG[fsh.st] * 100))}</td><td class="src">The Hydrogen Propellant goes straight into the tank – ${fRoom > 0 ? 'room for ' + k.amt(170, fRoom) + ', so it makes no more than that.' : '<span style="color:var(--amber)">the tank is already full.</span>'}</td></tr>` : ''}
 ${P.fto && P.fto.p === P.p && fin.to && fin.to.id === P.fto.id ? `<tr><td>⛽ For Fuel a ship</td><td><b>${esc(k.nm(fin.to))}</b></td><td></td><td class="src">The ${esc(k.pname(P.p))} goes here, ready for the refinery that fills the ship.</td></tr>` : ''}
-<tr><td>📦 Materials ${ST.matL.length > ST.wh.length ? 'store' : 'warehouse'}</td><td>${sel('mat', ST.matL)}</td>${aft('mat')}<td class="src">Everything the processes use is gathered here; in-between products land here too.${pk > 100 ? `<br><b style="color:#ff4d4d">✗ Won’t fit while the inputs are gathered (${pk}% full before anything is used)</b> – the game refuses the moves.${ST.matL.length > ST.wh.length ? ' Pick a tank farm here, or make less.' : ' Make less, or move things out first.'}` : pk >= 90 ? `<br><span style="color:#ffb03b">${pk}% full while the inputs are gathered.</span>` : ''}</td></tr>
+<tr><td>📦 Materials ${ST.matL.length > ST.wh.length ? 'store' : 'warehouse'}</td><td>${sel('mat', ST.matL)}</td>${aft('mat')}<td class="src">Everything the processes use is gathered here; in-between products land here too.${roundsTxt}${pk > 100 ? `<br><b style="color:#ff4d4d">✗ Won’t fit while the inputs are gathered (${pk}% full before anything is used)</b> – the game refuses the moves.${ST.matL.length > ST.wh.length ? ' Pick a tank farm here, or make less.' : ' Make less, or move things out first.'}` : pk >= 90 ? `<br><span style="color:#ffb03b">${pk}% full while the inputs are gathered.</span>` : ''}</td></tr>
 ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), '— don’t use one —')}</td>${fuelUsed ? `<td class="num" style="white-space:nowrap">${ST.full(fuelB)}% → ${pc(after(fuelB))}</td>` : '<td></td>'}<td class="src">Where you make Hydrogen Propellant – the propellant process takes its inputs from here, so they don’t all have to be gathered in the materials warehouse.${fuelB && !fuelUsed && W.steps.some((s) => s.r.out[170]) ? '<br><span style="color:var(--amber)">' + esc(k.nm(fuelB)) + ' is a tank farm and can’t take every input – using the materials warehouse.</span>' : ''}${fuelUsed && pkF > 100 ? `<br><b style="color:#ff4d4d">✗ Won’t fit while the inputs are gathered (${pkF}% full before anything is used)</b> – make less, or move things out first.` : ''}</td></tr>`}
 <tr><td>🏷 Stock store</td><td>${sel('stock', ST.wh)}</td>${aft('stock')}<td class="src">Finished goods made for stock.</td></tr>
 <tr><td>🛒 Market store</td><td>${sel('market', ST.wh)}</td>${aft('market')}<td class="src">Finished goods made to sell.</td></tr>
@@ -1400,6 +1431,10 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     m.querySelectorAll('[data-pick]').forEach((e) => e.addEventListener('change', () => { if (e.checked) delete P.noStart[e.dataset.pick]; else P.noStart[e.dataset.pick] = 1; k.render(); }));
     m.querySelectorAll('[data-illmine]').forEach((b) => b.addEventListener('click', () => { const n = mineGet(), p = +b.dataset.illmine; if (!n.includes(p)) n.push(p); minePut(n); P.maxTxt = ''; k.render(); }));
     m.querySelectorAll('[data-mkagain]').forEach((b) => b.addEventListener('click', () => { minePut(mineGet().filter((x) => x !== +b.dataset.mkagain)); P.maxTxt = ''; k.render(); }));
+    // storage-aware plans (TEST): swap a step's recipe · back to best · make it in rounds
+    m.querySelectorAll('select[data-recipe]').forEach((e) => e.addEventListener('change', () => { const o = recGet(); if (e.value === '') delete o[e.dataset.recipe]; else o[e.dataset.recipe] = +e.value; recPut(o); P.maxTxt = ''; k.render(); }));
+    on('pp-recclear', 'click', () => { recPut({}); P.maxTxt = ''; k.render(); });
+    on('pp-rounds', 'click', () => { const q = P.roundTo; if (!q) return; if (k.bulk(P.p)) { P.unit = q >= 1e6 ? 'kt' : q >= 1000 ? 't' : 'kg'; P.q = Math.ceil(q / UNITS[P.unit] * 1000) / 1000; } else P.q = q; P.maxTxt = ''; k.render(); });
   }
 
   window.YICPROD = { render, work, planStatus, maxMake, store: storePage };
