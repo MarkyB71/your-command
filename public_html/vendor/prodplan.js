@@ -1390,6 +1390,66 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
       k.render();
     });
   }
+  // 🧹 EMPTY A STORAGE (Mark, 28 Nov 2026 – TEST on ?beta=1): pick a warehouse or tank farm and send everything in it to
+  // the other storage on the same rock that already holds that resource – the store holding the most of it first, then the
+  // next, each filled to 95% at most. Anything no other store holds (or that won't fit) stays where it is and is listed.
+  function emptyPage(m) {
+    const k = K(), esc = k.esc, S = k.S, rl = k.rocks(), TANK = k.TANK, CAP = k.CAP;
+    const g = (p) => k.grams(+p), v = (p) => (k.mv()[p] || [1000, 1000])[1];
+    if (!rl.includes(S.rock)) S.rock = rl[0] || '';
+    const r = S.rock, ast = k.astId(r);
+    const stores = k.allB().filter((b) => k.isStore(b) && k.rockOf(b) === r).sort((a, b) => k.nm(a).localeCompare(k.nm(b)));
+    const cont = (b) => ((k.inv(b) || { contents: [] }).contents || []).filter((c) => c.amount > 0);
+    const used = (b) => { const i = k.inv(b) || { mass: 0, volume: 0 }; return [i.mass + (i.reservedMass || 0), i.volume + (i.reservedVolume || 0)]; };
+    const full = (b) => { const u = used(b), c = CAP[b.Building.buildingType]; return Math.max(u[0] / c[0], u[1] / c[1]); };
+    const holds = (b, p) => cont(b).filter((c) => c.product === p).reduce((t, c) => t + c.amount, 0);
+    const withStuff = stores.filter((b) => cont(b).length);
+    if (!withStuff.find((b) => b.id === P.esrc)) P.esrc = 0;
+    const src = withStuff.find((b) => b.id === P.esrc);
+    let h = `<div class="card"><h2><span class="n">1</span>Rock</h2><select id="pp-er">${rl.map((x) => `<option${x === r ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></div>`;
+    h += `<div class="card"><h2><span class="n">2</span>Storage to empty</h2><div class="src" style="margin-bottom:8px">Everything in it goes to the other storage on ${esc(r)} that already holds the same resource.</div>` +
+      (withStuff.length ? `<select id="pp-es"><option value="">— pick one —</option>${withStuff.map((b) => `<option value="${b.id}"${b.id === P.esrc ? ' selected' : ''}>${esc(k.nm(b))} · ${b.Building.buildingType === TANK ? 'tank farm' : 'warehouse'} · ${Math.round(full(b) * 100)}% full</option>`).join('')}</select>`
+        : `<div class="src">Nothing stored on ${esc(r)}.</div>`) + '</div>';
+    S.calls = []; S.startList = []; S.feed = false; S.feedCalls = []; S.srcRock = r;
+    if (src) {
+      // room left in each other store, up to 95%
+      const room = {}; stores.forEach((b) => { if (b === src) return; const c = CAP[b.Building.buildingType], u = used(b); room[b.id] = [c[0] * 0.95 - u[0], c[1] * 0.95 - u[1]]; });
+      const mv = {}, stay = [];
+      cont(src).slice().sort((a, b) => k.pname(a.product).localeCompare(k.pname(b.product))).forEach((c) => {
+        const p = c.product; let n = c.amount;
+        const homes = stores.filter((b) => b !== src && holds(b, p) > 0 && !(b.Building.buildingType === TANK && !k.TANKOK.has(p)))
+          .sort((a, b) => holds(b, p) - holds(a, p) || (k.kmBetween(k.lotOf(a), k.lotOf(src), ast) ?? 1e9) - (k.kmBetween(k.lotOf(b), k.lotOf(src), ast) ?? 1e9));
+        homes.forEach((b) => {
+          if (n <= 0) return; const rm = room[b.id], q = Math.max(0, Math.min(n, Math.floor(rm[0] / g(p)), Math.floor(rm[1] / v(p)))); if (!q) return;
+          rm[0] -= q * g(p); rm[1] -= q * v(p); n -= q; (mv[b.id] = mv[b.id] || { b, items: [] }).items.push([p, q]);
+        });
+        if (n > 0) stay.push([p, n, homes.length ? 'no room left' : 'no other storage holds it']);
+      });
+      S.calls = Object.keys(mv).map((id) => ({ from: src.id, to: +id, items: mv[id].items }));
+      const cl = k.crews(r);
+      if (!cl.find((c) => c.id === S.mover)) S.mover = (cl[0] || {}).id || 0;
+      S.moverObj = cl.find((c) => c.id === S.mover);
+      const crewTxt = (c) => esc(c.name) + (c.busy ? ' – busy until ' + esc(c.busy) : ' – ready') + (c.food < 0.5 ? ' – food ' + Math.round(c.food * 100) + '% (hungry, slower)' : '');
+      h += `<div class="card"><h2><span class="n">3</span>Where it goes</h2>` +
+        (S.calls.length ? `<div style="padding-left:12px;border-left:2px solid #ffb03b55">` + Object.keys(mv).map((id) => { const b = mv[id].b, km = k.kmBetween(k.lotOf(src), k.lotOf(b), ast);
+          return `<div style="margin:6px 0">${esc(k.nm(src))} → 🗄 <b>${esc(k.nm(b))}</b> <span class="src">· ${Math.round(full(b) * 100)}% full${km != null ? ' · ' + k.kmTxt(km) : ''}</span>` +
+            mv[id].items.map(([p, a]) => `<div class="src" style="margin-left:16px">└ ${esc(k.pname(p))} <b>${k.amt(p, a)}</b></div>`).join('') + '</div>'; }).join('') + '</div>'
+          : `<div class="src" style="color:var(--amber)">Nothing in ${esc(k.nm(src))} has another home on ${esc(r)}.</div>`) +
+        (stay.length ? `<div class="src" style="margin-top:10px"><b>Stays in ${esc(k.nm(src))}:</b>` + stay.map(([p, a, why]) => `<div style="margin-left:16px">└ ${esc(k.pname(p))} ${k.amt(p, a)} <span style="color:var(--amber)">– ${why}</span></div>`).join('') +
+          '<div class="hint" style="margin-top:4px">Move these with 📦 Storage Management if you want it fully empty.</div></div>' : '') + '</div>';
+      if (S.calls.length) h += `<div class="card"><h2><span class="n">4</span>Move it</h2>` +
+        (cl.length ? `<div class="row"><span class="src">Crew doing the moving</span><select id="pp-ecrew">${cl.map((c) => `<option value="${c.id}"${c.id === S.mover ? ' selected' : ''}>${crewTxt(c)}</option>`).join('')}</select></div>` : `<div class="src" style="color:var(--red)">No crew on ${esc(r)} to do the moving.</div>`) +
+        `<button class="approve" id="pp-ego" style="margin-top:10px"${cl.length && !S.busy ? '' : ' disabled'}>${S.busy ? 'WAITING FOR YOUR WALLET…' : 'APPROVE IN WALLET (' + S.calls.length + ' deliver' + (S.calls.length === 1 ? 'y' : 'ies') + ')'}</button>` +
+        `<div class="hint">Your wallet will ask you to approve these moves. Nothing happens in the game until you do.</div>` +
+        `<div id="dk-msg" class="hint" style="display:${S.msg ? 'block' : 'none'};margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${S.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${S.msgErr ? '#ffb3ae' : 'var(--ink)'}">${S.msg || ''}</div></div>`;
+    }
+    m.innerHTML = h;
+    const on = (id, ev, fn) => { const e = m.querySelector('#' + id); if (e) e.addEventListener(ev, fn); };
+    on('pp-er', 'change', (e) => { S.rock = e.target.value; P.esrc = 0; S.msg = ''; k.render(); });
+    on('pp-es', 'change', (e) => { P.esrc = +e.target.value || 0; S.msg = ''; k.render(); });
+    on('pp-ecrew', 'change', (e) => { S.mover = +e.target.value; k.render(); });
+    on('pp-ego', 'click', () => k.approve());
+  }
   function finish(m, h) {
     const k = K(), S = k.S;
     m.innerHTML = h;
@@ -1437,5 +1497,5 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     on('pp-rounds', 'click', () => { const q = P.roundTo; if (!q) return; if (k.bulk(P.p)) { P.unit = q >= 1e6 ? 'kt' : q >= 1000 ? 't' : 'kg'; P.q = Math.ceil(q / UNITS[P.unit] * 1000) / 1000; } else P.q = q; P.maxTxt = ''; k.render(); });
   }
 
-  window.YICPROD = { render, work, planStatus, maxMake, store: storePage };
+  window.YICPROD = { render, work, planStatus, maxMake, store: storePage, empty: emptyPage };
 })();

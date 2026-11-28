@@ -157,12 +157,13 @@
   function storage(m, S, render) {
     const t = S.smode || 'move';
     const b = (v, x) => `<button type="button" class="dk-shipbtn${t === v ? ' on' : ''}" data-smode="${v}" style="cursor:pointer">${x}</button>`;
-    m.innerHTML = `<div class="card"><div class="row" style="gap:8px">${b('move', '📦 Storage Management')}${b('dels', '🚚 Deliveries (' + (S.incList || []).length + ')')}${b('tidy', '🗄 Storage tidy')}</div>` +
-      `<div class="hint" style="margin:8px 0 0">${t === 'tidy' ? 'Rename your buildings and gather your stock into tidy storage.' : t === 'move' ? 'Pick a rock, the warehouse or tank farm to send to, and what to move from its other storage.' : 'Moves on their way between buildings on your rocks.'}</div></div><div id="lb-sub"></div>`;
+    m.innerHTML = `<div class="card"><div class="row" style="gap:8px">${b('move', '📦 Storage Management')}${/[?&]beta=1\b/.test(location.search) ? b('empty', '🧹 Empty a storage') : ''}${b('dels', '🚚 Deliveries (' + (S.incList || []).length + ')')}${b('tidy', '🗄 Storage tidy')}</div>` +
+      `<div class="hint" style="margin:8px 0 0">${t === 'tidy' ? 'Rename your buildings and gather your stock into tidy storage.' : t === 'move' ? 'Pick a rock, the warehouse or tank farm to send to, and what to move from its other storage.' : t === 'empty' ? 'Send everything in one storage to the other storage on the rock that already holds the same resource.' : 'Moves on their way between buildings on your rocks.'}</div></div><div id="lb-sub"></div>`;
     m.querySelectorAll('[data-smode]').forEach((x) => x.addEventListener('click', () => { S.smode = x.dataset.smode; S.msg = ''; render(); }));
     const sub = m.querySelector('#lb-sub');
     if (t === 'dels') sub.innerHTML = delsCard(S);
     else if (t === 'move' && window.YICPROD && window.YICPROD.store) window.YICPROD.store(sub);
+    else if (t === 'empty' && window.YICPROD && window.YICPROD.empty) window.YICPROD.empty(sub);
     else if (window.YICTIDY) window.YICTIDY.render(sub);
     else sub.innerHTML = '<div class="card"><div class="src">Storage tidy – coming soon</div></div>';
   }
