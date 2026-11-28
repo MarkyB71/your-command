@@ -140,9 +140,11 @@ body.dk-crew #main h2,body.dk-crew #main th{color:${P.lite}}
     num: ['Crew number', (a, b) => Number(a.id) - Number(b.id)],
     name: ['Crew name A–Z', (a, b) => String(a.name).localeCompare(String(b.name))],
     ast: ['Asteroid', (a, b) => String(a.ast || '~').localeCompare(String(b.ast || '~')) || String(a.name).localeCompare(String(b.name))],
+    ship: ['Ship (crews aboard first)', (a, b) => (!shipOf(a)) - (!shipOf(b)) || String(shipOf(a)).localeCompare(String(shipOf(b))) || String(a.name).localeCompare(String(b.name))],
     hungry: ['Hungriest first', (a, b) => (a.food == null ? 2 : a.food) - (b.food == null ? 2 : b.food)],
     mates: ['Most crewmates', (a, b) => b.roster.length - a.roster.length || String(a.name).localeCompare(String(b.name))]
   };
+  function shipOf(c) { const m = /^Aboard (.+?)(?: · |$)/.exec(c.place || ''); return m ? m[1] : ''; }
   const getOrder = () => { let o = 'name'; try { o = localStorage.getItem(OKEY) || 'name'; } catch (e) {} return BETA && ORDERS[o] ? o : 'name'; };
   function hero(el) {
     addCss();
@@ -158,7 +160,8 @@ body.dk-crew #main h2,body.dk-crew #main th{color:${P.lite}}
     const crews = (D.crewList || []).filter((c) => c.roster && c.roster.length).sort(sortBy(getOrder()));
     // by asteroid: a heading per rock, so the grouping shows even when crew names already follow their rock (Mark, 28 Nov)
     const cardsHTML = (list, o) => { let last = null; return list.map((c) => { let hd = '';
-      if (o === 'ast') { const a = c.ast || 'Not on a rock'; if (a !== last) { last = a; hd = '<div style="grid-column:1/-1;margin:6px 0 0;font:700 12px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:' + COL + '">' + Y.esc(a) + ' · ' + list.filter((x) => (x.ast || 'Not on a rock') === a).length + '</div>'; } }
+      const grp = o === 'ast' ? (x) => x.ast || 'Not on a rock' : o === 'ship' ? (x) => (shipOf(x) ? '🚀 ' + shipOf(x) : 'Not aboard a ship') : null;
+      if (grp) { const a = grp(c); if (a !== last) { last = a; hd = '<div style="grid-column:1/-1;margin:6px 0 0;font:700 12px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:' + COL + '">' + Y.esc(a) + ' · ' + list.filter((x) => grp(x) === a).length + '</div>'; } }
       return hd + card(c, raw[c.id], Y); }).join(''); };
     const busyN = crews.filter((c) => { const r = raw[c.id]; return r && r.Crew && r.Crew.readyAt > now; }).length;
     const hungryN = crews.filter((c) => c.food != null && c.food < 0.5).length;
