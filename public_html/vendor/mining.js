@@ -29,7 +29,6 @@
     return M.loading;
   }
   const lotIdx = (id) => Math.floor(id / 4294967296);
-  const aboard = (c) => { const r = ((K().D() || {}).crewsRaw || []).find((x) => x.id === c.id); return !!(r && r.Location && r.Location.location && r.Location.location.label === 6); };
   // Game client (main.js): extraction time = (√(left/1e10) − √((left − y)/1e10)) × 1 year ÷ bonus, with yield and left in
   // GRAMS (units × massPerUnit), then ÷ 24 for real time. (Was in kg – 31.6× too short; found 26 Nov after E6009.)
   const realSecs = (y, left, p) => { if (!(y > 0) || !(left > 0)) return 0; const g = K().grams(p) || 1000; const a = Math.sqrt(left * g / MAXY), b = Math.sqrt(Math.max(0, left - y) * g / MAXY); return Math.ceil((a - b) * YEAR / 24); };
@@ -58,7 +57,7 @@
 
   // every extractor of yours that's idle (status 0) and every one finished but not collected (status 1, time passed)
   function list() {
-    const k = K(), S = k.S, out = [], done = [];
+    const k = K(), out = [], done = [];
     const samp = M.samp || [];
     k.allB().forEach((b) => {
       if (!b.Building || b.Building.status !== 3) return;

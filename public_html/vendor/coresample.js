@@ -22,7 +22,6 @@
   const now = () => Date.now() / 1000;
   const when = (t) => new Date(t * 1000).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const lotIdx = (id) => Math.floor(id / 4294967296);
-  const astOfLot = (id) => id % 4294967296;
 
   function loadSamples(force) {
     const d = K().D() || {};
