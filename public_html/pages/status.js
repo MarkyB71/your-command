@@ -109,9 +109,12 @@
         (n('done') ? ' · <b style="color:#fab219">' + n('done') + ' finished, waiting to collect</b>' : '') +
         (n('build') + n('built') ? ' · <b style="color:#36a7cd">' + (n('build') + n('built')) + ' being built</b>' : '') + '</div>';
 
+      // Output / Finishes / Time left only when a building in this table has something there – spaceports, habitats,
+      // marketplaces and storage never do, so those tables leave the three empty columns out (Mark, 28 Nov 2026).
+      const tc = g.prod.some(x => x.jobs.some(j => j.out || j.fin));
       if (g.prod.length) h += '<div class="wrap"><table><thead><tr><th>Status</th><th>Building</th><th>Type</th><th>Crew</th>' +
-        '<th>Doing</th><th>Output</th><th>Finishes</th><th>Time left</th></tr></thead><tbody>' +
-        g.prod.map(x => row(x, Y, now)).join('') + '</tbody></table></div>';
+        '<th>Doing</th>' + (tc ? '<th>Output</th><th>Finishes</th><th>Time left</th>' : '') + '</tr></thead><tbody>' +
+        g.prod.map(x => row(x, Y, now, tc)).join('') + '</tbody></table></div>';
 
       const o = Object.entries(g.other).map(([k, v]) => v + ' ' + k + (v > 1 ? 's' : '')).join(', ');
       if (!sub && (o || sites[a])) h += '<div class="note" style="padding:8px 0 0">' + (o ? 'Also here: ' + esc(o) + '. ' : '') +
@@ -164,16 +167,16 @@
     return { s: 'ok', what: '' };
   }
 
-  function row(x, Y, now) {
+  function row(x, Y, now, tc) {
     const esc = Y.esc;
     const js = x.jobs.filter(j => j.s !== 'idle' || j.what);
     return '<tr><td>' + dot(x.s) + '</td><td>' + Y.bthumb(x.type, 56, 42) + esc(x.name) + (window.GL ? window.GL('/building/' + x.id, 'Open this building in the game') : '') + '</td>' +
       '<td class="cls">' + esc(x.type) + '</td><td class="cls">' + esc(x.crew) + '</td>' +
-      '<td style="white-space:normal">' + (js.map(j => esc(j.what)).join('<br>') || '–') + '</td>' +
+      '<td style="white-space:normal">' + (js.map(j => esc(j.what)).join('<br>') || '–') + '</td>' + (!tc ? '</tr>' :
       '<td class="cls" style="white-space:normal">' + js.map(j => esc(j.out || '')).join('<br>') + '</td>' +
       '<td class="cls">' + js.map(j => j.fin ? (j.s === 'done' || j.s === 'built' ? 'Done ' + esc(when(j.fin)) : esc(when(j.fin))) : '').join('<br>') + '</td>' +
       '<td>' + js.map(j => j.fin ? (j.s === 'built' ? '<span style="color:#fab219">Ready to finish</span>' : j.s === 'done' ? '<span style="color:#fab219">Ready to collect</span>'
-        : '<b data-fin="' + j.fin + '">' + Y.tLeft(j.fin, now) + '</b>') : '').join('<br>') + '</td></tr>';
+        : '<b data-fin="' + j.fin + '">' + Y.tLeft(j.fin, now) + '</b>') : '').join('<br>') + '</td></tr>');
   }
 
   // Decks by crew + building : each deck gets a status page for its own buildings –
