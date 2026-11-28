@@ -133,6 +133,17 @@ body.dk-crew #main h2,body.dk-crew #main th{color:${P.lite}}
     find();
   }
 
+  // ↕ ORDER THE CREWS (Mark, 28 Nov 2026 – TEST on ?beta=1): a drop-down beside the 🍽 Feed crews link; remembered in this browser
+  const BETA = /[?&]beta=1\b/.test(location.search), OKEY = 'yicCqSort';
+  const ORDERS = {
+    ready: ['Ready first, then soonest ready', (a, b, ra) => ra(a) - ra(b) || String(a.name).localeCompare(String(b.name))],
+    num: ['Crew number', (a, b) => Number(a.id) - Number(b.id)],
+    name: ['Crew name A–Z', (a, b) => String(a.name).localeCompare(String(b.name))],
+    ast: ['Asteroid', (a, b) => String(a.ast || '~').localeCompare(String(b.ast || '~')) || String(a.name).localeCompare(String(b.name))],
+    hungry: ['Hungriest first', (a, b) => (a.food == null ? 2 : a.food) - (b.food == null ? 2 : b.food)],
+    mates: ['Most crewmates', (a, b) => b.roster.length - a.roster.length || String(a.name).localeCompare(String(b.name))]
+  };
+  const getOrder = () => { let o = 'name'; try { o = localStorage.getItem(OKEY) || 'name'; } catch (e) {} return BETA && ORDERS[o] ? o : 'name'; };
   function hero(el) {
     addCss();
     el.classList.remove('cq-showone'); // a redraw always starts on all crews (Mark, 9 Nov: couldn't get back)
@@ -141,9 +152,10 @@ body.dk-crew #main h2,body.dk-crew #main th{color:${P.lite}}
     const D = Y.D;
     const raw = {};
     (D.crewsRaw || []).forEach((c) => (raw[c.id] = c));
-    const crews = (D.crewList || []).filter((c) => c.roster && c.roster.length)
-      .sort((a, b) => String(a.name).localeCompare(String(b.name)));
     const now = Date.now() / 1000;
+    const readyIn = (c) => { const r = raw[c.id], t = r && r.Crew && r.Crew.readyAt; return t && t > now ? t - now : 0; };
+    const sortBy = (o) => (a, b) => ORDERS[o][1](a, b, readyIn);
+    const crews = (D.crewList || []).filter((c) => c.roster && c.roster.length).sort(sortBy(getOrder()));
     const busyN = crews.filter((c) => { const r = raw[c.id]; return r && r.Crew && r.Crew.readyAt > now; }).length;
     const hungryN = crews.filter((c) => c.food != null && c.food < 0.5).length;
     const mates = crews.reduce((s, c) => s + c.roster.length, 0);
@@ -152,8 +164,15 @@ body.dk-crew #main h2,body.dk-crew #main th{color:${P.lite}}
       '<div class="cq-read"><b>' + crews.length + '</b> crews · <b>' + mates + '</b> crewmates · ' +
       '<b style="color:#ffab3d">' + busyN + '</b> busy' + (hungryN ? ' · <b style="color:#ff6b6b">' + hungryN + '</b> hungry' : '') + '</div>' +
       (window.YICexportCrews && crews.length ? '<button type="button" class="cq-exp" title="Download a spreadsheet (CSV) of every crew and crewmate">⬇ Export crews</button>' : '') +
+      (BETA && crews.length ? '<label class="cq-ord" style="display:inline-block;margin:0 12px 8px 0;font:600 12px system-ui,sans-serif;color:#cfd8e3">↕ Order <select id="cq-ord" style="margin-left:4px">' + Object.keys(ORDERS).map((o) => '<option value="' + o + '"' + (o === getOrder() ? ' selected' : '') + '>' + ORDERS[o][0] + '</option>').join('') + '</select></label>' : '') +
       (crews.length ? ('<div class="cq-row cqg">' + crews.map((c) => card(c, raw[c.id], Y)).join('') + '</div>') : '<div class="cq-none">No crews yet</div>') +
       '<div class="cq-bench"></div>';
+    const ord = el.querySelector('#cq-ord');
+    if (ord) ord.addEventListener('change', () => {
+      try { localStorage.setItem(OKEY, ord.value); } catch (e) {}
+      const row = el.querySelector('.cq-row');
+      if (row) { row.innerHTML = crews.slice().sort(sortBy(ord.value)).map((c) => card(c, raw[c.id], Y)).join(''); if (Y.fillFacesIn) Y.fillFacesIn(row); }
+    });
     el.addEventListener('click', (e) => {
       if (e.target.closest('.cq-exp')) { window.YICexportCrews(D); return; }
       if (e.target.closest('.cq-back')) {
