@@ -133,8 +133,8 @@ body.dk-crew #main h2,body.dk-crew #main th{color:${P.lite}}
     find();
   }
 
-  // ↕ ORDER THE CREWS (Mark, 28 Nov 2026 – TEST on ?beta=1): a drop-down beside the 🍽 Feed crews link; remembered in this browser
-  const BETA = /[?&]beta=1\b/.test(location.search), OKEY = 'yicCqSort';
+  // ↕ ORDER THE CREWS (Mark, 28 Nov 2026 – LIVE 28 Nov, tested on ?beta=1): a drop-down beside the 🍽 Feed crews link; remembered in this browser
+  const BETA = true, OKEY = 'yicCqSort';
   const ORDERS = {
     ready: ['Ready first, then soonest ready', (a, b, ra) => ra(a) - ra(b) || String(a.name).localeCompare(String(b.name))],
     num: ['Crew number', (a, b) => Number(a.id) - Number(b.id)],
