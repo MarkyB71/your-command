@@ -1390,7 +1390,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
       k.render();
     });
   }
-  // 🧹 EMPTY A STORAGE (Mark, 28 Nov 2026 – TEST on ?beta=1): pick a warehouse or tank farm and send everything in it to
+  // 🧹 EMPTY A STORAGE (Mark, 28 Nov 2026 – LIVE 28 Nov, tested on ?beta=1): pick a warehouse or tank farm and send everything in it to
   // the other storage on the same rock that already holds that resource – the store holding the most of it first, then the
   // next, each filled to 95% at most. Anything no other store holds (or that won't fit) stays where it is and is listed.
   function emptyPage(m) {
