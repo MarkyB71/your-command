@@ -38,7 +38,7 @@ body.dk-crew #main h2,body.dk-crew #main th{color:${P.lite}}
 .cq-none{padding:20px;text-align:center;color:${P.mute};font-size:13px}
 .cq-showone .cq-row,.cq-showone .cq-read,.cq-showone .cq-exp{display:none!important}
 /* ⬇ Export crews on the viewscreen – the Crews list under it is hidden on this deck (Mark, 28 Nov 2026) */
-.cq-exp{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;right:16px;top:4px;z-index:2;padding:3px 12px 4px;border:1px solid ${COL};border-radius:4px;background:${P.d2};font:700 11px/1.2 system-ui,sans-serif;letter-spacing:.08em;color:${P.lite}}
+.cq-exp{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;right:7%;top:6px;z-index:2;padding:3px 12px 4px;border:1px solid ${COL};border-radius:4px;background:${P.d2};font:700 11px/1.2 system-ui,sans-serif;letter-spacing:.08em;color:${P.lite}}
 .cq-exp:hover,.cq-exp:focus-visible{background:${COL};color:#05070a;box-shadow:0 0 12px ${COL}}
 .cq-one{position:relative;padding:4px 3% 10px;max-height:clamp(260px,46vh,560px);overflow:auto;scrollbar-color:${P.d4} transparent}
 .cq-back{all:unset;box-sizing:border-box;cursor:pointer;display:inline-block;margin:0 0 8px;padding:3px 12px 4px;border:1px solid ${COL};border-radius:4px;background:${P.d2};font:700 11px/1.2 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:${COL}}
