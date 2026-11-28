@@ -84,7 +84,7 @@
 
   const COLL = { 1: 'Arvad Specialist', 2: 'Arvad Citizen', 3: 'Arvad Leadership', 4: 'Adalian' };
   function exportCrews(D) {
-    const cm = D.crewmates || {}, CL = typeof CMC !== 'undefined' ? CMC : {}, TR = typeof CMT !== 'undefined' ? CMT : {};
+    const cm = D.crewmates || {}, CL = (window.YIC && window.YIC.CMC) || {}, TR = (window.YIC && window.YIC.CMT) || {}; // app.js keeps these inside its own scope
     const q = (v) => { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
     const head = ['Crew ID', 'Crew name', 'Asteroid', 'Where', 'Food %', 'Status', 'Crewmates in crew', 'Crew make-up',
       'Crewmate ID', 'Crewmate name', 'Class', 'Collection', 'Title no.', 'Title tier', 'Bonuses'];
@@ -125,4 +125,5 @@
 
   window.PAGES = window.PAGES || {};
   window.PAGES.C = drawCrews;
+  window.YICexportCrews = exportCrews; // Crew Quarters viewscreen button (vendor/deck-crew.js)
 })();
