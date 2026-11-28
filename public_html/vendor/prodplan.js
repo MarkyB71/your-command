@@ -35,6 +35,12 @@
   function noteStarts(plan, list) {
     (list || []).forEach((c) => { if (c.i == null) return; (plan.started[c.i] = plan.started[c.i] || []).push({ b: c.b.id, runs: c.runs, at: Math.floor(Date.now() / 1000) }); });
   }
+  // GSB (Mark, 28 Nov 2026 – TEST ONLY ?beta=1): "does it check if the process was already started in game?" – it didn't:
+  // only starts sent from here counted. Now a processor on the plan's rock running this step's process, that finishes after
+  // the plan was made and isn't one of the plan's own starts, counts as started in the game (runs = its recipeTally, else
+  // the runs still left). Saved into the plan (g: 1) so it stays counted after it's collected.
+  const GSB = /[?&]beta=1\b/.test(location.search);
+  function planKeep(plan) { const a = plansGet(), i = a.findIndex((x) => x.id === plan.id); if (i >= 0) { a[i] = plan; plansPut(a); } }
   function savePlan(plan) { const a = plansGet().filter((x) => x.id !== plan.id); a.unshift(plan); plansPut(a.slice(0, 30)); }
   // where each step of a saved plan stands now
   function planStatus(plan) {
@@ -47,6 +53,18 @@
     return plan.steps.map((st, i) => {
       const org = (st.from && byId(st.from)) || mat, pool = poolOf(org);
       const r = R.find((x) => x.name === st.name), pid = k.PID[st.name], bt = r ? k.FBT[r.type] : 0;
+      if (GSB && pid) {
+        const mine = plan.started[i] || [], had = mine.reduce((t, x) => t + x.runs, 0);
+        let add = 0;
+        on.forEach((b) => (b.Processors || []).forEach((q) => {
+          if (q.status !== 1 || q.runningProcess !== pid || !(q.finishTime > plan.made / 1000)) return;
+          if (mine.some((x) => x.b === b.id && (!x.g || x.f === q.finishTime))) return; // one of the plan's own starts, or seen already
+          const runs = Math.max(1, Math.min(+q.recipeTally || Infinity, st.runs - had - add));
+          if (!(had + add < st.runs)) return;
+          mine.push({ b: b.id, runs, at: Math.floor(now), g: 1, f: q.finishTime }); add += runs;
+        }));
+        if (add) { plan.started[i] = mine; planKeep(plan); }
+      }
       const starts = plan.started[i] || [];
       let runningFin = 0, toCollect = 0, startedRuns = 0, colB = 0;
       starts.forEach((x) => {
@@ -55,7 +73,7 @@
         if (pr) { if (pr.finishTime > now) { runningFin = Math.max(runningFin, pr.finishTime); runB[String(st.p)] = runB[String(st.p)] || b.id; } else { toCollect++; colB = colB || b.id; } }
       });
       const left = Math.max(0, st.runs - startedRuns);
-      const o = { i, st, r, bt, left, runningFin, toCollect, colB };
+      const o = { i, st, r, bt, left, runningFin, toCollect, colB, game: starts.some((x) => x.g) };
       if (runningFin) o.s = 'run'; else if (toCollect) o.s = 'collect'; else if (!left) o.s = 'done';
       if (o.s === 'done') doneP.add(String(st.p));
       if (!left) return o;
@@ -155,7 +173,7 @@
       ss.map((x) => {
         const st = x.st, b = x.start && x.start.b;
         const cap = x.start && x.start.capTxt ? '<br><span class="src">⏱ ' + esc(x.start.capTxt) + '</span>' : '';
-        const extra = x.s === 'run' ? ' · finishes ' + esc(whenTxt(x.runningFin)) : x.s === 'ready' ? ' · ' + esc(k.nm(b)) + cap : '';
+        const extra = x.s === 'run' ? ' · finishes ' + esc(whenTxt(x.runningFin)) + (x.game ? ' · started in the game' : '') : x.s === 'ready' ? ' · ' + esc(k.nm(b)) + cap : '';
         const more = x.start && x.s !== 'ready' ? '<br><span class="ok">▶ ' + esc(x.why) + ' in ' + esc(k.nm(b)) + '</span>' + cap : '';
         const tick = x.start ? `<input type="checkbox" data-pick="${plan.id}:${x.i}"${pick(x.i) ? ' checked' : ''} title="Start this one" style="margin:0 6px 0 0">` : '';
         const c = colOf(x), rs = ` style="box-shadow:inset 4px 0 0 ${c}"`, ss2 = ` style="color:${c}"`;
