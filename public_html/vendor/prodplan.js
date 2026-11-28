@@ -15,13 +15,13 @@
   // or to a tank farm when it's all fluid. Warehouses take anything; tank farms only fluids (SDK Inventory.TYPES 10 / 19).
   // The stores are remembered per rock in this browser.
   const SKEY = 'sk_prod_stores';
-  // STORAGE-AWARE PLANS (Mark, 28 Nov 2026 – TEST on ?beta=1): 1 Fused Quartz came out at 1013% of the warehouse because
+  // STORAGE-AWARE PLANS (Mark, 28 Nov 2026 – LIVE 28 Nov, tested on ?beta=1): 1 Fused Quartz came out at 1013% of the warehouse because
   // Silica was made by the Pidgeon Process (Magnesia → 1.5 Mt of Water for Borax). Three fixes:
   // 1 recipes are now scored by the storage they fill over the whole chain (inputs + by-products, flying in counts extra),
   //   and the old "item must be 25% of the output" rule is gone (it hid Olivine Enhanced Weathering, 20% Silica)
   // 2 the player can swap the recipe on any step (remembered per product in this browser)
   // 3 a plan that won't fit can be split into rounds that each fit
-  const BETA = /[?&]beta=1\b/.test(location.search);
+  const BETA = true; // storage-aware plans are live – kept as a switch so the old rules can be put back (false)
   const RKEY = 'sk_prod_recipe';
   function recGet() { try { return JSON.parse(localStorage.getItem(RKEY) || '{}'); } catch (e) { return {}; } }
   function recPut(o) { try { localStorage.setItem(RKEY, JSON.stringify(o)); } catch (e) {} }

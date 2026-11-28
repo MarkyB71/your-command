@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 28 Nov 2026 – Logistics Hub › Production: plans now pick the recipes that fill the least storage over the whole chain (1 kt of Fused Quartz went from 1013% of the warehouse to about 1% – Silica now comes from Olivine Enhanced Weathering, not the Pidgeon Process). Every step has a drop-down to swap its recipe (★ = least storage), and a plan that won't fit offers ✂ Make it in rounds.
+
 ## 28 Nov 2026 – Crew Quarters: new ↕ Order drop-down beside 🍽 Feed crews – ready first then soonest ready, crew number, crew name, asteroid (a heading per rock), ship (crews aboard first, a heading per ship), hungriest first, most crewmates. Remembered in your browser.
 
 ## 28 Nov 2026 – Logistics Hub › Storage: new 🧹 Empty a storage – pick a warehouse or tank farm and everything in it goes to the other storage on the rock that already holds the same resource (the one with the most first), or to the nearest storage with room. Nothing is filled past 95%; anything that won't fit stays and is listed.
