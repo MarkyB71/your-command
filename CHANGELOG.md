@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 28 Nov 2026 – The viewscreen map (Bridge, Asteroids page, Flight Deck): asteroids now go round the Adalia star anticlockwise, the right way, like the game. The map was drawn as a mirror image before, so everything turned clockwise and your rocks sat on the wrong side of the star.
+
 ## 28 Nov 2026 – Extension 0.7.4 is on the Chrome Web Store: a new Asteroids card at the top of the game, right of the Buildings card. It lists your asteroids, Adalia Prime and any you add – pick one and the game's camera flies to it. Camera only, no game actions.
 
 ## 28 Nov 2026 – Logistics Hub › Production › ⛏ Mining: Auto now picks crews with at least one Miner (a crew with no Miner mines at half speed and filled its 24-hour queue too soon – this caused a "crew resting" failure when starting lots of extractors at once). Extractors with no Miner crew free start unticked – tick one to use another crew at half speed, or pick it in the Crew column (marked "no Miner – half speed"). Crew time also allows for each crew's mining bonus, station and food. The Time column now shows the real time for the crew picked.
