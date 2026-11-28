@@ -510,12 +510,16 @@
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         };
         size();
+        // ODR (Mark 28 Nov 2026 – TEST ONLY, ?beta=1): orbit direction. The map was drawn mirrored, so rocks went
+        // clockwise round the Adalia star (and sat on the wrong side). Seen from above they go anticlockwise, like the game.
+        // MF flips the map's y so it is no longer mirrored; the slow turn and dragging are flipped to match.
+        const MF = /[?&]beta=1\b/.test(location.search) ? -1 : 1;
         const proj = (p) => {
           const s = ((SH ? Math.min(W * 0.92, H * 1.9) * 0.5 : Math.min(W, H * 1.6) * 0.46) / R) * zf,
             ca = Math.cos(az),
             sa = Math.sin(az),
             x = p[0] * ca - p[1] * sa,
-            y = p[0] * sa + p[1] * ca,
+            y = MF * (p[0] * sa + p[1] * ca),
             ct = Math.cos(tilt),
             st = Math.sin(tilt);
           return [W / 2 + x * s, H / 2 + (y * ct - p[2] * st) * s, y * st];
@@ -614,7 +618,7 @@
         cv.addEventListener('pointermove', (e) => {
           if (!drag) return;
           // drag the same way as the game (LIVE 4 Nov 2026, tested on ?beta=1 – Mark)
-          az = drag.az - (e.clientX - drag.x) * 0.008;
+          az = drag.az - MF * (e.clientX - drag.x) * 0.008;
           tilt = Math.max(0.15, Math.min(1.45, drag.tilt - (e.clientY - drag.y) * 0.006));
           if (calm) frame();
         });
