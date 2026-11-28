@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   const K = () => window.YICDOCK;
-  const M = { rock: '', res: 0, feed: {}, samp_: {}, pick: {}, store: {}, crew: {}, amt: {}, busy: false, msg: '', msgErr: false, samp: null, sampAt: 0, err: '' };
+  const M = { user: {}, rock: '', res: 0, feed: {}, samp_: {}, pick: {}, store: {}, crew: {}, amt: {}, busy: false, msg: '', msgErr: false, samp: null, sampAt: 0, err: '' };
   const MAXY = 10000e6, YEAR = 365 * 86400;
   const now = () => Date.now() / 1000;
   // busy-until as a date and time (Mark, 27 Nov – LIVE 27 Nov), e.g. "Sat 28 Nov, 21:40"
@@ -109,7 +109,8 @@
     const willFeed = (c, rock) => c.food < 0.95 && k.crewReady(c) <= now() && M.feed[c.id] !== false && hasFood(rock);
     ready.forEach((e) => {
       const key = e.b.id + ':' + e.slot;
-      if (M.pick[key] == null) M.pick[key] = true;
+      const def = !M.user[key]; // not ticked by the player themselves
+      if (def) M.pick[key] = true;
       const sl = M.res ? e.samples.filter((r) => r[1] === M.res) : e.samples;
       const s = sl.find((r) => r[0] === M.samp_[key]) || sl[0];
       const p = s[1], left = s[2];
@@ -130,17 +131,24 @@
       // CREW (Mark, 26 Nov: "one crew will not be able to do all the extractions"): each start keeps the crew busy for
       // the trip to the extractor + mining time ÷ 8 (SDK Time.getCrewLaborDuration), and a crew can only queue jobs
       // up to 24 h ahead (Crew.CREW_SCHEDULE_BUFFER). Spread over the crews on the rock – earliest free first.
-      const cl = k.crews(e.rock).filter(hasMiner); // crews aboard a ship CAN mine (Mark, 26 Nov 23:08) – E6009 was something else
+      const cl = k.crews(e.rock).sort((a, c) => hasMiner(c) - hasMiner(a)), mcl = cl.filter(hasMiner); // Miner crews first; crews aboard a ship CAN mine (Mark, 26 Nov 23:08) – E6009 was something else
       // Same as the game client (main.js, extraction dialog): trip to the extractor + on-site labour (mining time ÷ 8) +
       // trip back; a crew can take a new job while its queue ends no more than 24 h from now (client _readyToSequence).
       const cost = (c) => Math.ceil(realSecs(y, left, p) / exBonus(c, willFeed(c, e.rock)) / 8) + 2 * (k.tripSecs(k.kmBetween(c.lot, k.lotOf(e.b), k.astId(e.rock)), c) || 0);
       const qEnd = (c) => Q[c.id] != null ? Q[c.id] : Math.max(now(), k.crewReady(c));
       const lim = now() + 86400;
-      let crew = null, over = false;
+      let crew = null, over = false, noMiner = false;
       if (M.pick[key] && y > 0 && st) {
         const ch = cl.find((c) => c.id === M.crew[key]);
         if (ch) { crew = ch; over = qEnd(ch) > lim; }
-        else crew = cl.filter((c) => qEnd(c) <= lim).sort((a, c) => (qEnd(a) + cost(a)) - (qEnd(c) + cost(c)))[0] || null;
+        else {
+          // Auto uses crews with a Miner (Mark, 28 Nov 20:07). None free? the row starts UNticked; if the player ticks it,
+          // Auto may use a crew with no Miner (half speed) – their choice.
+          const best = (L) => L.filter((c) => qEnd(c) <= lim).sort((a, c) => (qEnd(a) + cost(a)) - (qEnd(c) + cost(c)))[0] || null;
+          crew = best(mcl);
+          if (!crew && def) { M.pick[key] = false; noMiner = true; }
+          else if (!crew) crew = best(cl);
+        }
         if (crew && !over) Q[crew.id] = qEnd(crew) + cost(crew);
       }
       const on = M.pick[key] && y > 0 && st && crew && !over;
@@ -149,7 +157,7 @@
         calls.push({ e, s, y, st, crew, p });
       }
       const fitsAll = (b) => b === st ? room >= want : roomFor(b, p, pr(b)[0], pr(b)[1]) >= want;
-      rows.push({ e, key, sl, s, p, left, st, stores, room, y, want, crew, cl, km, fitsAll, over, on, ends: crew ? Q[crew.id] : 0 });
+      rows.push({ noMiner: noMiner || (!M.pick[key] && !mcl.length), e, key, sl, s, p, left, st, stores, room, y, want, crew, cl, km, fitsAll, over, on, ends: crew ? Q[crew.id] : 0 });
     });
     if (rows.length) {
       h += `<div class="card"><h2><span class="n">1</span>Extractors to restart (${rows.length})</h2><div class="row" style="gap:8px;margin:0 0 8px"><button type="button" class="dk-shipbtn" id="mn-all" style="cursor:pointer">Select all</button><button type="button" class="dk-shipbtn" id="mn-none" style="cursor:pointer">Clear selected</button></div><table><thead><tr><th></th><th>Extractor</th><th>Core sample</th><th class="num">Mine</th><th>Into</th><th>Crew</th><th class="num">Time</th></tr></thead><tbody>` +
@@ -162,7 +170,8 @@
             (short && r.st ? `<div class="src" style="color:var(--amber)">only ${k.tonnes(r.y)} fits${r.stores.some((b) => b !== r.st && r.fitsAll(b)) ? '' : ' – no storage here takes it all'}</div>` : '') + `</td>` +
             `<td>${r.stores.length ? `<select data-mst="${r.key}">${r.stores.map((b) => `<option value="${b.id}"${r.st && b.id === r.st.id ? ' selected' : ''}>${esc(k.nm(b))} · ${k.kmTxt(r.km(b))}${r.fitsAll(b) ? '' : ' · not all fits'}</option>`).join('')}</select>` : '<span style="color:var(--red)">no storage on this rock</span>'}` +
             (r.st && !r.room ? '<div class="src" style="color:var(--red)">full – pick another</div>' : '') + `</td>` +
-            `<td>${!r.cl.length ? `<span style="color:var(--amber)">no crew with a Miner on ${esc(r.e.rock)}</span>` : `<select data-mcrew="${r.key}"><option value="">${M.pick[r.key] && r.y && !M.crew[r.key] ? (r.crew ? 'Auto – ' + esc(r.crew.name) : 'Auto – no crew has room') : 'Auto'}</option>${r.cl.map((c) => `<option value="${c.id}"${M.crew[r.key] === c.id ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>` +
+            `<td>${!r.cl.length ? `<span style="color:var(--amber)">no crew on ${esc(r.e.rock)}</span>` : `<select data-mcrew="${r.key}"><option value="">${M.pick[r.key] && r.y && !M.crew[r.key] ? (r.crew ? 'Auto – ' + esc(r.crew.name) : 'Auto – no crew has room') : 'Auto'}</option>${r.cl.map((c) => `<option value="${c.id}"${M.crew[r.key] === c.id ? ' selected' : ''}>${esc(c.name)}${hasMiner(c) ? '' : ' (no Miner – half speed)'}</option>`).join('')}</select>` +
+              (!M.pick[r.key] && r.noMiner ? '<div class="src" style="color:var(--amber)">no crew with a Miner free – tick it to use another crew (half speed)</div>' : '') +
               (M.pick[r.key] && r.y && !r.crew ? '<div class="src" style="color:var(--amber)">every crew’s 24 h queue is full – start this one later</div>' : '') +
               (r.over ? `<div class="src" style="color:var(--red)">${esc(r.crew.name)}’s queue would go past 24 h</div>` : '')}</td>` +
             `<td class="num">${r.y ? '~' + hrs(t) : '–'}</td></tr>`;
@@ -171,7 +180,7 @@
       const used = {}; rows.filter((r) => r.on).forEach((r) => { const u = used[r.crew.id] = used[r.crew.id] || { c: r.crew, n: 0, end: 0 }; u.n++; u.end = Math.max(u.end, Q[r.crew.id]); });
       const ul = Object.values(used);
       h += `<div class="card"><h2><span class="n">2</span>Crews</h2>` + (ul.length ? ul.map((u) => `<div class="src" style="margin:3px 0"><b>${esc(u.c.name)}</b> starts ${u.n} · busy until about ${when(u.end)}</div>`).join('') : '<div class="src">Nothing ticked.</div>') +
-        '<div class="hint">Each start keeps a crew busy for a while, and a crew can only queue jobs up to 24 hours ahead – so they’re spread over your crews on the rock that have a Miner, the way the game counts it. Pick one in the Crew column to choose yourself.</div></div>';
+        '<div class="hint">Each start keeps a crew busy for a while, and a crew can only queue jobs up to 24 hours ahead – so they’re spread over your crews on the rock – crews with a Miner first, the way the game counts it. Pick one in the Crew column to choose yourself.</div></div>';
       // 🍽 feed the crews first (Mark, 27 Nov) – same as Production / Storage Management: as much as the game allows
       // (max food − current food), from the biggest Food stock on the crew's rock (shared out); first in the same approval
       const food = {}, feeds = [], rockOf = {};
@@ -204,7 +213,7 @@
     }
     host.innerHTML = h;
     const re = () => k.render();
-    host.querySelectorAll('[data-mpick]').forEach((x) => x.addEventListener('change', () => { M.pick[x.dataset.mpick] = x.checked; re(); }));
+    host.querySelectorAll('[data-mpick]').forEach((x) => x.addEventListener('change', () => { M.pick[x.dataset.mpick] = x.checked; M.user[x.dataset.mpick] = true; re(); }));
     host.querySelectorAll('[data-msamp]').forEach((x) => x.addEventListener('change', () => { M.samp_[x.dataset.msamp] = +x.value; delete M.amt[x.dataset.msamp]; re(); }));
     host.querySelectorAll('[data-mamt]').forEach((x) => x.addEventListener('change', () => { M.amt[x.dataset.mamt] = x.value; re(); }));
     host.querySelectorAll('[data-mst]').forEach((x) => x.addEventListener('change', () => { M.store[x.dataset.mst] = +x.value; re(); }));
@@ -214,11 +223,11 @@
     if (q('#mn-rock')) q('#mn-rock').addEventListener('change', (e) => { M.rock = e.target.value; re(); });
     if (q('#mn-res')) q('#mn-res').addEventListener('change', (e) => {
       M.res = +e.target.value;
-      if (M.res) ready0.forEach((x) => { if (x.samples.some((s) => s[1] === M.res)) M.pick[x.b.id + ':' + x.slot] = true; });
+      if (M.res) ready0.forEach((x) => { if (x.samples.some((s) => s[1] === M.res)) delete M.user[x.b.id + ':' + x.slot]; });
       re();
     });
-    if (q('#mn-all')) q('#mn-all').addEventListener('click', () => { rows.forEach((r) => { M.pick[r.key] = true; }); re(); });
-    if (q('#mn-none')) q('#mn-none').addEventListener('click', () => { rows.forEach((r) => { M.pick[r.key] = false; }); re(); });
+    if (q('#mn-all')) q('#mn-all').addEventListener('click', () => { rows.forEach((r) => { M.pick[r.key] = true; M.user[r.key] = true; }); re(); });
+    if (q('#mn-none')) q('#mn-none').addEventListener('click', () => { rows.forEach((r) => { M.pick[r.key] = false; M.user[r.key] = true; }); re(); });
     const go = host.querySelector('#mn-go'); if (go) go.addEventListener('click', () => { if (!M.busy) send(); });
   }
 
