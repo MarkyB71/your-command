@@ -41,8 +41,70 @@
     { s: '#dk-ov .lb-st[data-lb="make"]', t: 'Production', b: 'Plan and start production on a rock, set extractors mining, and take core samples.' },
     { s: '#dk-ov .lb-st[data-lb="ship"]', t: 'Cargo bay', b: 'Load ships, fuel them, and launch or send whole fleets. Flying and unloading stay with you in the game.' },
     { s: '#dk-ov [data-dkback]', t: 'Back to the Bridge', b: 'Returns you to the read-only Command Deck.' },
-    { t: 'That’s the Hub', b: 'You can take this tour again with the 🧭 Hub tour button at the top.' },
+    { t: 'That’s the Hub', b: 'You can take this tour again with the 🧭 Hub tour button at the top. Each console has its own tour too – open one and press 🧭 Tour this console on the viewscreen.' },
   ];
+
+  // One tour per Hub console (Mark, 29 Nov 2026: "please finish them all") – started from 🧭 Tour this console
+  // on the Hub's viewscreen. Steps that 'go' click the console or a tab first; anything not on screen is skipped.
+  const ST = (m) => '#dk-ov .lb-st[data-lb="' + m + '"]';
+  const TAB = (a, v) => '#lb-scr [data-' + a + '="' + v + '"]';
+  const APPROVE = 'Check the list it shows you, then press this. Your wallet opens and nothing happens in the game until you approve it there.';
+  const CONSOLE = {
+    tidy: [
+      { go: ST('tidy'), s: ST('tidy'), t: 'Storage', b: 'Everything to do with what’s in your warehouses and tank farms. It has four tools along the top.' },
+      { go: TAB('smode', 'move'), s: TAB('smode', 'move'), t: 'Storage Management', b: 'Gather stock into the storage you choose – for example all your water in one tank farm.' },
+      { s: '#pp-mr', t: 'Pick a rock', b: 'Start with the rock. Then pick the warehouse or tank farm to send to, and what to move into it from the rock’s other storage.' },
+      { s: '#pp-mgo', t: 'Send the moves', b: APPROVE },
+      { go: TAB('smode', 'empty'), s: TAB('smode', 'empty'), t: 'Empty a storage', b: 'Clears one warehouse or tank farm. Each resource goes to the other storage on the rock that already holds it – or the nearest one with room.' },
+      { s: '#pp-er', t: 'Pick the storage to empty', b: 'Choose the rock, then the storage you want emptied. The page lists where everything will go.' },
+      { s: '#pp-ego', t: 'Empty it', b: APPROVE },
+      { go: TAB('smode', 'dels'), s: TAB('smode', 'dels'), t: 'Deliveries', b: 'Everything on its way between your buildings. Each shows in the game as a Surface Transfer – when it says Ready, use Finish All Ready Items on that crew.' },
+      { go: TAB('smode', 'tidy'), s: TAB('smode', 'tidy'), t: 'Storage tidy', b: 'Rename your buildings to a naming style you choose, step by step. It suggests names – you decide, and you can change any of them before anything is sent.' },
+      { t: 'That’s Storage', b: 'Every console has its own 🧭 tour – pick another console and press Tour this console.' },
+    ],
+    feed: [
+      { go: ST('feed'), s: ST('feed'), t: 'Galley', b: 'Keeps your crews fed. Hungry crews work slower in the game, so it’s worth a look each time you play.' },
+      { s: '#lb-scr .card', t: 'Your crews', b: 'Each crew that could be fed is listed with how hungry it is and where its food will come from.' },
+      { s: '#cf-go', t: 'Feed them', b: APPROVE },
+      { t: 'That’s the Galley', b: 'Every console has its own 🧭 tour – pick another console and press Tour this console.' },
+    ],
+    home: [
+      { go: '#dk-ov .lb-chair', s: '#dk-ov .lb-chair', t: 'What needs doing', b: 'The logistics officer’s chair. Sit here first – it shows everything that’s waiting for you.' },
+      { s: '#lb-scr .lb-todo', t: 'Your to-do tiles', b: 'Hungry crews, idle buildings, ships ready to load, items ready to finish and extractors ready to mine. Tiles that need you most glow. Click a tile to jump straight to its tool.' },
+      { s: TAB('lb', 'fin'), t: 'Finish all', b: 'Finishes every crew’s ready items – processes, extractions, construction, deliveries, core samples and arrivals – in one approval.' },
+      { s: '#lb-scr .card + .card', t: 'Deliveries on their way', b: 'A quick look at deliveries still travelling between your buildings.' },
+      { t: 'That’s What needs doing', b: 'Every console has its own 🧭 tour – pick another console and press Tour this console.' },
+    ],
+    make: [
+      { go: ST('make'), s: ST('make'), t: 'Production', b: 'Making things, mining and core sampling. It has three tools along the top.' },
+      { go: TAB('lb', 'make'), s: TAB('lb', 'make'), t: 'Make on this rock', b: 'Plan what to make on a rock. The page works out the whole chain back as far as it needs to, using what’s already in your storage.' },
+      { s: '#pp-rock', t: 'Pick a rock', b: 'The rock you want to make it on.' },
+      { s: '#pp-find, #pp-p', t: 'What to make', b: 'Search or pick the product, then say how much. MAX makes as much as the stock on the rock allows.' },
+      { go: TAB('lb', 'mine'), s: TAB('lb', 'mine'), t: 'Mining', b: 'Sets idle extractors to work on core samples you already have. The number shows how many are ready.' },
+      { s: '#mn-rock', t: 'Pick a rock', b: 'Show one rock, or all of them.' },
+      { s: '#mn-go', t: 'Start mining', b: APPROVE },
+      { go: TAB('lb', 'core'), s: TAB('lb', 'core'), t: 'Core samples', b: 'Take new core samples, or finish the ones that are done, across your crews.' },
+      { s: '#cs-rock', t: 'Pick a rock', b: 'Show one rock, or all of them.' },
+      { s: '#cs-go', t: 'Sample', b: APPROVE },
+      { t: 'That’s Production', b: 'Every console has its own 🧭 tour – pick another console and press Tour this console.' },
+    ],
+    ship: [
+      { go: ST('ship'), s: ST('ship'), t: 'Cargo bay', b: 'Loading, fuelling and moving your ships. Flying and unloading at the other end stay with you in the game.' },
+      { go: TAB('cmode', 'stock'), s: TAB('cmode', 'stock'), t: 'Load one ship', b: 'Pick a rock and a ship parked there, then what to put on it. Type amounts yourself, or let the page fill them in for something you want to make.' },
+      { go: TAB('cmode', 'fleet'), s: TAB('cmode', 'fleet'), t: 'Load a fleet', b: 'Tick several ships on one rock – the load is spread so each carries about the same weight.' },
+      { go: TAB('cmode', 'fuel'), s: TAB('cmode', 'fuel'), t: 'Fuel a ship', b: 'Pick a parked ship – the page works out how much fills its tank and takes it from storage.' },
+      { go: TAB('cmode', 'ffuel'), s: TAB('cmode', 'ffuel'), t: 'Fuel a fleet', b: 'Tick the ships parked on a rock and fill all their tanks from that rock’s propellant.' },
+      { go: TAB('cmode', 'launch'), s: TAB('cmode', 'launch'), t: 'Launch a fleet', b: 'Tick ships docked on a rock and send them all up into orbit in one approval.' },
+      { go: TAB('cmode', 'send'), s: TAB('cmode', 'send'), t: 'Send a fleet', b: 'Tick ships in orbit and pick where to. Each flies as soon as it can, or they all arrive at a time you pick.' },
+      { t: 'That’s the Cargo bay', b: 'Every console has its own 🧭 tour – pick another console and press Tour this console.' },
+    ],
+  };
+  // which console is on the viewscreen now (Mining and Core samples live under Production)
+  function hubMode() {
+    if (document.querySelector('#dk-ov .lb-chair.on')) return 'home';
+    const on = document.querySelector('#dk-ov .lb-st.on');
+    return (on && on.dataset.lb) || 'home';
+  }
 
   const CSS =
     'html body > #yt-hl{position:fixed!important;z-index:2147483640!important;border:2px solid ' + C + ';border-radius:10px;box-shadow:0 0 0 9999px rgba(3,6,10,.72),0 0 22px ' + C + ';pointer-events:none}' +
@@ -98,20 +160,39 @@
     card.style.left = left + 'px'; card.style.top = top + 'px';
   }
 
-  function usable(k) { const st = STEPS[k]; return !st.s || shown(find(st)); }
+  // a step can 'go' first: click a console or tab so the thing it talks about is on screen (only switches views –
+  // never anything that sends a game action)
+  function usable(k) { const st = STEPS[k]; if (st.go) return !!document.querySelector(st.go); return !st.s || shown(find(st)); }
 
+  let gen = 0;
   function show(k, dir) {
     while (k > 0 && k < STEPS.length - 1 && !usable(k)) k += dir || 1; // skip anything not on screen
     i = Math.max(0, Math.min(STEPS.length - 1, k));
+    const st = STEPS[i], my = ++gen;
+    if (st.go) {
+      const g = document.querySelector(st.go);
+      if (g && !g.classList.contains('on')) { g.click(); setTimeout(() => { if (my === gen && card) draw(); }, 450); return; }
+    }
+    draw();
+  }
+
+  function draw() {
     const st = STEPS[i], el = find(st);
     // everything on the tour is near the top of the page: go back to the top first (scrolling the sticky bar
     // "into view" sent the page to the bottom – Mark, 29 Nov), and only scroll further if it's still off screen (170px clears the sticky deck bar)
-    // inside the Hub the overlay scrolls, not the page
+    // inside the Hub the overlay scrolls, not the page – and the Hub's viewscreen scrolls on its own too
     const box = document.getElementById('dk-ov');
     const top = (y) => { if (box) box.scrollTop = y; else window.scrollTo(0, y); };
     const cur = () => (box ? box.scrollTop : scrollY);
     top(0);
-    if (el && st.s) { const r = el.getBoundingClientRect(); if (r.bottom > innerHeight) top(Math.max(0, cur() + r.top - 170)); }
+    if (el && st.s) {
+      const vs = el.closest && el.closest('.lb-scr');
+      if (vs && vs !== el) {
+        const r = el.getBoundingClientRect(), v = vs.getBoundingClientRect();
+        if (r.top < v.top || r.bottom > v.bottom) vs.scrollTop += r.top - v.top - 30;
+      }
+      const r = el.getBoundingClientRect(); if (r.bottom > innerHeight) top(Math.max(0, cur() + r.top - 170));
+    }
     const last = i === STEPS.length - 1;
     card.innerHTML = '<h4></h4><div class="yt-t"></div><div class="yt-n"></div><div class="yt-b">' +
       (i > 0 ? '<button type="button" data-a="b">Back</button>' : '') +
@@ -126,6 +207,7 @@
   }
 
   function stop() {
+    gen++;
     if (hl) hl.remove(); if (card) card.remove();
     hl = card = null;
     clearInterval(timer);
@@ -144,7 +226,7 @@
     stop(); hint(false); markSeen(); css();
     hl = document.createElement('div'); hl.id = 'yt-hl';
     card = document.createElement('div'); card.id = 'yt-card';
-    card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', STEPS === HUB ? 'Logistics Hub tour' : 'Command Deck tour');
+    card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', STEPS === MAIN ? 'Command Deck tour' : 'Logistics Hub tour');
     card.addEventListener('click', (e) => {
       const a = e.target.closest && e.target.closest('[data-a]');
       if (!a) return;
@@ -161,6 +243,7 @@
   }
   window.YICtour = start;
   window.YICtourHub = () => start(HUB);
+  window.YICtourConsole = (m) => start(CONSOLE[m || hubMode()] || CONSOLE.home);
 
   // the small "New here?" note – once per browser
   function hint(on) {
@@ -202,7 +285,18 @@
     b.addEventListener('click', (e) => { e.stopPropagation(); start(HUB); });
     rc.after(b);
   }
-  setInterval(() => { btn(); hubBtn(); }, 1000);
+  // 🧭 Tour this console – bottom-left of the Hub's viewscreen (the 📌 pin is bottom-right)
+  function conBtn() {
+    const vs = document.querySelector('#dk-ov .lb-vs');
+    if (!vs || vs.querySelector('#yt-cbtn')) return;
+    css();
+    const b = document.createElement('button');
+    b.id = 'yt-cbtn'; b.type = 'button'; b.textContent = '🧭 Tour this console'; b.title = 'A quick tour of the console on the viewscreen';
+    b.style.cssText = 'all:unset;box-sizing:border-box;position:absolute;z-index:3;left:16px;bottom:12px;cursor:pointer;padding:4px 10px;border-radius:7px;border:1px solid #6b4e24;background:rgba(20,14,6,.92);color:#ffd28a;font:600 12px system-ui,sans-serif';
+    b.addEventListener('click', (e) => { e.stopPropagation(); start(CONSOLE[hubMode()] || CONSOLE.home); });
+    vs.appendChild(b);
+  }
+  setInterval(() => { btn(); hubBtn(); conBtn(); }, 1000);
   // first visit: wait for the decks to load, then offer the tour once
   const t0 = Date.now();
   const wait = setInterval(() => {
