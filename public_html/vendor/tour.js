@@ -27,7 +27,7 @@
   ];
 
   const CSS =
-    '#yt-hl{position:fixed;z-index:2147483000;border:2px solid ' + C + ';border-radius:10px;box-shadow:0 0 0 9999px rgba(3,6,10,.72),0 0 22px ' + C + ';pointer-events:none;transition:all .25s ease}' +
+    '#yt-hl{position:fixed;z-index:2147483000;border:2px solid ' + C + ';border-radius:10px;box-shadow:0 0 0 9999px rgba(3,6,10,.72),0 0 22px ' + C + ';pointer-events:none}' +
     '#yt-hl.none{box-shadow:0 0 0 9999px rgba(3,6,10,.72);border-color:transparent;width:0!important;height:0!important}' +
     '#yt-card{position:fixed;z-index:2147483001;width:min(340px,calc(100vw - 24px));background:#0d1520;border:1px solid #2b5a72;border-radius:12px;padding:16px;color:#dbe7f5;font:14px/1.45 system-ui,sans-serif;box-shadow:0 0 24px rgba(63,184,255,.35)}' +
     '#yt-card h4{margin:0 0 6px;color:' + C + ';font-size:15px;letter-spacing:.04em}' +
@@ -41,7 +41,7 @@
     '#yt-hi b{color:' + C + '}#yt-hi .yt-b{display:flex;gap:8px;margin-top:10px}' +
     '#dktools #yt-btn{order:10!important;background:#121a26;color:' + C + ';border:1px solid #2a3648;border-radius:8px;padding:5px 10px;font-size:12px;line-height:1.2;cursor:pointer;white-space:nowrap}' +
     '#dktools #yt-btn:hover,#dktools #yt-btn:focus-visible{border-color:' + C + '}' +
-    '@media (prefers-reduced-motion:reduce){#yt-hl{transition:none}}';
+    '';
 
   function css() {
     if (document.getElementById('yt-css')) return;
@@ -86,7 +86,10 @@
     while (k > 0 && k < STEPS.length - 1 && !usable(k)) k += dir || 1; // skip anything not on screen
     i = Math.max(0, Math.min(STEPS.length - 1, k));
     const st = STEPS[i], el = find(st);
-    if (el && st.s) { const r = el.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) el.scrollIntoView({ block: 'center', behavior: 'instant' }); }
+    // everything on the tour is near the top of the page: go back to the top first (scrolling the sticky bar
+    // "into view" sent the page to the bottom – Mark, 29 Nov), and only scroll further if it's still off screen
+    window.scrollTo(0, 0);
+    if (el && st.s) { const r = el.getBoundingClientRect(); if (r.bottom > innerHeight) window.scrollTo(0, Math.max(0, scrollY + r.top - 120)); }
     const last = i === STEPS.length - 1;
     card.innerHTML = '<h4></h4><div class="yt-t"></div><div class="yt-n"></div><div class="yt-b">' +
       (i > 0 ? '<button type="button" data-a="b">Back</button>' : '') +
@@ -95,7 +98,7 @@
     card.querySelector('h4').textContent = st.t;
     card.querySelector('.yt-t').textContent = st.b;
     card.querySelector('.yt-n').textContent = 'Step ' + (i + 1) + ' of ' + STEPS.length;
-    place();
+    place(); requestAnimationFrame(place); setTimeout(place, 150); setTimeout(place, 400);
     const go = card.querySelector('.go');
     if (go) go.focus();
   }
