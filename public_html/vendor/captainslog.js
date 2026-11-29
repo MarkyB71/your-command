@@ -233,6 +233,12 @@
         else if (nb > 0) extra = '<div class="nd-l ok">✓ ' + nb + ' ' + esc(PT[pr[1]] || 'building') + (nb > 1 ? 's' : '') + ' on the rock</div>' + extra;
         if (nb !== 0) { const o = Object.keys(pr[3])[0], rn = x.rockName || ((rocks().find((r) => r.id === x.rock) || {}).name) || ''; extra += '<a class="nd-hub" href="' + esc(hubHref(o, pr[3][o] * n, rn)) + '" title="Opens Production in the Logistics Hub with this filled in – nothing is sent until you approve">🚚 Plan it in the Logistics Hub ›</a>'; }
       }
+    } else if (x.kind === 'total') {
+      // 🧮 Total box (Mark, 29 Nov – test): everything all the 📦 / ⚙ boxes on this rock need, against the rock's stock
+      inp = {}; let nb = 0;
+      load().forEach((y) => { if ((y.kind === 'needs' || y.kind === 'proc') && y.rock === x.rock) { const i = inpOf(y); if (i) { nb++; Object.keys(i).forEach((p) => { inp[p] = (inp[p] || 0) + i[p]; }); } } });
+      if (!nb) return '<div class="nd-l">No 📦 or ⚙ boxes on this rock yet.</div>';
+      extra = '<div class="nd-l" style="opacity:.8">All ' + nb + ' box' + (nb > 1 ? 'es' : '') + ' on this rock together</div>';
     } else if (BL && BL[x.bld]) inp = BL[x.bld][1];
     if (!Y || !inp) return '<div class="nd-l">Still loading…</div>';
     const ai = (Y.asts || []).findIndex((a) => a.id === x.rock), stk = ai >= 0 ? (Y.tot && Y.tot[ai]) || {} : {};
@@ -249,7 +255,7 @@
   }
   let linkFrom = null; // note waiting for its link partner
   const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-  const left = () => load().filter((x) => !x.done && x.kind !== 'needs' && x.kind !== 'proc').length;
+  const left = () => load().filter((x) => !x.done && x.kind !== 'needs' && x.kind !== 'proc' && x.kind !== 'total').length;
 
   // The chair's label: "Captain's log · 3 to do"
   function label() {
@@ -308,15 +314,16 @@
     const all = load(), done = all.filter((x) => x.done).length, UB = usedBefore(all);
     const R = rocks(), opts = (sel) => '<option value="">No rock</option>' + R.map((r) => '<option value="' + r.id + '"' + (sel === r.id ? ' selected' : '') + '>' + esc(r.name) + '</option>').join('');
     const needCard = (x) => '<div class="cl-note cl-need" data-n="' + esc(x.id) + '" style="left:' + (x.x || 0) + '%;top:' + (x.py != null ? x.py + 'px' : (x.y || 0) + '%') + ';--rot:0deg' + (x.rock ? ';--rc:' + rockCol(x.rock, R) : '') + '">' +
-      '<span class="rk">' + esc((R.find((r) => r.id === x.rock) || {}).name || x.rockName || '') + (STK && NO[x.id] && NO[x.rock] > 1 ? ' · ' + NO[x.id] + ' of ' + NO[x.rock] : '') + '</span><span class="t">' + (x.kind === 'proc' ? '⚙ ' + esc(x.proc) + ' <i class="nd-x">× ' + (+x.runs || 1) + (((procs().find((q) => q[0] === x.proc) || [])[1]) ? ' · ' + PT[procs().find((q) => q[0] === x.proc)[1]] : '') + '</i>' : '📦 ' + esc(bName(x.bld))) + '</span>' + needsBody(x, UB[x.id]) +
+      '<span class="rk">' + esc((R.find((r) => r.id === x.rock) || {}).name || x.rockName || '') + (STK && NO[x.id] && NO[x.rock] > 1 ? ' · ' + NO[x.id] + ' of ' + NO[x.rock] : '') + '</span><span class="t">' + (x.kind === 'proc' ? '⚙ ' + esc(x.proc) + ' <i class="nd-x">× ' + (+x.runs || 1) + (((procs().find((q) => q[0] === x.proc) || [])[1]) ? ' · ' + PT[procs().find((q) => q[0] === x.proc)[1]] : '') + '</i>' : (x.kind === 'total' ? '🧮 Total for the rock' : '📦 ' + esc(bName(x.bld)))) + '</span>' + needsBody(x, UB[x.id]) +
       '<span class="ft"><span style="flex:1"></span><button type="button" class="ln" data-ln="' + esc(x.id) + '" title="Link to another note">🔗</button><button type="button" class="rm" data-rm="' + esc(x.id) + '" title="Remove this box">✕</button></span></div>';
-    const note = (x) => (x.kind === 'needs' || x.kind === 'proc') ? needCard(x) : '<div class="cl-note' + (x.done ? ' done' : '') + (linkFrom === x.id ? ' linking' : '') + '" data-n="' + esc(x.id) + '" title="' + (x.done ? 'Done ' + day(x.doneAt) : 'Added ' + day(x.added)) + '" style="left:' + (x.x || 0) + '%;top:' + (x.py != null ? x.py + 'px' : (x.y || 0) + '%') + ';--rot:' + (x.rot || 0) + 'deg' + (x.rock ? ';--rc:' + rockCol(x.rock, R) : '') + (needsFor === x.id || procFor === x.id ? ';z-index:60' : '') + '">' +
+    const note = (x) => (x.kind === 'needs' || x.kind === 'proc' || x.kind === 'total') ? needCard(x) : '<div class="cl-note' + (x.done ? ' done' : '') + (linkFrom === x.id ? ' linking' : '') + '" data-n="' + esc(x.id) + '" title="' + (x.done ? 'Done ' + day(x.doneAt) : 'Added ' + day(x.added)) + '" style="left:' + (x.x || 0) + '%;top:' + (x.py != null ? x.py + 'px' : (x.y || 0) + '%') + ';--rot:' + (x.rot || 0) + 'deg' + (x.rock ? ';--rc:' + rockCol(x.rock, R) : '') + (needsFor === x.id || procFor === x.id ? ';z-index:60' : '') + '">' +
       (x.rock ? '<span class="rk">' + esc((R.find((r) => r.id === x.rock) || {}).name || x.rockName || 'Asteroid #' + x.rock) + '</span>' : '') +
       (editFor === x.id ? '<textarea class="cl-ed" data-edt="' + esc(x.id) + '" rows="3">' + esc(x.text) + '</textarea>' : '<span class="t">' + esc(x.text) + '</span>') + '<span class="ft">' +
       (R.length ? '<select data-rock="' + esc(x.id) + '" title="Which rock is this for?">' + opts(x.rock || null) + '</select>' : '<span style="flex:1"></span>') +
       '<input type="checkbox" data-id="' + esc(x.id) + '"' + (x.done ? ' checked' : '') + ' title="' + (x.done ? 'Not done after all' : 'Tick when done') + '">' +
       (x.rock ? '<button type="button" class="nd" data-nd="' + esc(x.id) + '" title="Show what a building still needs on this rock">📦</button>' : '') +
       (x.rock ? '<button type="button" class="nd" data-pr="' + esc(x.id) + '" title="Show what a process still needs on this rock">⚙</button>' : '') +
+      (x.rock && STK ? '<button type="button" class="nd" data-tot="' + esc(x.id) + '" title="Add a total box: everything all the boxes on this rock still need">🧮</button>' : '') +
       ('<button type="button" class="ln" data-ed="' + esc(x.id) + '" title="' + (editFor === x.id ? 'Save' : 'Edit this note') + '">' + (editFor === x.id ? '✓' : '✎') + '</button>') +
       '<button type="button" class="ln" data-ln="' + esc(x.id) + '" title="Link to another note – then click the other note">🔗</button>' +
       (procFor === x.id ? '<span class="ndp"><input list="cl-procs" data-prn="' + esc(x.id) + '" placeholder="Type to search processes…" value="' + esc(guessP(x.text)) + '"><input type="number" min="1" max="9999" value="1" data-prr="' + esc(x.id) + '" title="How many runs" style="flex:0 0 70px">runs<span style="flex:1"></span><button type="button" data-prgo="' + esc(x.id) + '">Show</button></span>' : '') +
@@ -394,6 +401,14 @@
       }
       save(a); saveL(L);
       needsFor = null; draw(scr);
+    }));
+    scr.querySelectorAll('button[data-tot]').forEach((b) => b.addEventListener('click', () => {
+      const a = load(), x = a.find((y) => y.id === b.dataset.tot);
+      if (!x) return;
+      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      a.push({ id, kind: 'total', rock: x.rock, rockName: x.rockName, added: Date.now(), x: Math.max(0, (x.x || 0)), py: (x.py || 0) + 150, rot: 0 });
+      save(a); const L = loadL(); L.push([x.id, id]); saveL(L);
+      draw(scr);
     }));
     // 🔗 start / cancel linking
     scr.querySelectorAll('button[data-ln]').forEach((b) => b.addEventListener('click', () => { linkFrom = linkFrom === b.dataset.ln ? null : b.dataset.ln; draw(scr); }));
