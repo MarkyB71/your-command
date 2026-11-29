@@ -716,11 +716,26 @@
           `<span class="src">when ${esc(qs.name)} is loaded and in orbit – opens Send a fleet with it ticked</span></div>`;
         C.qsend = () => { window.YICFLEETSEND.preset({ ships: [qs.id], toName: dest }); k.S.mode = 'ship'; P.cmode = 'send'; S.msg = ''; k.render(); const sc = document.querySelector('#dk-ov .lb-scr'); if (sc) sc.scrollTop = 0; };
       }
+      // 🗒️ Sticky – this load as a to-do note on Skippys Sticky Wall, on the pick-up rock (TEST on ?beta=1, Mark 29 Nov 2026)
+      if (STKT && X.G) {
+        Q += `<div class="row" style="margin-top:10px"><button type="button" class="dk-shipbtn" id="pp-qstk" style="cursor:pointer;padding:5px 12px">🗒️ Sticky</button><span class="src">puts this load on Skippys Sticky Wall as a to-do</span></div>`;
+        C.qstk = (bt) => {
+          const say = (t) => { bt.textContent = t; setTimeout(() => { bt.textContent = '🗒️ Sticky'; }, 2500); };
+          const ps = Object.keys(X.got).sort((p1, p2) => X.got[p2] * g(p2) - X.got[p1] * g(p1)), list = ps.slice(0, 4).map((p) => k.amt(+p, X.got[p]) + ' ' + k.pname(+p)).join(', ') + (ps.length > 4 ? ' and ' + (ps.length - 4) + ' more' : '');
+          const ld = (key) => { try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; } catch (er) { return []; } };
+          const a = ld('sk_captains_log');
+          let pp = null; for (let i = 0; i < 60 && !pp; i++) { const x = 2 + (i % 5) * 19.5, py = 10 + Math.floor(i / 5) * 140; if (!a.some((n) => n.py != null && Math.abs((n.x || 0) - x) < 8 && Math.abs(n.py - py) < 80)) pp = { x, py }; }
+          if (!pp) pp = { x: 2 + Math.random() * 70, py: 10 + Math.random() * 200 };
+          a.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text: 'Load ' + (qs ? qs.name : 'a ship') + ' for ' + dest + ': ' + list, added: Date.now(), done: false, x: pp.x, py: pp.py, rot: +(Math.random() * 4 - 2).toFixed(1), rock: +k.astId(C.qr) || null, rockName: C.qr || null });
+          try { localStorage.setItem('sk_captains_log', JSON.stringify(a)); } catch (er) {}
+          say('✓ On the Sticky Wall');
+        };
+      }
       Q += `<div class="hint">This only loads the ship. ${SENDIT ? 'Finish the deliveries, launch it (🚀 Launch a fleet), then 🛰 Send it' : 'You fly it to ' + esc(dest) + ' and unload it in the game yourself'}.</div></div>`;
       h += `<div class="hint">Flight times: quickest route leaving now, loaded with a full tank; ships getting there with the propellant they have now. Light / Heavy Transports only.</div>`;
     }
     el.innerHTML = Q + h + '</div>';
-    { const qf = el.querySelector('#pp-qfleet'); if (qf && C.qfleet) qf.addEventListener('click', C.qfleet); } { const qx = el.querySelector('#pp-qsend'); if (qx && C.qsend) qx.addEventListener('click', C.qsend); }
+    { const qf = el.querySelector('#pp-qfleet'); if (qf && C.qfleet) qf.addEventListener('click', C.qfleet); } { const qx = el.querySelector('#pp-qsend'); if (qx && C.qsend) qx.addEventListener('click', C.qsend); } { const qk = el.querySelector('#pp-qstk'); if (qk && C.qstk) qk.addEventListener('click', () => C.qstk(qk)); }
     el.querySelectorAll('[data-src]').forEach((r) => r.addEventListener('click', () => {
       { C.qr = r.dataset.src; C.qs = 0; k.render(); const q = document.getElementById('pp-qcard'); if (q) q.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     }));
