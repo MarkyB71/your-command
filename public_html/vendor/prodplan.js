@@ -708,11 +708,18 @@
           S.msg = ''; k.render();
         };
       }
-      Q += `<div class="hint">This only loads the ship. You fly it to ${esc(dest)} and unload it in the game yourself.</div></div>`;
+      // 🛰 Send it (Mark, 29 Nov – TEST on ?beta=1): once loaded and launched, Send a fleet flies it to the destination
+      const SENDIT = window.YICFLEETSEND && /[?&]beta=1\b/.test(location.search);
+      if (SENDIT && qs) {
+        Q += `<div class="row" style="margin-top:10px"><button type="button" class="dk-shipbtn" id="pp-qsend" style="cursor:pointer;padding:5px 12px;border:1px solid #8fe3ff;color:#8fe3ff">🛰 Send it to ${esc(dest)} ▸</button>` +
+          `<span class="src">when ${esc(qs.name)} is loaded and in orbit – opens Send a fleet with it ticked</span></div>`;
+        C.qsend = () => { window.YICFLEETSEND.preset({ ships: [qs.id], toName: dest }); k.S.mode = 'ship'; P.cmode = 'send'; S.msg = ''; k.render(); const sc = document.querySelector('#dk-ov .lb-scr'); if (sc) sc.scrollTop = 0; };
+      }
+      Q += `<div class="hint">This only loads the ship. ${SENDIT ? 'Finish the deliveries, launch it (🚀 Launch a fleet), then 🛰 Send it' : 'You fly it to ' + esc(dest) + ' and unload it in the game yourself'}.</div></div>`;
       h += `<div class="hint">Flight times: quickest route leaving now, loaded with a full tank; ships getting there with the propellant they have now. Light / Heavy Transports only.</div>`;
     }
     el.innerHTML = Q + h + '</div>';
-    { const qf = el.querySelector('#pp-qfleet'); if (qf && C.qfleet) qf.addEventListener('click', C.qfleet); }
+    { const qf = el.querySelector('#pp-qfleet'); if (qf && C.qfleet) qf.addEventListener('click', C.qfleet); } { const qx = el.querySelector('#pp-qsend'); if (qx && C.qsend) qx.addEventListener('click', C.qsend); }
     el.querySelectorAll('[data-src]').forEach((r) => r.addEventListener('click', () => {
       { C.qr = r.dataset.src; C.qs = 0; k.render(); const q = document.getElementById('pp-qcard'); if (q) q.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     }));

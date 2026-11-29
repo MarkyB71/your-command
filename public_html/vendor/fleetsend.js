@@ -193,5 +193,12 @@
     }
   }
 
-  window.YICFLEETSEND = { render, _test: { calls, FX, oSec } };
+  // 🛰 Send it (Mark, 29 Nov): other Hub pages open Send a fleet with the ship ticked and the destination filled in
+  const preset = ({ ships, to, toName }) => {
+    if (ships) FS.fl = ships.slice();
+    if (!to && toName) { const d = dests().find((x) => x.name === toName); to = d ? d.id : 0; }
+    if (to) FS.to = +to;
+    FS.mode = 'asap'; FS.plan = null; FS.msg = '';
+  };
+  window.YICFLEETSEND = { render, preset, _test: { calls, FX, oSec } };
 })();
