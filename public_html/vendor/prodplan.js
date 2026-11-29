@@ -25,7 +25,7 @@
   //   and the old "item must be 25% of the output" rule is gone (it hid Olivine Enhanced Weathering, 20% Silica)
   // 2 the player can swap the recipe on any step (remembered per product in this browser)
   // 3 a plan that won't fit can be split into rounds that each fit
-  const STKT = /[?&]beta=1\b/.test(location.search); // 🗒️ Sticky buttons (Steps card, Load a ship) – TEST (Mark, 29 Nov 2026)
+  const STKT = /[?&]beta=1\b/.test(location.search); const stkCss = () => { if (window.YICSTKCSS) window.YICSTKCSS(); return ''; }; // 🗒️ Sticky buttons (Steps card, Load a ship) – TEST (Mark, 29 Nov 2026)
   const BETA = true; // storage-aware plans are live – kept as a switch so the old rules can be put back (false)
   const RKEY = 'sk_prod_recipe';
   function recGet() { try { return JSON.parse(localStorage.getItem(RKEY) || '{}'); } catch (e) { return {}; } }
@@ -718,7 +718,7 @@
       }
       // 🗒️ Sticky – this load as a to-do note on Skippys Sticky Wall, on the pick-up rock (TEST on ?beta=1, Mark 29 Nov 2026)
       if (STKT && X.G) {
-        Q += `<div class="row" style="margin-top:10px"><button type="button" class="yic-stkl" id="pp-qstk">🗒️ Sticky</button><span class="src">puts this load on Skippys Sticky Wall as a to-do</span></div>`;
+        Q += `${stkCss()}<div class="row" style="margin-top:10px"><button type="button" class="yic-stkl" id="pp-qstk">🗒️ Sticky</button><span class="src">puts this load on Skippys Sticky Wall as a to-do</span></div>`;
         C.qstk = (bt) => {
           const ps = Object.keys(X.got).sort((p1, p2) => X.got[p2] * g(p2) - X.got[p1] * g(p1)), list = ps.slice(0, 4).map((p) => k.amt(+p, X.got[p]) + ' ' + k.pname(+p)).join(', ') + (ps.length > 4 ? ' and ' + (ps.length - 4) + ' more' : '');
           const ok = window.YICSTKADD && window.YICSTKADD('Load ' + (qs ? qs.name : 'a ship') + ' for ' + dest + ': ' + list, k.astId(C.qr) || C.qr);
@@ -920,7 +920,7 @@
             return `<tr><td>${i + 1}</td><td>${pname}</td><td>${esc(k.pname(s.p))} ${k.amt(s.p, s.r.out[s.p] * s.runs)}${s.p <= 22 ? ` <button type="button" class="dk-shipbtn" data-illmine="${s.p}" style="cursor:pointer;padding:1px 6px" title="Don’t make it – put it on the mine list instead">⛏ No, I’ll mine it</button>` : ''}</td><td class="num">${s.runs.toLocaleString('en-GB')}</td>` +
               `<td>${esc(k.BTN[bt])} <span class="${free ? 'ok' : 'src'}">· ${free} of ${bs.length} free</span></td><td>${s.to ? esc(k.nm(s.to)) : '<span style="color:var(--red)">no storage</span>'}</td><td class="num">${hrs(k.procSecs(s.r.name, s.runs) || 0)}</td></tr>`;
           }).join('') + '</tbody></table>' +
-          '<div class="hint">' + (STKT ? '<button type="button" class="yic-stkl" id="pp-stk" title="Put this plan on Skippys Sticky Wall (Captain’s log on the Bridge)">🗒️ Sticky</button>' : '') + 'Earlier steps make what later steps need. Times are without crew or building bonuses.' +
+          '<div class="hint">' + (STKT ? stkCss() + '<button type="button" class="yic-stkl" id="pp-stk" title="Put this plan on Skippys Sticky Wall (Captain’s log on the Bridge)">🗒️ Sticky</button>' : '') + 'Earlier steps make what later steps need. Times are without crew or building bonuses.' +
           (BETA ? ' Pick another recipe on a step to change how it’s made – ★ is the one that fills the least storage.' + (Object.keys(recGet()).length ? ' <button type="button" class="dk-shipbtn" id="pp-recclear" style="cursor:pointer;padding:1px 6px">↺ back to best for all</button>' : '') : '') + '</div></div>';
         // step 7: where things go
         const after = fullAfter(W, ST, byId), pk = peakMat(W, ST, byId), fuelB = ST.fuel ? byId(ST.fuel) : null, pkF = fuelB ? peakMat(W, ST, byId, fuelB) : 0;
@@ -1209,7 +1209,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
         ((window.YICFLEETSEND && /[?&]beta=1\b/.test(location.search)) ? (() => { const to = (P.fx && P.fx.r && P.fx.r !== r) ? P.fx.r : '';
           // 🛰 Send it (Mark, 29 Nov – TEST on ?beta=1): opens Send a fleet with this ship ticked (and the "make it on" rock as the destination)
           return `<div class="row" style="margin-top:10px"><button type="button" class="dk-shipbtn" id="pp-ssend" data-to="${esc(to)}" style="cursor:pointer;padding:5px 12px;border:1px solid #8fe3ff;color:#8fe3ff">🛰 Send it${to ? ' to ' + esc(to) : ''} ▸</button><span class="src">after loading: finish the deliveries and launch it (🚀 Launch a fleet) – then this opens Send a fleet with ${esc(ship.name)} ticked</span></div>`; })() : '') +
-        ((STKT && S.calls.length) ? `<div class="row" style="margin-top:10px"><button type="button" class="yic-stkl" id="pp-sstk">🗒️ Sticky</button><span class="src">puts this load on Skippys Sticky Wall as a to-do</span></div>` : '') +
+        ((STKT && S.calls.length) ? `${stkCss()}<div class="row" style="margin-top:10px"><button type="button" class="yic-stkl" id="pp-sstk">🗒️ Sticky</button><span class="src">puts this load on Skippys Sticky Wall as a to-do</span></div>` : '') +
         `<div class="hint">This only loads the ship. You fly it and unload it in the game yourself.</div></div>`;
     }
     m.innerHTML = h;
