@@ -89,11 +89,11 @@
     { f: menu, t: 'Main menu', b: 'The game’s main menu – settings, help, the store and more.' },
     { f: sideBar, t: 'The side bar', b: 'Most of the game is reached from here. Its buttons change with what you’re looking at. Hover over any button to see its name.' },
     { f: tip('My Crews'), c: 1, t: 'My Crews', b: 'All your crews, where they are and what they’re doing.' },
-    { f: tip('My Assets'), c: 1, t: 'My Assets', b: 'Your buildings, ships and everything else you own.' },
+    { f: tip('My Assets'), c: 1, t: 'My Assets', b: 'Your buildings, ships and everything else you own. Empty to start with – it fills up as you build.' },
     { f: tip('Advanced Search'), t: 'Advanced Search', b: 'Search the whole belt – asteroids, lots, crews, ships and more.' },
     // the asteroid
     { w: () => !lotPicked(), f: tip('Deselect Lot'), t: 'Back to the asteroid', b: 'You have a lot picked. Click Deselect Lot to let go of it, so we can look at the whole asteroid first.' },
-    { w: onRock, f: rockPic, t: 'Pick an asteroid', b: 'Click an asteroid on the map, then click its picture at the bottom left to zoom in on it. Or use the Asteroids card at the top to fly to one of yours. The tour carries on when you get there.' },
+    { w: onRock, f: rockPic, t: 'Pick an asteroid', b: 'Click an asteroid on the map, then click its picture at the bottom left to zoom in on it. Easiest: open the Asteroids card at the top and pick Adalia Prime – anyone can go there, even if you don’t own an asteroid yet. The tour carries on when you get there.' },
     // the Asteroids card (and some clicks) land on a lot – let go of it to see the whole asteroid's buttons
     { w: () => !lotPicked(), f: tip('Deselect Lot'), t: 'The whole asteroid', b: 'A lot is picked. Click Deselect Lot to let go of it and see the whole asteroid.' },
     { f: tip('Asteroid Info'), c: 1, t: 'Asteroid Info', b: 'Facts about the asteroid you’re looking at.' },
@@ -105,7 +105,7 @@
     { f: rockName, t: 'This asteroid', b: 'The asteroid you’re looking at, with its size and type.' },
     { f: id('yic-rocktop'), t: 'Buildings card', b: 'Added by the Command Deck extension: your buildings on this asteroid. Pick one and the game jumps straight to it.' },
     // a lot
-    { w: lotPicked, t: 'Pick a lot', b: 'Now click any lot on the asteroid – one of your buildings is a good one to try. The tour carries on once you’ve picked it.' },
+    { w: lotPicked, t: 'Pick a lot', b: 'Now click any lot on the asteroid. One with a building on it shows the most – your own, if you have any, or anyone’s. The tour carries on once you’ve picked it.' },
     { f: tip('Lot Info'), c: 1, t: 'Lot Info', b: 'Details of the lot you’ve picked.' },
     { f: tip('Lot Inventory'), c: 1, t: 'Lot Inventory', b: 'What’s stored on this lot.' },
     { f: tip('Building Management'), c: 1, t: 'Building Management', b: 'Run the building on this lot.' },
@@ -116,7 +116,7 @@
     { f: tip('Go Fullscreen'), t: 'Fullscreen', b: 'Fills the whole screen with the game.' },
     // back out to the belt
     { w: () => !onRock(), f: tip('Back to Belt'), t: 'Back to Belt', b: 'Zooms back out to the whole asteroid belt. Click it – the tour carries on out there.' },
-    { f: tip('Asteroid Management'), c: 1, t: 'Asteroid Management', b: 'Look after the asteroids you own.' },
+    { f: tip('Asteroid Management'), c: 1, t: 'Asteroid Management', b: 'Look after asteroids you own – once you have one.' },
     { f: tip('Filter Asteroids'), c: 1, t: 'Filter Asteroids', b: 'Choose which asteroids are highlighted on the belt map.' },
     { f: tip('Favorites'), c: 1, t: 'Favorites', b: 'Asteroids you’ve marked as favourites, so you can find them quickly.' },
     { f: id('yic-asttop'), t: 'Asteroids card', b: 'Added by the Command Deck extension: your asteroids. Pick one and the camera flies to it.' },
