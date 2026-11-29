@@ -248,7 +248,8 @@
     card.classList.toggle('act', !!(st.c || st.w));
     if (st.c || st.w) { const d = document.createElement('div'); d.className = 'yt-do'; d.textContent = st.w ? '👆 YOUR TURN' : '👆 CLICK IT'; card.prepend(d); }
     card.querySelector('.yt-t').textContent = st.b + (st.c ? ' Click it to have a look – or press Next.' : '');
-    card.querySelector('.yt-n').textContent = 'Step ' + (i + 1) + ' of ' + STEPS.length;
+    // count only the steps this player actually sees, no total (Mark, 29 Nov: jumps like 23 → 30 would worry a new player)
+    card.querySelector('.yt-n').textContent = last ? 'Last step' : 'Step ' + (hist.length + 1);
     // TESTING ONLY: on the last step, list what was skipped and the button names the game has right now
     if (last) {
       const d = document.createElement('div'); d.className = 'yt-n';
