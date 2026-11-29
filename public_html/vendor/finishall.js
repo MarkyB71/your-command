@@ -122,6 +122,14 @@
         `<div class="hint">${waitChk ? '<span style="color:var(--amber)">Just sent – checking the game again by itself in about a minute and a half.</span> ' : ''}This sends actions to the game. Nothing is sent until you approve it in your wallet.</div>` +
         `<div class="hint" style="display:${F.msg ? 'block' : 'none'};margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${F.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${F.msgErr ? '#ffb3ae' : 'var(--ink)'}">${F.msg || ''}</div></div>`;
     }
+    // ✓ Just finished (Mark, 29 Nov: "maybe we could list completed processes on the Finish All page?") – grouped by crew
+    if (F.last && F.last.list.length) {
+      const g = {}; F.last.list.forEach((o) => { (g[o.crew] = g[o.crew] || []).push(o); });
+      h += `<div class="card"><h2><span class="n">✓</span>Just finished (${F.last.list.length}) <span class="src" style="font-weight:400">· ${when(F.last.at)}</span></h2>` +
+        Object.keys(g).map(Number).sort((a, b) => crewNm(a).localeCompare(crewNm(b))).map((id) => `<div style="margin:6px 0 2px"><b>${esc(crewNm(id))}</b></div>` +
+          g[id].map((o) => `<div style="margin:2px 0 2px 16px"><span class="ok">✓</span> ${esc(o.what)} <span class="src">· ${esc(o.where)}</span></div>`).join('')).join('') +
+        '<div class="hint">Sent in one approval. The game’s data can take a minute or two to catch up.</div></div>';
+    }
     host.innerHTML = h;
     const re = () => k.render(), q = (s) => host.querySelector(s);
     host.querySelectorAll('[data-fa]').forEach((x) => x.addEventListener('change', () => { F.pick[x.dataset.fa] = x.checked; re(); }));
@@ -168,6 +176,7 @@
       else throw new Error('This wallet cannot send transactions from a web page.');
       const hsh = res && (res.transaction_hash || res.transactionHash);
       list.forEach((o) => { F.done[o.key] = 1; });
+      F.last = { at: now(), hsh, list: list.slice() }; // (Mark, 29 Nov) show what was just finished
       F.sentAt = Date.now(); F.busy = false; F.samp = null;
       // check the game again by itself once its data has caught up (same as 🧪 Core samples)
       clearTimeout(F.autoT);
