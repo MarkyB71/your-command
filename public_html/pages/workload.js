@@ -435,8 +435,8 @@
           '</div><div class="a" style="font-size:12px">' +
           t +
           '</div>' +
-          // small ✅ Finish all link inside the Ready to collect card (Mark, 29 Nov – beta first)
-          (k === 'collect' && n && window.YICFINALL && /[?&]beta=1\b/.test(location.search)
+          // small ✅ Finish all link inside the Ready to collect card (Mark, 29 Nov – LIVE 29 Nov)
+          (k === 'collect' && n && window.YICFINALL
             ? '<span role="link" tabindex="0" data-finhref="' +
               APP.esc(location.pathname + '?' + ((u) => (['feed', 'mk', 'q', 'rock'].forEach((x) => u.delete(x)), u.set('dock', '1'), u.set('fin', '1'), u.toString()))(new URLSearchParams(location.search))) +
               '" style="display:inline-block;margin-top:6px;font-size:11px;font-weight:600;color:#3fd68a;border:1px solid #3fd68a;border-radius:5px;padding:1px 7px;cursor:pointer">✅ Finish all ▸</span>'

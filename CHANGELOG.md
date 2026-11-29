@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 29 Nov 2026 – Captain's log › Today: a small ✅ Finish all link in the Ready to collect card opens the Logistics Hub's Finish all.
+
 ## 29 Nov 2026 – Logistics Hub: new ✅ Finish all – the game's Finish All Ready Items for every crew at once, in one approval (processes, extractions, construction, deliveries, core samples, arrivals). From the What needs doing tile, a button in Production on finished processes and ready moves, and a link on the extension's Logistics Hub card (0.7.5). Afterwards it lists what was just finished.
 
 ## 29 Nov 2026 – Logistics Hub › Core samples: a crew with a full schedule can now finish its samples (the game allows it – only new samples need room in the 24-hour queue). And just before the wallet opens, the page checks for samples you've already finished in the game; if there are any, nothing is sent, the list is updated and you press Approve again (before, one already-finished sample made the whole approval fail with "incorrect status").
