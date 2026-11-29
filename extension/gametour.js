@@ -51,12 +51,14 @@
     const bs = s && s.parentElement ? [...s.parentElement.querySelectorAll('button')] : [];
     return bs.length ? rectOf(bs[bs.length - 1]) : null;
   };
-  const SIDE = ['Lot Info', 'Building Management', 'Docked Ships', 'Asteroid Info', 'Orbiting Ships', 'Resources', 'Filter Lots', 'Asteroid Chat', 'My Crews', 'My Assets', 'Asteroid Details', 'Asteroid Markets', 'Advanced Search'];
+  const SIDE = ['Asteroid Management', 'Filter Asteroids', 'Favorites', 'Lot Info', 'Building Management', 'Docked Ships', 'Asteroid Info', 'Orbiting Ships', 'Resources', 'Filter Lots', 'Asteroid Chat', 'My Crews', 'My Assets', 'Asteroid Details', 'Asteroid Markets', 'Advanced Search'];
   const sideBar = () => union(SIDE.map(n => tip(n)()).filter(Boolean));
   // the big asteroid name bottom left: from its "…-type" line, up until the block also holds the name
   const lotPicked = () => !!(tip('Lot Info')() || tip('Deselect Lot')());
-  const asteroidView = () => !!tip('Asteroid Info')() && !lotPicked();
-  const onRock = () => !!(tip('Asteroid Info')() || lotPicked() || tip('Resources')());
+  // the belt view has Asteroid Info too (Mark's screen, 29 Nov), so "zoomed in on an asteroid" = an asteroid-only button is there
+  const rockButtons = () => !!['Resources', 'Asteroid Chat', 'Orbiting Ships', 'Filter Lots'].find(n => tip(n)());
+  const asteroidView = () => rockButtons() && !lotPicked();
+  const onRock = () => rockButtons() || lotPicked();
   const timeBar = () => union(['Rewind', 'Pause', 'Fast Forward', 'Toggle Time Simulation'].map(n => tip(n)()).filter(Boolean));
   // the game's start screen (menu with PLAY / STORE / HELP … ASSET PORTAL) – the tour is for the screen behind it
   const launcher = () => !!textEl(/^asset portal$/i);
@@ -105,6 +107,9 @@
     { f: tip('Go Fullscreen'), t: 'Fullscreen', b: 'Fills the whole screen with the game.' },
     // back out to the belt
     { w: () => !onRock(), f: tip('Back to Belt'), t: 'Back to Belt', b: 'Zooms back out to the whole asteroid belt. Click it – the tour carries on out there.' },
+    { f: tip('Asteroid Management'), c: 1, t: 'Asteroid Management', b: 'Look after the asteroids you own.' },
+    { f: tip('Filter Asteroids'), c: 1, t: 'Filter Asteroids', b: 'Choose which asteroids are highlighted on the belt map.' },
+    { f: tip('Favorites'), c: 1, t: 'Favorites', b: 'Asteroids you’ve marked as favourites, so you can find them quickly.' },
     { f: id('yic-asttop'), t: 'Asteroids card', b: 'Added by the Command Deck extension: your asteroids. Pick one and the camera flies to it.' },
     { f: id('yic-strip'), t: 'Deck strip', b: 'Your Command Deck’s decks, with anything that needs you. Click a card to open that deck on your Command Deck tab.' },
     { f: id('yic-s'), t: 'Skippy’s Command Deck', b: 'Added by the Command Deck extension. Opens your Command Deck tab.' },
