@@ -200,7 +200,8 @@
 
   function show(k, dir) {
     // a waiting step shows until the player gets there; anything else is skipped when it isn't on screen
-    const skip = n => (STEPS[n].w ? STEPS[n].w() : (STEPS[n].f && !box(n)));
+    // going Back passes over the "your turn" steps (Mark, 29 Nov: Back from Reorient Camera landed on Pick a lot)
+    const skip = n => (STEPS[n].w ? (dir === -1 || STEPS[n].w()) : (STEPS[n].f && !box(n)));
     while (k > 0 && k < STEPS.length - 1 && skip(k)) k += dir || 1; // skip anything not on screen (or already done)
     i = Math.max(0, Math.min(STEPS.length - 1, k));
     const st = STEPS[i], last = i === STEPS.length - 1;
