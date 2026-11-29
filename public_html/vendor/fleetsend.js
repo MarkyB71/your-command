@@ -1,4 +1,4 @@
-/* 🛰 Send a fleet – Logistics Hub › Cargo bay – TEST on ?beta=1 (Mark, 29 Nov 2026)
+/* 🛰 Send a fleet – Logistics Hub › Cargo bay – LIVE 29 Nov 2026 (Mark; first real flight The Yu Qishan FOB Jaguar → Jiayuguan worked)
    From Fristy's 23 Nov batch (B): "Send Fleet to an asteroid" + "Common arrival: all ships arrive at the same moment"
    (pick e.g. Saturday 20:00 in your own time).
    - ships IN ORBIT (launch them first – 🚀 Launch a fleet), each with a crew on board (that crew flies it)
@@ -87,7 +87,7 @@
     host = el;
     if (!k) { el.innerHTML = ''; return; }
     const esc = k.esc, all = inOrbit(), D = dests();
-    let h = `<div class="card"><h2><span class="n">🛰</span>Send a fleet <span class="src" style="font-size:.7em;color:var(--amber)">TEST</span></h2>
+    let h = `<div class="card"><h2><span class="n">🛰</span>Send a fleet</h2>
 <div class="hint" style="margin:0 0 8px">Flies several ships in orbit to one asteroid, in one approval – each as soon as it can, or all arriving at a time you pick. Each ship needs its commanding crew on board.</div>
 <style>#dk-ov .fs-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}#dk-ov .fs-card{display:flex;flex-direction:column;gap:3px;text-align:left;padding:8px 10px;border-radius:8px;border:1px solid #ffb03b55;background:#ffffff08;color:var(--ink);cursor:pointer;font:inherit;position:relative}#dk-ov .fs-card.on{border-color:#ffb03b;box-shadow:0 0 0 1px #ffb03b inset,0 0 10px #ffb03b55;background:#2a1d08}#dk-ov .fs-card:disabled{opacity:.5;cursor:default}#dk-ov .fs-card .fs-img{width:100%;height:80px;object-fit:contain;background:#000;border-radius:6px;margin-bottom:4px}#dk-ov .fs-card .fs-n{position:absolute;top:6px;right:8px;background:#ffb03b;color:#1a1206;border-radius:10px;padding:0 7px;font-weight:700}#dk-ov input[type=datetime-local]{background:#0b0e14;color:var(--ink);border:1px solid #3a4356;border-radius:6px;padding:7px 10px;font:600 1em Rajdhani,sans-serif}</style>`;
     if (!all.length) { el.innerHTML = h + '<div class="src">None of your ships is in orbit right now. Launch them first with <b>🚀 Launch a fleet</b>.</div></div>'; return; }

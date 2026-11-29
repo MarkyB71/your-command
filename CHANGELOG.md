@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 29 Nov 2026 – Logistics Hub › Cargo bay: new 🛰 Send a fleet – fly ships in orbit to one asteroid in one approval, each as soon as it can or all arriving at a time you pick (in your own time). Uses the game's own flight maths.
+
 ## 29 Nov 2026 – Logistics Hub › Cargo bay: new 🚀 Launch a fleet – tick ships docked on a rock (each with its commanding crew on board) and send them all up into orbit in one approval, by spaceport launch or powered launch.
 
 ## 29 Nov 2026 – Captain's log › Skippys Sticky Wall: 📦 can add several of the same building at once; boxes on the same rock now share its stock in order (each shows e.g. "2 of 6" and only counts what the boxes before it left); new 🧮 Total box adds up everything the rock's boxes still need, with make ›.
