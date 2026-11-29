@@ -102,7 +102,6 @@
     { f: tip('Filter Lots'), c: 1, t: 'Filter Lots', b: 'Choose which lots are highlighted on the asteroid.' },
     { f: tip('Asteroid Chat'), c: 1, t: 'Asteroid Chat', b: 'Talk to other players on this asteroid.' },
     { f: tip('Asteroid Details'), t: 'Asteroid Details', b: 'More about this asteroid, with its log of what’s happened there. It opens a big window – close it with the ✕.' },
-    { f: tip('Asteroid Markets'), c: 1, t: 'Asteroid Markets', b: 'What’s being bought and sold on this asteroid.' },
     { f: rockName, t: 'This asteroid', b: 'The asteroid you’re looking at, with its size and type.' },
     { f: id('yic-rocktop'), t: 'Buildings card', b: 'Added by the Command Deck extension: your buildings on this asteroid. Pick one and the game jumps straight to it.' },
     // a lot
@@ -181,7 +180,8 @@
     if (st.w && st.w() && !moving) { moving = true; setTimeout(() => { moving = false; if (card && STEPS[i] === st) moveOn(); }, 900); }
     if (!r) {
       hl.className = 'none';
-      card.style.left = Math.max(12, (innerWidth - card.offsetWidth) / 2) + 'px';
+      // a "your turn" step sits top left of centre, clear of our Buildings / Asteroids lists (Chrome test, 29 Nov)
+      card.style.left = (st.w && innerWidth >= 1100 ? 440 : Math.max(12, (innerWidth - card.offsetWidth) / 2)) + 'px';
       // a "your turn" step keeps the middle of the map clear (Chrome test, 29 Nov: it covered the asteroid)
       card.style.top = (st.w ? 90 : Math.max(12, (innerHeight - card.offsetHeight) / 2)) + 'px';
       return;
@@ -218,7 +218,8 @@
   function next() {
     if (i === STEPS.length - 1) { stop(); return; }
     hist.push(i);
-    while (fwd.length) { const j = fwd.pop(); if (showable(j)) { show(j, 1, true); return; } }
+    // back to where you were – a "your turn" step too, if it still needs doing
+    while (fwd.length) { const j = fwd.pop(); if (STEPS[j].w ? !STEPS[j].w() : showable(j)) { show(j, 1, true); return; } }
     show(i + 1, 1);
   }
   function back() {
