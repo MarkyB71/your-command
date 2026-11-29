@@ -12,8 +12,9 @@
   const STEPS = [
     { t: 'Welcome aboard', b: "This is Skippy's Awesome Command Deck – your whole Influence empire on one ship. This quick tour shows you round. Use Next and Back, or press Esc to leave at any time." },
     { s: '#deckbar .dk-row', t: 'The decks', b: 'Each deck matches a building type in the game, in the same colour: Crew Quarters for habitats, Flight Deck for spaceports, Mining for extractors, and so on. The Bridge is the captain’s view of everything.' },
-    { s: '#deckroom .dkr-deck', t: 'Consoles', b: 'Each deck has consoles. Click one to put that page on the viewscreen – stock, ships, crews, production and more.' },
-    { s: '#deckroom .dkr-seat', t: 'The captain’s chair', b: 'On the Bridge, the chair opens the Captain’s Log: today’s workload, Skippys Sticky Wall for your to-dos, and a log of your game actions.' },
+    { s: '.brs-vs, #deckroom .dkr-vs', t: 'The viewscreen', b: 'The big screen in the middle of each deck. On the Bridge it shows the Adalia system with your rocks in blue – drag to turn it. Pages you open from a console appear here too.' },
+    { s: '.brs-deck, #deckroom .dkr-deck', t: 'Consoles', b: 'Each deck has consoles. Click one to put that page on the viewscreen – stock, ships, crews, production and more.' },
+    { s: '.cl-chair', t: 'The captain’s chair', b: 'On the Bridge, the chair opens the Captain’s Log: today’s workload, Skippys Sticky Wall for your to-dos, and a log of your game actions.' },
     { s: '#deckbar .dk-hubtab', t: 'Logistics Hub', b: 'The only part of the site that acts in the game – loading ships, fuelling, mining and more. Nothing is sent unless you approve it in your own wallet.' },
     { s: '#play', t: 'Play Influence', b: 'Opens the game. It reuses one game tab, so you don’t end up with lots of them.' },
     { s: '#swbal', t: 'SWAY balance', b: 'Your wallet’s SWAY, handy when buying across the belt. Click it to read it again.' },
@@ -27,9 +28,9 @@
   ];
 
   const CSS =
-    '#yt-hl{position:fixed;z-index:2147483000;border:2px solid ' + C + ';border-radius:10px;box-shadow:0 0 0 9999px rgba(3,6,10,.72),0 0 22px ' + C + ';pointer-events:none}' +
+    'html body > #yt-hl{position:fixed!important;z-index:2147483000!important;border:2px solid ' + C + ';border-radius:10px;box-shadow:0 0 0 9999px rgba(3,6,10,.72),0 0 22px ' + C + ';pointer-events:none}' +
     '#yt-hl.none{box-shadow:0 0 0 9999px rgba(3,6,10,.72);border-color:transparent;width:0!important;height:0!important}' +
-    '#yt-card{position:fixed;z-index:2147483001;width:min(340px,calc(100vw - 24px));background:#0d1520;border:1px solid #2b5a72;border-radius:12px;padding:16px;color:#dbe7f5;font:14px/1.45 system-ui,sans-serif;box-shadow:0 0 24px rgba(63,184,255,.35)}' +
+    'html body > #yt-card{position:fixed!important;z-index:2147483001!important;width:min(340px,calc(100vw - 24px));background:#0d1520;border:1px solid #2b5a72;border-radius:12px;padding:16px;color:#dbe7f5;font:14px/1.45 system-ui,sans-serif;box-shadow:0 0 24px rgba(63,184,255,.35)}' +
     '#yt-card h4{margin:0 0 6px;color:' + C + ';font-size:15px;letter-spacing:.04em}' +
     '#yt-card .yt-n{color:#8b9ab0;font-size:12px;margin-top:10px}' +
     '#yt-card .yt-b{display:flex;gap:8px;margin-top:12px}' +
@@ -37,7 +38,7 @@
     '#yt-card button:hover,#yt-card button:focus-visible,#yt-hi button:hover,#yt-hi button:focus-visible{border-color:' + C + '}' +
     '#yt-card button.go,#yt-hi button.go{background:' + C + ';color:#05070a;border-color:' + C + ';font-weight:700}' +
     '#yt-card .x{margin-left:auto}' +
-    '#yt-hi{position:fixed;z-index:2147482999;right:16px;bottom:16px;width:min(300px,calc(100vw - 32px));background:#0d1520;border:1px solid #2b5a72;border-radius:12px;padding:14px;color:#dbe7f5;font:14px/1.4 system-ui,sans-serif;box-shadow:0 0 20px rgba(63,184,255,.35)}' +
+    'html body > #yt-hi{position:fixed!important;z-index:2147482999!important;right:16px;bottom:16px;width:min(300px,calc(100vw - 32px));background:#0d1520;border:1px solid #2b5a72;border-radius:12px;padding:14px;color:#dbe7f5;font:14px/1.4 system-ui,sans-serif;box-shadow:0 0 20px rgba(63,184,255,.35)}' +
     '#yt-hi b{color:' + C + '}#yt-hi .yt-b{display:flex;gap:8px;margin-top:10px}' +
     '#dktools #yt-btn{order:10!important;background:#121a26;color:' + C + ';border:1px solid #2a3648;border-radius:8px;padding:5px 10px;font-size:12px;line-height:1.2;cursor:pointer;white-space:nowrap}' +
     '#dktools #yt-btn:hover,#dktools #yt-btn:focus-visible{border-color:' + C + '}' +
