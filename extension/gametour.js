@@ -54,7 +54,9 @@
   const SIDE = ['Lot Info', 'Building Management', 'Docked Ships', 'Asteroid Info', 'Orbiting Ships', 'Resources', 'Filter Lots', 'Asteroid Chat', 'My Crews', 'My Assets', 'Asteroid Details', 'Asteroid Markets', 'Advanced Search'];
   const sideBar = () => union(SIDE.map(n => tip(n)()).filter(Boolean));
   // the big asteroid name bottom left: from its "…-type" line, up until the block also holds the name
-  const onRock = () => !!(tip('Asteroid Info')() || tip('Lot Info')() || tip('Resources')());
+  const lotPicked = () => !!(tip('Lot Info')() || tip('Deselect Lot')());
+  const asteroidView = () => !!tip('Asteroid Info')() && !lotPicked();
+  const onRock = () => !!(tip('Asteroid Info')() || lotPicked() || tip('Resources')());
   const timeBar = () => union(['Rewind', 'Pause', 'Fast Forward', 'Toggle Time Simulation'].map(n => tip(n)()).filter(Boolean));
   // the game's start screen (menu with PLAY / STORE / HELP … ASSET PORTAL) – the tour is for the screen behind it
   const launcher = () => !!textEl(/^asset portal$/i);
@@ -66,42 +68,47 @@
   };
 
   // ---- the steps ---------------------------------------------------------------------------------------
+  // The tour walks the player through the screens in order: start screen → asteroid → a lot → back to the belt.
+  // Steps with w wait for the player to get there (and are skipped if they already are); c = click it to move on.
   const STEPS = [
-    { t: 'Welcome to Influence', b: "A quick look round the game's main screen, so you know what's what. It doesn't press anything in the game. Use Next and Back, or press Esc to leave at any time." },
+    { t: 'Welcome to Influence', b: "A quick look round the game's main screen, so you know what's what. You'll be asked to click a few things on the way. Use Next and Back, or press Esc to leave at any time." },
     { w: () => !launcher(), f: playBtn, t: 'Into the game', b: 'This is the start screen. Press PLAY to go into the game – the tour carries on once you’re in.' },
     { f: crew, t: 'Your crew', b: 'Your captain and crewmates. Above them you can see if the crew is ready for a job, and how well fed they are.' },
     { f: where, t: 'Where you are', b: 'The asteroid and the place your crew is based.' },
     { f: objectives, t: 'Objectives', b: 'Goals to work towards – the ones that are ready, and the ones in progress.' },
     { f: tip('Refresh SWAY Balance'), t: 'SWAY', b: 'Your SWAY balance – the game’s money. Click it to read it again.' },
     { f: menu, t: 'Main menu', b: 'The game’s main menu – settings, help, the store and more.' },
-    { f: sideBar, t: 'The side bar', b: 'Most of the game is reached from here. Hover over any button to see its name.' },
-    // on the belt view the asteroid buttons aren't there yet: ask them to zoom in on one (skipped if already zoomed in)
-    { w: onRock, t: 'Pick an asteroid', b: 'Click an asteroid on the map to zoom in on it – Adalia Prime is the big one in the middle. The tour carries on when you get there.' },
+    { f: sideBar, t: 'The side bar', b: 'Most of the game is reached from here. Its buttons change with what you’re looking at. Hover over any button to see its name.' },
+    { f: tip('My Crews'), c: 1, t: 'My Crews', b: 'All your crews, where they are and what they’re doing.' },
+    { f: tip('My Assets'), c: 1, t: 'My Assets', b: 'Your buildings, ships and everything else you own.' },
+    { f: tip('Advanced Search'), t: 'Advanced Search', b: 'Search the whole belt – asteroids, lots, crews, ships and more.' },
+    // the asteroid
+    { w: () => !lotPicked(), f: tip('Deselect Lot'), t: 'Back to the asteroid', b: 'You have a lot picked. Click Deselect Lot to let go of it, so we can look at the whole asteroid first.' },
+    { w: asteroidView, t: 'Pick an asteroid', b: 'Click an asteroid on the map to zoom in on it – Adalia Prime is the big one in the middle. The tour carries on when you get there.' },
     { f: tip('Asteroid Info'), c: 1, t: 'Asteroid Info', b: 'Facts about the asteroid you’re looking at.' },
-    // when a lot is picked the side bar shows the lot's buttons instead (seen on Mark's screen, 29 Nov)
-    { f: tip('Lot Info'), c: 1, t: 'Lot Info', b: 'Details of the lot you’ve picked.' },
-    { f: tip('Building Management'), c: 1, t: 'Building Management', b: 'Run the building on this lot.' },
-    { f: tip('Docked Ships'), c: 1, t: 'Docked Ships', b: 'Ships docked at this lot.' },
     { f: tip('Orbiting Ships'), c: 1, t: 'Orbiting Ships', b: 'Ships in orbit round this asteroid.' },
     { f: tip('Resources'), c: 1, t: 'Resources', b: 'What can be mined on this asteroid.' },
     { f: tip('Filter Lots'), c: 1, t: 'Filter Lots', b: 'Choose which lots are highlighted on the asteroid.' },
     { f: tip('Asteroid Chat'), c: 1, t: 'Asteroid Chat', b: 'Talk to other players on this asteroid.' },
-    { f: tip('My Crews'), c: 1, t: 'My Crews', b: 'All your crews, where they are and what they’re doing.' },
-    { f: tip('My Assets'), c: 1, t: 'My Assets', b: 'Your buildings, ships and everything else you own.' },
     { f: tip('Asteroid Details'), c: 1, t: 'Asteroid Details', b: 'More about this asteroid.' },
     { f: tip('Asteroid Markets'), c: 1, t: 'Asteroid Markets', b: 'What’s being bought and sold on this asteroid.' },
-    { f: tip('Advanced Search'), t: 'Advanced Search', b: 'Search the whole belt – asteroids, lots, crews, ships and more.' },
     { f: rockName, t: 'This asteroid', b: 'The asteroid you’re looking at, with its size and type.' },
-    { f: tip('Deselect Lot'), t: 'Deselect Lot', b: 'Lets go of the lot you picked, back to the whole asteroid.' },
+    { f: id('yic-rocktop'), t: 'Buildings card', b: 'Added by the Command Deck extension: your buildings on this asteroid. Pick one and the game jumps straight to it.' },
+    // a lot
+    { w: lotPicked, t: 'Pick a lot', b: 'Now click any lot on the asteroid – one of your buildings is a good one to try. The tour carries on once you’ve picked it.' },
+    { f: tip('Lot Info'), c: 1, t: 'Lot Info', b: 'Details of the lot you’ve picked.' },
+    { f: tip('Building Management'), c: 1, t: 'Building Management', b: 'Run the building on this lot.' },
+    { f: tip('Docked Ships'), c: 1, t: 'Docked Ships', b: 'Ships docked at this lot.' },
+    { w: () => !lotPicked(), f: tip('Deselect Lot'), t: 'Deselect Lot', b: 'Lets go of the lot. Click it to go back to the whole asteroid.' },
     { f: tip('Reorient Camera'), t: 'Reorient Camera', b: 'Turns the camera back to a normal view if you get lost.' },
     { f: timeBar, t: 'Time controls', b: 'Look at the map forwards or back in time. It only changes what you see, not the game.' },
     { f: tip('Go Fullscreen'), t: 'Fullscreen', b: 'Fills the whole screen with the game.' },
-    { f: tip('Back to Belt'), t: 'Back to Belt', b: 'Zooms back out to the whole asteroid belt.' },
+    // back out to the belt
+    { w: () => !onRock(), f: tip('Back to Belt'), t: 'Back to Belt', b: 'Zooms back out to the whole asteroid belt. Click it – the tour carries on out there.' },
+    { f: id('yic-asttop'), t: 'Asteroids card', b: 'Added by the Command Deck extension: your asteroids. Pick one and the camera flies to it.' },
+    { f: id('yic-strip'), t: 'Deck strip', b: 'Your Command Deck’s decks, with anything that needs you. Click a card to open that deck on your Command Deck tab.' },
     { f: id('yic-s'), t: 'Skippy’s Command Deck', b: 'Added by the Command Deck extension. Opens your Command Deck tab.' },
     { f: id('yic-sc'), t: 'The SkippyChain', b: 'Opens The SkippyChain on your Command Deck – the full production chain for any product.' },
-    { f: id('yic-strip'), t: 'Deck strip', b: 'Your Command Deck’s decks, with anything that needs you. Click a card to open that deck on your Command Deck tab.' },
-    { f: id('yic-rocktop'), t: 'Buildings card', b: 'Your buildings on this asteroid. Pick one and the game jumps straight to it.' },
-    { f: id('yic-asttop'), t: 'Asteroids card', b: 'Your asteroids. Pick one and the camera flies to it.' },
     { t: 'That’s the tour', b: 'Fly safe, captain. You can take it again any time from the extension’s Options page.' },
   ];
 
@@ -170,7 +177,8 @@
   }
 
   function show(k, dir) {
-    const skip = n => (STEPS[n].f && !box(n)) || (STEPS[n].w && STEPS[n].w());
+    // a waiting step shows until the player gets there; anything else is skipped when it isn't on screen
+    const skip = n => (STEPS[n].w ? STEPS[n].w() : (STEPS[n].f && !box(n)));
     while (k > 0 && k < STEPS.length - 1 && skip(k)) { if (dir !== -1) missed.add(STEPS[k].t); k += dir || 1; } // skip anything not on screen (or already done)
     i = Math.max(0, Math.min(STEPS.length - 1, k));
     const st = STEPS[i], last = i === STEPS.length - 1;
