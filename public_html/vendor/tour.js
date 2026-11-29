@@ -40,7 +40,7 @@
     { s: '#dk-ov .lb-st[data-lb="make"]', t: 'Production', b: 'Plan and start production on a rock, set extractors mining, and take core samples.' },
     { s: '#dk-ov .lb-st[data-lb="ship"]', t: 'Cargo bay', b: 'Load ships, fuel them, and launch or send whole fleets. Flying and unloading stay with you in the game.' },
     { s: '#dk-ov [data-dkback]', t: 'Back to the Bridge', b: 'Returns you to the read-only Command Deck.' },
-    { t: 'That’s the Hub', b: 'You can take this tour again with the 🧭 Hub tour button at the top. Each console has its own tour too – open one and press 🧭 Tour this console on the viewscreen.' },
+    { t: 'That’s the Hub', b: 'You can take this tour again with the 🧭 Hub tour button at the top. Each console has its own tour too – open one and press 🧭 Tour this console at the top.' },
   ];
 
   // One tour per Hub console (Mark, 29 Nov 2026: "please finish them all") – started from 🧭 Tour this console
@@ -284,16 +284,15 @@
     b.addEventListener('click', (e) => { e.stopPropagation(); start(HUB); });
     rc.after(b);
   }
-  // 🧭 Tour this console – bottom-left of the Hub's viewscreen (the 📌 pin is bottom-right)
+  // 🧭 Tour this console – in the Hub header beside 🧭 Hub tour (Mark, 29 Nov: on the viewscreen it covered the page)
   function conBtn() {
-    const vs = document.querySelector('#dk-ov .lb-vs');
-    if (!vs || vs.querySelector('#yt-cbtn')) return;
-    css();
+    const hb = document.getElementById('yt-hbtn');
+    if (!hb || document.getElementById('yt-cbtn')) return;
     const b = document.createElement('button');
-    b.id = 'yt-cbtn'; b.type = 'button'; b.textContent = '🧭 Tour this console'; b.title = 'A quick tour of the console on the viewscreen';
-    b.style.cssText = 'all:unset;box-sizing:border-box;position:absolute;z-index:3;left:16px;bottom:12px;cursor:pointer;padding:4px 10px;border-radius:7px;border:1px solid #6b4e24;background:rgba(20,14,6,.92);color:#ffd28a;font:600 12px system-ui,sans-serif';
+    b.id = 'yt-cbtn'; b.type = 'button'; b.className = hb.className; b.textContent = '🧭 Tour this console'; b.title = 'A quick tour of the console on the viewscreen';
+    b.style.marginLeft = '6px';
     b.addEventListener('click', (e) => { e.stopPropagation(); start(CONSOLE[hubMode()] || CONSOLE.home); });
-    vs.appendChild(b);
+    hb.after(b);
   }
   setInterval(() => { btn(); hubBtn(); conBtn(); }, 1000);
   // first visit: wait for the decks to load, then offer the tour once
