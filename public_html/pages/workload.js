@@ -466,7 +466,14 @@
             ' asteroid' +
             (new Set(L.map((x) => x.a)).size > 1 ? 's' : '')
           : cnt(k)) +
-        ')</span></h2><div class="note" style="padding:0 0 8px">' +
+        ')</span>' +
+        // ✅ Finish all link on Ready to collect (Mark, 29 Nov – beta first)
+        (k === 'collect' && window.YICFINALL && /[?&]beta=1\b/.test(location.search)
+          ? ' <a href="' +
+            APP.esc(location.pathname + '?' + ((u) => (['feed', 'mk', 'q', 'rock'].forEach((x) => u.delete(x)), u.set('dock', '1'), u.set('fin', '1'), u.toString()))(new URLSearchParams(location.search))) +
+            '" style="margin-left:10px;font-size:14px;font-weight:600;color:#3fd68a;text-decoration:none;border:1px solid #3fd68a;border-radius:6px;padding:2px 10px">✅ Finish all ▸</a>'
+          : '') +
+        '</h2><div class="note" style="padding:0 0 8px">' +
         d +
         '</div><div class="wrap"><table><thead><tr><th>' +
         ({
