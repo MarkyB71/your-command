@@ -1195,9 +1195,13 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
         `<button class="approve" id="pp-cgo" style="margin-top:10px"${cl.length && !S.busy ? '' : ' disabled'}>${S.busy ? 'WAITING FOR YOUR WALLET…' : 'APPROVE IN WALLET (load ' + esc(ship.name) + ')'}</button>` +
         `<div class="hint">Your wallet will ask you to approve these moves. Nothing happens in the game until you do.</div>` +
         `<div id="dk-msg" class="hint" style="display:${S.msg ? 'block' : 'none'};margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${S.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${S.msgErr ? '#ffb3ae' : 'var(--ink)'}">${S.msg || ''}</div>`) +
+        ((window.YICFLEETSEND && /[?&]beta=1\b/.test(location.search)) ? (() => { const to = (P.fx && P.fx.r && P.fx.r !== r) ? P.fx.r : '';
+          // 🛰 Send it (Mark, 29 Nov – TEST on ?beta=1): opens Send a fleet with this ship ticked (and the "make it on" rock as the destination)
+          return `<div class="row" style="margin-top:10px"><button type="button" class="dk-shipbtn" id="pp-ssend" data-to="${esc(to)}" style="cursor:pointer;padding:5px 12px;border:1px solid #8fe3ff;color:#8fe3ff">🛰 Send it${to ? ' to ' + esc(to) : ''} ▸</button><span class="src">after loading: finish the deliveries and launch it (🚀 Launch a fleet) – then this opens Send a fleet with ${esc(ship.name)} ticked</span></div>`; })() : '') +
         `<div class="hint">This only loads the ship. You fly it and unload it in the game yourself.</div></div>`;
     }
     m.innerHTML = h;
+    { const sx = m.querySelector('#pp-ssend'); if (sx) sx.addEventListener('click', () => { window.YICFLEETSEND.preset({ ships: [ship.id], toName: sx.dataset.to || '' }); k.S.mode = 'ship'; P.cmode = 'send'; S.msg = ''; k.render(); const sc = document.querySelector('#dk-ov .lb-scr'); if (sc) sc.scrollTop = 0; }); }
     const on = (id, ev, fn) => { const e = m.querySelector('#' + id); if (e) e.addEventListener(ev, fn); };
     m.querySelectorAll('[data-cmode]').forEach((b) => b.addEventListener('click', () => { P.cmode = b.dataset.cmode; S.msg = ''; k.render(); }));
     on('pp-sr', 'change', (e) => { P.sr = e.target.value; P.ss = 0; P.sq = {}; P.fl = null; S.msg = ''; k.render(); });
