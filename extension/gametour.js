@@ -1,4 +1,4 @@
-// Skippy's Command Deck – game tour (Mark, 29 Nov 2026) – TESTING.
+// Skippy's Command Deck – game tour (Mark, 29 Nov 2026) – 0.7.6.
 // A quick "what's on this screen" tour of the game's main screen, in the same style as the Command Deck tour.
 // The game's own tutorial teaches you how to do things; this one just names the parts of the screen.
 // Each step finds its part by the game's own button names (tooltips) or our own cards. Anything it
@@ -158,7 +158,6 @@
   const box = k => { try { const r = STEPS[k].f ? STEPS[k].f() : null; return vis(r) ? r : null; } catch (e) { return null; } };
 
   let i = 0, hl = null, card = null, timer = null, moving = false;
-  const seen = new Set();
   // a click on the part we're pointing at goes through to the game as normal, then the tour moves on
   function clicked(e) {
     if (!card || card.contains(e.target) || moving) return;
@@ -239,7 +238,6 @@
     if (!exact) while (k > 0 && k < STEPS.length - 1 && skip(k)) k += dir || 1; // skip anything not on screen (or already done)
     i = Math.max(0, Math.min(STEPS.length - 1, k));
     const st = STEPS[i], last = i === STEPS.length - 1;
-    seen.add(i);
     card.innerHTML = '<h4></h4><div class="yt-t"></div><div class="yt-n"></div><div class="yt-b">' +
       (i > 0 ? '<button type="button" data-a="b">Back</button>' : '') +
       '<button type="button" class="go" data-a="n">' + (last ? 'Finish' : (i === 0 ? 'Start' : 'Next')) + '</button>' +
@@ -250,13 +248,6 @@
     card.querySelector('.yt-t').textContent = st.b + (st.c ? ' Click it to have a look – or press Next.' : '');
     // count only the steps this player actually sees, no total (Mark, 29 Nov: jumps like 23 → 30 would worry a new player)
     card.querySelector('.yt-n').textContent = last ? 'Last step' : 'Step ' + (hist.length + 1);
-    // TESTING ONLY: on the last step, list what was skipped and the button names the game has right now
-    if (last) {
-      const d = document.createElement('div'); d.className = 'yt-n';
-      const names = [...new Set([...document.querySelectorAll('[data-tooltip-content]')].filter(e => vis(e.getBoundingClientRect())).map(e => e.getAttribute('data-tooltip-content')))];
-      d.textContent = 'Test info – never shown: ' + (STEPS.filter((x, n) => !seen.has(n)).map(x => x.t).join(', ') || 'none') + '. Buttons on screen: ' + names.join(', ');
-      card.querySelector('.yt-n').after(d);
-    }
     place(); requestAnimationFrame(place); setTimeout(place, 150);
     const go = card.querySelector('.go');
     if (go) go.focus();
@@ -279,7 +270,7 @@
   }
 
   function start() {
-    stop(); hint(false); markSeen(); css(); seen.clear();
+    stop(); hint(false); markSeen(); css();
     hl = document.createElement('div'); hl.id = 'yic-thl';
     card = document.createElement('div'); card.id = 'yic-tcard';
     card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', 'Game tour');
