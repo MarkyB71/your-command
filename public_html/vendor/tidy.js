@@ -495,7 +495,7 @@ ${feedHTML(plan.crews)}
 <div class="st-w"><label>Deliveries per approval ${sel('st-bs', BATCHES.map((n) => [n, n]), S.bs)}</label><button id="st-tick">Tick the next ${S.bs === 'All' ? 'all' : S.bs}</button><button id="st-untick">Untick all</button></div>
 <table><thead><tr><th></th><th>From</th><th>To</th><th>Goods</th><th>Check</th></tr></thead><tbody>
 ${plan.rows.map((x) => `<tr class="${x.state === 'ok' ? '' : 'st-off'}"><td>${x.state === 'ok' ? `<input type="checkbox" data-mt="${esc(x.key)}"${S.mtick[x.key] ? ' checked' : ''}>` : ''}</td>
-<td>${esc(x.fromN)}</td><td class="st-to">${esc(x.toN)}</td><td>${x.items.map((it) => esc(pname(it.p)) + ' ' + amt(it.p, it.a)).join('<br>')}</td><td>${S.sent[x.key] ? 'Sent ✓' : esc(x.note)}</td></tr>`).join('') || '<tr><td colspan="5">Nothing to move – everything is in its place ✓</td></tr>'}
+<td>${esc(x.fromN)}</td><td class="st-to">${esc(x.toN)}</td><td>${x.items.map((it) => esc(pname(it.p)) + ' ' + amt(it.p, it.a)).join('<br>')}</td><td>${S.sent[x.key] ? 'Sent ✓' : esc(x.note)}${window.YICSTK && !S.sent[x.key] ? window.YICSTK('Move ' + x.items.map((it) => pname(it.p) + ' ' + amt(it.p, it.a)).slice(0, 3).join(', ') + (x.items.length > 3 ? ' and more' : '') + ' from ' + x.fromN + ' to ' + x.toN, S.rock, '') : ''}</td></tr>`).join('') || '<tr><td colspan="5">Nothing to move – everything is in its place ✓</td></tr>'}
 </tbody></table>
 <div class="st-w"><button class="st-go" id="st-mgo"${picked.length && !S.busy ? '' : ' disabled'}>Approve ${picked.length} deliver${picked.length === 1 ? 'y' : 'ies'}</button>
 <button class="st-next" data-step="4">Next: finish →</button></div>

@@ -517,6 +517,8 @@
             '<tr><td style="white-space:normal">' +
             dot(x.lvl) +
             APP.esc(x.what) +
+            // 🗒️ Sticky on Materials at risk – TEST on ?beta=1 (Mark, 29 Nov 2026)
+            (k === 'risk' && window.YICSTK ? ' ' + window.YICSTK('Sort out the site ' + (x.name || '') + (x.what ? ' – ' + x.what : '') + ' before others take it', x.a || '', '') : '') +
             '</td><td>' +
             (x.pic ? APP.bthumb(x.pic, 48, 36) : '') +
             (x.html ||

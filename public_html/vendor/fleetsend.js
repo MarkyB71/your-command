@@ -112,7 +112,7 @@
       if (P.err) h += `<div class="hint" style="color:var(--amber);margin-top:8px">${esc(P.err)}</div>`;
       else {
         ok = P.rows.filter((r) => r.f);
-        h += `<div class="src" style="margin:12px 0 6px"><b>4 · Flights</b> <span class="src">– worked out ${when(P.at / 1000)}</span></div>
+        h += `<div class="src" style="margin:12px 0 6px"><b>4 · Flights</b> <span class="src">– worked out ${when(P.at / 1000)}</span>${window.YICSTK && ok.length ? window.YICSTK('Fly ' + ok.map((r) => r.x.s.name).slice(0, 4).join(', ') + (ok.length > 4 ? ' and ' + (ok.length - 4) + ' more' : '') + ' to ' + astName(FS.to), astName(FS.to)) : ''}</div>
 <table><thead><tr><th>Ship</th><th>From</th><th>Leaves</th><th>Arrives</th><th>Flight</th><th>Propellant</th></tr></thead><tbody>${P.rows.map((r) => { const s = r.x.s;
           if (!r.f) return `<tr><td>${esc(s.name)}</td><td class="src">${esc(r.x.rock)}</td><td colspan="4" style="color:var(--amber)">✗ ${esc(r.err)}${r.best ? ' – needs ' + tTxt(r.best.need) + ', has ' + tTxt((s.prop || 0) * 1e6) : ''}</td></tr>`;
           const f = r.f; return `<tr><td>${esc(s.name)}</td><td class="src">${esc(r.x.rock)}</td><td class="src">${when(unixOf(f.dep))}</td><td>${when(unixOf(f.arr))}</td><td class="num">${hrs((f.arr - f.dep) / 24)}</td><td class="num">${tTxt(f.need)} <span class="src">of ${tTxt((s.prop || 0) * 1e6)}</span></td></tr>`; }).join('')}</tbody></table>`;

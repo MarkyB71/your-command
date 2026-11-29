@@ -673,7 +673,9 @@
             const gl = (window.GL && window.GL('/asteroids/' + a.id, 'Open this asteroid in the game')) ||
               ' <a href="https://game.influenceth.io/asteroids/' + a.id + '" target="influencegame" rel="noopener">Open in the game ↗</a>';
             card.innerHTML = '<button type="button" class="bm-x" title="Close">✕</button><b>' + APP.esc(a.name) + '</b><br>' +
-              au.toFixed(2) + ' AU from the Adalia Star<br>' + gl;
+              au.toFixed(2) + ' AU from the Adalia Star<br>' + gl +
+              // 🗒️ Sticky – a to-do note for this rock, ready to edit (✎) on the wall – TEST on ?beta=1 (Mark, 29 Nov 2026)
+              (window.YICSTK ? '<br>' + window.YICSTK('To do on ' + a.name + ' (✎ to edit)', a.id, 'Note for this rock') : '');
             card.querySelector('.bm-x').onclick = () => show(null);
             card.hidden = false;
             frame();

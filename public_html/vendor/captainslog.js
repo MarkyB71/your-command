@@ -9,6 +9,35 @@
   // LIVE 10 Nov 2026 (tested on ?beta=1 – Mark)
 
   const KEY = 'sk_captains_log', LKEY = 'sk_captains_log_links';
+  // 🗒️ Sticky from anywhere (Mark, 29 Nov 2026 – TEST on ?beta=1): window.YICSTK(text, rock, label) gives the HTML of a small
+  // 🗒️ button (empty string when not in test); one click handler below puts a to-do note on Skippys Sticky Wall.
+  // rock = asteroid id or name (or nothing). Saved in this browser only, like the wall itself.
+  const STKON = /[?&]beta=1\b/.test(location.search);
+  const stkRock = (r) => {
+    if (r == null || r === '') return [null, null];
+    let own = []; try { own = (window.YIC && window.YIC.D && window.YIC.D.owned) || []; } catch (e) {}
+    const nmOf = (a) => (a.Name && a.Name.name) || ('Asteroid #' + a.id);
+    if (typeof r === 'number' || /^\d+$/.test(String(r))) { const a = own.find((x) => x.id === +r); return [+r, a ? nmOf(a) : null]; }
+    const a = own.find((x) => nmOf(x) === r); return [a ? a.id : null, String(r)];
+  };
+  window.YICSTKADD = (text, rock) => {
+    let a = []; try { a = JSON.parse(localStorage.getItem(KEY) || '[]'); if (!Array.isArray(a)) a = []; } catch (e) {}
+    let pp = null; for (let i = 0; i < 60 && !pp; i++) { const x = 2 + (i % 5) * 19.5, py = 10 + Math.floor(i / 5) * 140; if (!a.some((n) => n.py != null && Math.abs((n.x || 0) - x) < 8 && Math.abs(n.py - py) < 80)) pp = { x, py }; }
+    if (!pp) pp = { x: 2 + Math.random() * 70, py: 10 + Math.random() * 200 };
+    const [rk, rn] = stkRock(rock);
+    a.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text: String(text).slice(0, 200), added: Date.now(), done: false, x: pp.x, py: pp.py, rot: +(Math.random() * 4 - 2).toFixed(1), rock: rk, rockName: rn });
+    try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) { return false; }
+    return true;
+  };
+  const stkEsc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  window.YICSTK = (text, rock, label) => STKON && text ? '<button type="button" class="yic-stk" data-stk="' + stkEsc(text) + '" data-stkr="' + stkEsc(rock == null ? '' : rock) + '" title="Put this on Skippys Sticky Wall as a to-do" style="cursor:pointer;margin:0 4px;padding:1px 7px;font:600 12px system-ui,sans-serif;color:#e6ebf2;background:none;border:1px solid #2a5866;border-radius:5px;white-space:nowrap">🗒️' + (label === '' ? '' : ' ' + stkEsc(label || 'Sticky')) + '</button>' : '';
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('button.yic-stk'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const old = b.dataset.old || b.textContent; b.dataset.old = old;
+    b.textContent = window.YICSTKADD(b.dataset.stk, b.dataset.stkr) ? '✓ On the wall' : 'Couldn’t save';
+    setTimeout(() => { if (b.isConnected) b.textContent = old; }, 2500);
+  }, true);
   // 📌 Start page (Mark, 29 Nov 2026 – LIVE): the Bridge opens on the Captain's log or the map, whichever the player picked.
   // Saved in this browser only. (First try sat in pages/workload.js and followed the old Today's workload view – fixed 29 Nov.)
   const SPKEY = 'sk_bridge_start';
