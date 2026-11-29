@@ -18,7 +18,8 @@
   const oSec = (unix) => (unix - Z) * 24;
   const unixOf = (os) => Z + os / 24;
   const astName = (id) => { const Y = window.YIC || {}, D = Y.D || {}; if (id === AP) return 'Adalia Prime'; const a = (Y.asts || []).find((x) => x.id === id) || (D.owned || []).find((x) => x.id === id); return a ? (a.name || (a.Name && a.Name.name)) : ('Asteroid #' + id); };
-  const crewOn = (shipId) => { const d = K().D() || {}; return (d.crewsRaw || []).find((c) => { const l = (c.Location && c.Location.location) || {}; return l.label === 6 && l.id === shipId; }); };
+  // the crew on board with crewmates – a ship can also hold empty crews (e.g. #10485 on The Yu Qishan, 29 Nov), which can't fly it
+  const crewOn = (shipId) => { const d = K().D() || {}; return (d.crewsRaw || []).find((c) => { const l = (c.Location && c.Location.location) || {}; return l.label === 6 && l.id === shipId && ((c.Crew && c.Crew.roster) || []).length; }); };
   const crewName = (c) => (c && c.Name && c.Name.name) || (c ? 'Crew #' + c.id : '');
   const busyFor = (c) => Math.max(0, ((c && c.Crew && c.Crew.readyAt) || 0) - Date.now() / 1000);
   const when = (unix) => new Date(unix * 1000).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -48,7 +49,7 @@
     const ve = T.EXHAUST * bonus * (1 + (T.VARIANT_BONUS[s.sv || 1] || 0));
     return (sh[1] + (s.useM || 0)) * (Math.exp(dv / ve) - 1);
   }
-  const TOFS = (() => { const a = []; for (let h = 1; h <= 48; h++) a.push(h); for (let h = 54; h <= 240; h += 6) a.push(h); for (let h = 252; h <= 1200; h += 12) a.push(h); return a; })();
+  const TOFS = (() => { const a = []; for (let h = 1; h <= 360; h++) a.push(h); for (let h = 363; h <= 1200; h += 3) a.push(h); /* hourly like the game */ return a; })();
   // one ship's flight: ASAP = quickest flight time its propellant allows; AT = arrive at A (orbit s), leaving when it costs least
   async function planShip(T, x, to, mode, A) {
     const s = x.s, from = s.dId, have = (s.prop || 0) * 1e6 * 0.995, dep0 = oSec(Math.ceil(Date.now() / 60000) * 60 + LEAD);

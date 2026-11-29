@@ -14,7 +14,8 @@
 
   const astName = (id) => { const Y = window.YIC || {}, D = Y.D || {}; const a = (Y.asts || []).find((x) => x.id === id) || (D.owned || []).find((x) => x.id === id); return a ? (a.name || (a.Name && a.Name.name)) : ('Asteroid #' + id); };
   // the crew on board a ship (Location label 6 = ship) – that crew launches it
-  const crewOn = (shipId) => { const d = K().D() || {}; return (d.crewsRaw || []).find((c) => { const l = (c.Location && c.Location.location) || {}; return l.label === 6 && l.id === shipId; }); };
+  // the crew on board with crewmates – a ship can also hold empty crews (e.g. #10485 on The Yu Qishan, 29 Nov), which can't fly it
+  const crewOn = (shipId) => { const d = K().D() || {}; return (d.crewsRaw || []).find((c) => { const l = (c.Location && c.Location.location) || {}; return l.label === 6 && l.id === shipId && ((c.Crew && c.Crew.roster) || []).length; }); };
   const crewName = (c) => (c && c.Name && c.Name.name) || (c ? 'Crew #' + c.id : '');
   const busyFor = (c) => Math.max(0, ((c && c.Crew && c.Crew.readyAt) || 0) - Date.now() / 1000);
   const onLot = (s) => /^Lot #/.test(s.place || '');
