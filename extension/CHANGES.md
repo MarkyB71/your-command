@@ -3,7 +3,7 @@
 The browser extension for https://your-command.adalia.academy and the Influence game.
 Newest first. Get it from the [Chrome Web Store](https://chromewebstore.google.com/detail/pbiobnkpgohjcpednldpopbkedlhgpcd) – updates arrive automatically.
 
-## 0.7.5 – coming soon
+## 0.7.5 – 29 Nov 2026
 - **Finish all link** – a small green ✅ Finish all link on the Logistics Hub card. Click it to open the Logistics Hub's ✅ Finish all page: every crew's ready items (processes, extractions, construction, deliveries, core samples, arrivals) in one approval. Nothing is sent until you approve it in your wallet.
 
 ## 0.7.4 – 28 Nov 2026
