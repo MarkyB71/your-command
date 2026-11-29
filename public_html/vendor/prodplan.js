@@ -25,7 +25,7 @@
   //   and the old "item must be 25% of the output" rule is gone (it hid Olivine Enhanced Weathering, 20% Silica)
   // 2 the player can swap the recipe on any step (remembered per product in this browser)
   // 3 a plan that won't fit can be split into rounds that each fit
-  const STKT = /[?&]beta=1\b/.test(location.search); // 📌 Sticky on the Steps card – TEST (Mark, 29 Nov 2026)
+  const STKT = /[?&]beta=1\b/.test(location.search); // 🗒️ Sticky buttons (Steps card, Load a ship) – TEST (Mark, 29 Nov 2026)
   const BETA = true; // storage-aware plans are live – kept as a switch so the old rules can be put back (false)
   const RKEY = 'sk_prod_recipe';
   function recGet() { try { return JSON.parse(localStorage.getItem(RKEY) || '{}'); } catch (e) { return {}; } }
@@ -720,15 +720,9 @@
       if (STKT && X.G) {
         Q += `<div class="row" style="margin-top:10px"><button type="button" class="dk-shipbtn" id="pp-qstk" style="cursor:pointer;padding:5px 12px">🗒️ Sticky</button><span class="src">puts this load on Skippys Sticky Wall as a to-do</span></div>`;
         C.qstk = (bt) => {
-          const say = (t) => { bt.textContent = t; setTimeout(() => { bt.textContent = '🗒️ Sticky'; }, 2500); };
           const ps = Object.keys(X.got).sort((p1, p2) => X.got[p2] * g(p2) - X.got[p1] * g(p1)), list = ps.slice(0, 4).map((p) => k.amt(+p, X.got[p]) + ' ' + k.pname(+p)).join(', ') + (ps.length > 4 ? ' and ' + (ps.length - 4) + ' more' : '');
-          const ld = (key) => { try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; } catch (er) { return []; } };
-          const a = ld('sk_captains_log');
-          let pp = null; for (let i = 0; i < 60 && !pp; i++) { const x = 2 + (i % 5) * 19.5, py = 10 + Math.floor(i / 5) * 140; if (!a.some((n) => n.py != null && Math.abs((n.x || 0) - x) < 8 && Math.abs(n.py - py) < 80)) pp = { x, py }; }
-          if (!pp) pp = { x: 2 + Math.random() * 70, py: 10 + Math.random() * 200 };
-          a.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text: 'Load ' + (qs ? qs.name : 'a ship') + ' for ' + dest + ': ' + list, added: Date.now(), done: false, x: pp.x, py: pp.py, rot: +(Math.random() * 4 - 2).toFixed(1), rock: +k.astId(C.qr) || null, rockName: C.qr || null });
-          try { localStorage.setItem('sk_captains_log', JSON.stringify(a)); } catch (er) {}
-          say('✓ On the Sticky Wall');
+          const ok = window.YICSTKADD && window.YICSTKADD('Load ' + (qs ? qs.name : 'a ship') + ' for ' + dest + ': ' + list, k.astId(C.qr) || C.qr);
+          if (window.YICSTKSAY) window.YICSTKSAY(bt, ok ? '✓ On the Sticky Wall' : 'Couldn’t save');
         };
       }
       Q += `<div class="hint">This only loads the ship. ${SENDIT ? 'Finish the deliveries, launch it (🚀 Launch a fleet), then 🛰 Send it' : 'You fly it to ' + esc(dest) + ' and unload it in the game yourself'}.</div></div>`;
@@ -858,7 +852,7 @@
 
     if (P.p && qty > 0) {
       const W = work(P.p, fsh ? Math.min(qty, fRoom) : qty);
-      P.stkW = { W, qty }; // for 📌 Sticky
+      P.stkW = { W, qty }; // for 🗒️ Sticky
       if (!W.steps.length) {
         h += `<div class="card"><h2><span class="n">3</span>What you need</h2><div class="src" style="color:var(--red)">✗ ${esc(k.pname(P.p))} can’t be made on ${esc(S.rock)}` +
           (W.noBld[P.p] ? ' – it needs a ' + W.noBld[P.p].join(' or ') + ', and there isn’t one here.' : '.') + '</div>' +
@@ -1224,12 +1218,8 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
       const tot2 = {}; S.calls.forEach((c) => c.items.forEach(([p, q]) => { tot2[p] = (tot2[p] || 0) + q; }));
       const ps = Object.keys(tot2).sort((p1, p2) => tot2[p2] * g(p2) - tot2[p1] * g(p1)), list = ps.slice(0, 4).map((p) => k.amt(+p, tot2[p]) + ' ' + k.pname(+p)).join(', ') + (ps.length > 4 ? ' and ' + (ps.length - 4) + ' more' : '');
       const to = (P.fx && P.fx.r && P.fx.r !== r) ? P.fx.r : '';
-      let a = []; try { a = JSON.parse(localStorage.getItem('sk_captains_log') || '[]'); if (!Array.isArray(a)) a = []; } catch (er) {}
-      let pp = null; for (let i = 0; i < 60 && !pp; i++) { const x = 2 + (i % 5) * 19.5, py = 10 + Math.floor(i / 5) * 140; if (!a.some((n) => n.py != null && Math.abs((n.x || 0) - x) < 8 && Math.abs(n.py - py) < 80)) pp = { x, py }; }
-      if (!pp) pp = { x: 2 + Math.random() * 70, py: 10 + Math.random() * 200 };
-      a.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text: 'Load ' + ship.name + (to ? ' for ' + to : '') + ': ' + list, added: Date.now(), done: false, x: pp.x, py: pp.py, rot: +(Math.random() * 4 - 2).toFixed(1), rock: +k.astId(r) || null, rockName: r || null });
-      try { localStorage.setItem('sk_captains_log', JSON.stringify(a)); } catch (er) {}
-      sk.textContent = '✓ On the Sticky Wall'; setTimeout(() => { sk.textContent = '🗒️ Sticky'; }, 2500);
+      const ok = window.YICSTKADD && window.YICSTKADD('Load ' + ship.name + (to ? ' for ' + to : '') + ': ' + list, ast || r);
+      if (window.YICSTKSAY) window.YICSTKSAY(sk, ok ? '✓ On the Sticky Wall' : 'Couldn’t save');
     }); }
     { const sx = m.querySelector('#pp-ssend'); if (sx) sx.addEventListener('click', () => { window.YICFLEETSEND.preset({ ships: [ship.id], toName: sx.dataset.to || '' }); k.S.mode = 'ship'; P.cmode = 'send'; S.msg = ''; k.render(); const sc = document.querySelector('#dk-ov .lb-scr'); if (sc) sc.scrollTop = 0; }); }
     const on = (id, ev, fn) => { const e = m.querySelector('#' + id); if (e) e.addEventListener(ev, fn); };
@@ -1556,20 +1546,13 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     // storage-aware plans (TEST): swap a step's recipe · back to best · make it in rounds
     m.querySelectorAll('select[data-recipe]').forEach((e) => e.addEventListener('change', () => { const o = recGet(); if (e.value === '') delete o[e.dataset.recipe]; else o[e.dataset.recipe] = +e.value; recPut(o); P.maxTxt = ''; k.render(); }));
     on('pp-recclear', 'click', () => { recPut({}); P.maxTxt = ''; k.render(); });
-    // 📌 Sticky – this plan onto Skippys Sticky Wall: a note plus a ⚙ box per step, linked to the note (TEST, Mark 29 Nov 2026)
+    // 🗒️ Sticky – this plan onto Skippys Sticky Wall: a note plus a ⚙ box per step (shared helper in captainslog.js; TEST, Mark 29 Nov 2026)
     on('pp-stk', 'click', (e) => {
-      const bt = e.currentTarget, say = (t) => { bt.textContent = t; setTimeout(() => { bt.textContent = '🗒️ Sticky'; }, 2500); };
-      const sw = P.stkW; if (!sw || !sw.W.steps.length) return say('Nothing to make');
-      const ld = (key) => { try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; } catch (er) { return []; } };
-      const a = ld('sk_captains_log'), L = ld('sk_captains_log_links'), rk = +k.astId(S.rock) || null, rn = S.rock || null;
-      const uid = (i) => Date.now().toString(36) + i + Math.random().toString(36).slice(2, 6);
-      let pp = null; for (let i = 0; i < 60 && !pp; i++) { const x = 2 + (i % 5) * 19.5, py = 10 + Math.floor(i / 5) * 140; if (!a.some((n) => n.py != null && Math.abs((n.x || 0) - x) < 8 && Math.abs(n.py - py) < 80)) pp = { x, py }; }
-      if (!pp) pp = { x: 2 + Math.random() * 70, py: 10 + Math.random() * 200 };
-      const nid = uid('n');
-      a.push({ id: nid, text: 'Make ' + k.amt(P.p, sw.qty) + ' ' + k.pname(P.p), added: Date.now(), done: false, x: pp.x, py: pp.py, rot: +(Math.random() * 4 - 2).toFixed(1), rock: rk, rockName: rn });
-      sw.W.steps.forEach((st, i) => { const id = uid(i); a.push({ id, kind: 'proc', proc: st.r.name, runs: Math.max(1, Math.ceil(st.runs)), rock: rk, rockName: rn, added: Date.now(), x: Math.min(78, pp.x + 19 + i * 1.2), py: pp.py + i * 22, rot: 0 }); L.push([nid, id]); });
-      try { localStorage.setItem('sk_captains_log', JSON.stringify(a)); localStorage.setItem('sk_captains_log_links', JSON.stringify(L)); } catch (er) {}
-      say('✓ ' + sw.W.steps.length + ' on the Sticky Wall');
+      const bt = e.currentTarget, say = (t) => window.YICSTKSAY && window.YICSTKSAY(bt, t), sw = P.stkW;
+      if (!sw || !sw.W.steps.length) return say('Nothing to make');
+      if (!window.YICSTKADD) return say('Couldn’t save');
+      const bx = sw.W.steps.map((st) => ({ kind: 'proc', proc: st.r.name, runs: Math.max(1, Math.ceil(st.runs)) }));
+      say(window.YICSTKADD('Make ' + k.amt(P.p, sw.qty) + ' ' + k.pname(P.p), k.astId(S.rock) || S.rock, bx) ? '✓ ' + bx.length + ' on the Sticky Wall' : 'Couldn’t save');
     });
     on('pp-rounds', 'click', () => { const q = P.roundTo; if (!q) return; if (k.bulk(P.p)) { P.unit = q >= 1e6 ? 'kt' : q >= 1000 ? 't' : 'kg'; P.q = Math.ceil(q / UNITS[P.unit] * 1000) / 1000; } else P.q = q; P.maxTxt = ''; k.render(); });
   }

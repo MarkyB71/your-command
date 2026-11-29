@@ -346,26 +346,20 @@ export function drawChain(m){
     b2.addEventListener('click',()=>{S.closed.clear();S.opened.clear();S.all=false;S.closed.add(S.foc||'r');draw()});
     const l1=el('label',null,'Product '),l2=el('label',null,'Amount ');l1.appendChild(ps);l2.appendChild(am);if(bulk){const us2=el('select');us2.innerHTML=(['units','kg','t','kt']).map(u=>'<option'+(u===S.unit?' selected':'')+'>'+u+'</option>').join('');us2.title='Units';us2.addEventListener('change',()=>{const v=+am.value||1;S.unit=us2.value;S.amt=Math.max(1,v*UF[S.unit]);draw()});l2.appendChild(us2)}else if(S.prod<1000){if(cg){const us3=el('select');us3.innerHTML=['units','kg','t','kt'].map(u=>'<option'+(u===S.cunit?' selected':'')+'>'+u+'</option>').join('');us3.title='Units or weight';us3.addEventListener('change',()=>{const v=+am.value||1;S.cunit=us3.value;const nf=S.cunit==='units'?1:UF[S.cunit]*1000/cg;S.amt=Math.max(1,Math.floor(v*nf));draw()});l2.appendChild(us3);if(cw)l2.appendChild(document.createTextNode(' = '+S.amt.toLocaleString()+(S.amt===1?' unit':' units')))}else l2.appendChild(document.createTextNode(' each'))}
     [modeSw(),l1,l2,b1,b2].forEach(x=>bar.appendChild(x));bar.appendChild(viewBtn());
-    /* 📌 Sticky – send the chain to Skippys Sticky Wall: a note plus a ⚙ box for every process still to run (same walk as
-       "Still to produce", with the picked recipes and stock taken off), linked to the note. TEST on ?beta=1 (Mark, 29 Nov 2026) */
+    /* 🗒️ Sticky – the chain onto Skippys Sticky Wall: a note plus a ⚙ box for every process still to run (same walk as
+       "Still to produce", with the picked recipes and stock taken off); shared helper in captainslog.js. TEST on ?beta=1 (Mark, 29 Nov 2026) */
     if(/[?&]beta=1\b/.test(location.search)&&Y){const sb=el('button',null,'🗒️ Sticky');sb.type='button';sb.title='Put this chain on Skippys Sticky Wall (Captain\'s log on the Bridge)';
-      const say=t=>{sb.textContent=t;setTimeout(()=>{sb.textContent='🗒️ Sticky'},2500)};
-      sb.addEventListener('click',()=>{const ri=S.use!=null?S.use:ai,ra=ri!=null?Y.asts[ri]:null;if(!ra){say('Pick a rock first');return}
+      sb.addEventListener('click',()=>{const say=t=>window.YICSTKSAY&&window.YICSTKSAY(sb,t),ri=S.use!=null?S.use:ai,ra=ri!=null?Y.asts[ri]:null;
+        if(!ra)return say('Pick a rock first');if(!window.YICSTKADD)return say('Couldn’t save');
         const PN=new Set((window.YICPROCS||[]).map(q=>q[0])),run={},ord=[],pl={};
         const tk=(id,q)=>{if(S.use==null||id>=1000)return 0;if(pl[id]===undefined)pl[id]=((Y.tot[S.use]||{})[id])||0;const t=Math.min(pl[id],q);pl[id]-=t;return t};
         const walk=(id,qty,path,key)=>{if(path.includes(id))return;if(path.length)qty-=tk(id,qty);if(qty<=1e-9)return;
           const o=opts(id,path),cv=chs(key,id);if(!o.length||(id<=22&&(cv===undefined||cv===-1)))return;
           const p=o.find(x=>x.i===cv)||o[0],r=qty/p.out[id];if(!PN.size||PN.has(p.name)){if(!(p.name in run))ord.push(p.name);run[p.name]=(run[p.name]||0)+r}
           for(const [i,v] of Object.entries(p.inp))walk(+i,v*r,path.concat(id),key+'/'+i)};
-        walk(S.prod,S.amt,[],'r');if(!ord.length){say('Nothing to make');return}
-        const KEY='sk_captains_log',LKEY='sk_captains_log_links',ld=k=>{try{const v=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}};
-        const a=ld(KEY),L=ld(LKEY),rk=+ra.id||null,rn=ra.name||null,uid=i=>Date.now().toString(36)+i+Math.random().toString(36).slice(2,6);
-        let pp=null;for(let i=0;i<60&&!pp;i++){const x=2+(i%5)*19.5,py=10+Math.floor(i/5)*140;if(!a.some(n=>n.py!=null&&Math.abs((n.x||0)-x)<8&&Math.abs(n.py-py)<80))pp={x,py}}
-        if(!pp)pp={x:2+Math.random()*70,py:10+Math.random()*200};
-        const nid=uid('n');a.push({id:nid,text:'Make '+fu(S.prod,S.amt)+' '+N[S.prod],added:Date.now(),done:false,x:pp.x,py:pp.py,rot:+(Math.random()*4-2).toFixed(1),rock:rk,rockName:rn});
-        ord.reverse().forEach((nm,i)=>{const id=uid(i);a.push({id,kind:'proc',proc:nm,runs:Math.max(1,Math.ceil(run[nm]-1e-9)),rock:rk,rockName:rn,added:Date.now(),x:Math.min(78,pp.x+19+i*1.2),py:pp.py+i*22,rot:0});L.push([nid,id])});
-        try{localStorage.setItem(KEY,JSON.stringify(a));localStorage.setItem(LKEY,JSON.stringify(L))}catch(e){}
-        say('✓ '+ord.length+' on the Sticky Wall')});
+        walk(S.prod,S.amt,[],'r');if(!ord.length)return say('Nothing to make');
+        const bx=ord.reverse().map(nm=>({kind:'proc',proc:nm,runs:Math.max(1,Math.ceil(run[nm]-1e-9))}));
+        say(window.YICSTKADD('Make '+fu(S.prod,S.amt)+' '+N[S.prod],+ra.id||ra.name,bx)?'✓ '+bx.length+' on the Sticky Wall':'Couldn’t save')});
       bar.appendChild(sb)}
     if(Y&&Y.asts&&Y.asts.length){const us=el('select');us.className='pc-usesel';
       us.innerHTML='<option value="">Use my stock on (please select)</option>'+Y.asts.map((a,i)=>'<option value="'+i+'"'+(S.use===i?' selected':'')+'>Use my stock on '+esc(a.name)+'</option>').join('');
