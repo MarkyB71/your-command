@@ -718,9 +718,9 @@
       WB: [wh, wh === 1 ? 'warehouse' : 'warehouses', 'Contents · Deliveries · Leases', ''],
     };
   }
-  // 📌 Start page (Mark, 29 Nov – in test ?beta=1): the Bridge viewscreen opens on the system map or Today's workload,
+  // 📌 Start page (Mark, 29 Nov – LIVE 29 Nov 2026, tested on ?beta=1 – Mark): the Bridge viewscreen opens on the system map or Today's workload,
   // whichever the player picked. Saved in this browser only (localStorage).
-  const SPKEY = 'sk_bridge_start', SPBETA = /[?&]beta=1\b/.test(location.search);
+  const SPKEY = 'sk_bridge_start', SPBETA = true;
   const spGet = () => { try { return localStorage.getItem(SPKEY) === 'log' ? 'log' : 'map'; } catch (e) { return 'map'; } };
   let brLog = SPBETA && spGet() === 'log',
     brTop = 0;

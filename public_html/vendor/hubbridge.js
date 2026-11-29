@@ -171,10 +171,10 @@
     else sub.innerHTML = '<div class="card"><div class="src">Storage tidy – coming soon</div></div>';
   }
 
-  // 📌 Start page (Mark, 29 Nov – in test ?beta=1): each player picks which screen the Hub opens on.
+  // 📌 Start page (Mark, 29 Nov – LIVE 29 Nov 2026, tested on ?beta=1 – Mark): each player picks which screen the Hub opens on.
   // Saved in this browser only (localStorage) – nothing held on the server.
   const SPKEY = 'sk_hub_start', SPOK = ['home', 'tidy', 'feed', 'make', 'ship', 'mine', 'core', 'fin'];
-  const SPBETA = /[?&]beta=1\b/.test(location.search);
+  const SPBETA = true;
   function startGet() { try { const v = localStorage.getItem(SPKEY); return SPOK.includes(v) ? v : ''; } catch (e) { return ''; } }
   function startPin(lb, mode, render) {
     let b = lb.querySelector('.lb-pin');
