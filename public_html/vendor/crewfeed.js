@@ -110,7 +110,7 @@
 <span class="cf-f" style="display:block"><i style="width:${pct}%;background:${col}"></i></span><span class="cf-faces">${faces}</span>
 <span class="cf-do" style="display:block">${what}</span></span></button>`;
     };
-    // 🗒️ Sticky (TEST on ?beta=1, Mark 29 Nov 2026): "Feed <crews>" as a to-do on Skippys Sticky Wall
+    // 🗒️ Sticky (LIVE 29 Nov 2026, tested on ?beta=1 – Mark): "Feed <crews>" as a to-do on Skippys Sticky Wall
     const stkFeed = () => { if (!window.YICSTK || !pick.length) return ''; const rs = [...new Set(pick.map((r) => r.c.ast).filter(Boolean))], ns = pick.map((r) => r.c.name);
       return window.YICSTK('Feed ' + ns.slice(0, 5).join(', ') + (ns.length > 5 ? ' and ' + (ns.length - 5) + ' more' : '') + (rs.length === 1 ? ' on ' + rs[0] : ''), rs.length === 1 ? rs[0] : ''); };
     el.innerHTML = `<div class="card"><h2><span class="n">1</span>Crews to feed</h2>

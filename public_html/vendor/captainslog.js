@@ -9,10 +9,10 @@
   // LIVE 10 Nov 2026 (tested on ?beta=1 – Mark)
 
   const KEY = 'sk_captains_log', LKEY = 'sk_captains_log_links';
-  // 🗒️ Sticky from anywhere (Mark, 29 Nov 2026 – TEST on ?beta=1): window.YICSTK(text, rock, label) gives the HTML of a small
+  // 🗒️ Sticky from anywhere (Mark, 29 Nov 2026 – LIVE 29 Nov, tested on ?beta=1): window.YICSTK(text, rock, label) gives the HTML of a small
   // 🗒️ button (empty string when not in test); one click handler below puts a to-do note on Skippys Sticky Wall.
   // rock = asteroid id or name (or nothing). Saved in this browser only, like the wall itself.
-  const STKON = /[?&]beta=1\b/.test(location.search);
+  const STKON = true;
   const stkRock = (r) => {
     if (r == null || r === '') return [null, null];
     let own = []; try { own = (window.YIC && window.YIC.D && window.YIC.D.owned) || []; } catch (e) {}
@@ -172,8 +172,8 @@
 .cl-note .ndp input[data-ndc]{flex:0 0 50px!important;width:50px!important;min-width:0!important;height:28px}
 /* "No rock" notes in white so they don't look like a rock colour (Mark, 10 Nov 22:52) – test only for now */
 .cl-scr.cl-beta .cl-note{--rc:#e6ebf2}
-/* footer icons no longer run off the right edge of a note with a rock (🧮 added a 7th button) – TEST on ?beta=1 (Mark, 29 Nov 2026) */
-.cl-scr.cl-tst .cl-note .ft{gap:0;left:4px;right:3px}.cl-scr.cl-tst .cl-note .ft button{width:17px}.cl-scr.cl-tst .cl-note .ft input{margin:0 1px}
+/* footer icons no longer run off the right edge of a note with a rock (🧮 added a 7th button) – LIVE 29 Nov 2026 (tested on ?beta=1 – Mark) */
+.cl-note .ft{gap:0;left:4px;right:3px}.cl-note .ft button{width:17px}.cl-note .ft input{margin:0 1px}
 /* Sticky Wall: heading and tabs on the top line, the add / colour actions on their own line under it (Mark, 10 Nov 23:06) */
 .cl-act{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:8px;border-top:1px solid #1e2a3a}
 @media (prefers-reduced-motion:reduce){.cl-note{transition:none}}
@@ -317,7 +317,7 @@
     return { x: 2 + Math.random() * 70, py: top + 10 + Math.random() * 200 };
   };
 
-  const TABS = () => '<div class="cl-tabs">' + [['today', '🗓 Today'], ['notes', (/[?&]beta=1\b/.test(location.search) ? '🗒️' : '📌') + ' Skippys Sticky Wall'], ['log', '📜 Log']].map((t) => '<button type="button" data-tab="' + t[0] + '"' + (tab === t[0] ? ' class="on"' : '') + '>' + t[1] + '</button>').join('') + '</div>';
+  const TABS = () => '<div class="cl-tabs">' + [['today', '🗓 Today'], ['notes', '🗒️ Skippys Sticky Wall'], ['log', '📜 Log']].map((t) => '<button type="button" data-tab="' + t[0] + '"' + (tab === t[0] ? ' class="on"' : '') + '>' + t[1] + '</button>').join('') + '</div>';
   const tabs = (scr) => scr.querySelectorAll('.cl-tabs button').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; draw(scr); }));
 
   function draw(scr) {
@@ -351,7 +351,7 @@
       return;
     }
     const ob = scr.querySelector('.cl-board'); if (ob) scrollY = ob.scrollTop;
-    scr.classList.toggle('cl-beta', true); scr.classList.toggle('cl-tst', /[?&]beta=1\b/.test(location.search));
+    scr.classList.toggle('cl-beta', true);
     const all = load(), done = all.filter((x) => x.done).length, UB = usedBefore(all);
     const R = rocks(), opts = (sel) => '<option value="">No rock</option>' + R.map((r) => '<option value="' + r.id + '"' + (sel === r.id ? ' selected' : '') + '>' + esc(r.name) + '</option>').join('');
     const needCard = (x) => '<div class="cl-note cl-need" data-n="' + esc(x.id) + '" style="left:' + (x.x || 0) + '%;top:' + (x.py != null ? x.py + 'px' : (x.y || 0) + '%') + ';--rot:0deg' + (x.rock ? ';--rc:' + rockCol(x.rock, R) : '') + '">' +
@@ -373,7 +373,7 @@
     scr.innerHTML = '<div class="cl-head"><div class="cl-roll">📋 Captain\'s log ▾</div><div class="cl-bar"><div class="h"><b>📋 Captain\'s log</b><span>Saved in this browser only</span></div>' + TABS() +
       '<div class="cl-act"><form class="cl-add"><input type="text" maxlength="200" placeholder="e.g. Build a Habitat on TRCS CMS" aria-label="New note">' + (R.length ? '<select aria-label="Rock">' + opts(lastRock) + '</select>' : '') + '<button type="submit">Add</button></form>' +
       (done ? '<button type="button" class="cl-clear">Clear done (' + done + ')</button>' : '') +
-      (R.length ? '<button type="button" class="cl-clear cl-colbtn">🎨 Rock colours</button>' : '') + (/[?&]beta=1\b/.test(location.search) ? '<button type="button" class="cl-clear cl-wipe" title="Take every note and box off the wall">🧹 Clear board</button>' : '') + '</div>' +
+      (R.length ? '<button type="button" class="cl-clear cl-colbtn">🎨 Rock colours</button>' : '') + '<button type="button" class="cl-clear cl-wipe" title="Take every note and box off the wall">🧹 Clear board</button>' + '</div>' +
       (colPanel && R.length ? '<div class="cl-cols">' + R.map((r) => { const cur = rockCol(r.id, R); return '<div class="cl-crow"><span class="n" style="color:' + cur + '">' + esc(r.name) + '</span>' +
         RC.map((c) => '<button type="button" class="sw' + (c === cur ? ' on' : '') + '" data-rc="' + r.id + '" data-c="' + c + '" style="background:' + c + '" title="Use this colour for ' + esc(r.name) + '"></button>').join('') + '</div>'; }).join('') + '</div>' : '') +
       (linkFrom ? '<span class="cl-hint">🔗 Click another note to link it (click a linked one again to unlink) – or 🔗 again / Esc to cancel</span>' : '') + '</div></div>' +
@@ -408,7 +408,7 @@
     }));
     const clr = scr.querySelector('.cl-clear');
     if (clr) clr.addEventListener('click', () => { const keep = load().filter((y) => !y.done), ids = new Set(keep.map((y) => y.id)); save(keep); saveL(loadL().filter((l) => ids.has(l[0]) && ids.has(l[1]))); draw(scr); label(); });
-    // 🧹 Clear board – every note, box and link off the wall; press twice to be sure. TEST on ?beta=1 (Mark, 29 Nov 2026)
+    // 🧹 Clear board – every note, box and link off the wall; press twice to be sure. LIVE 29 Nov 2026 (tested on ?beta=1 – Mark)
     const wp = scr.querySelector('.cl-wipe');
     if (wp) wp.addEventListener('click', () => {
       if (!wp.dataset.sure) { wp.dataset.sure = '1'; wp.textContent = '⚠ Sure? Press again'; setTimeout(() => { if (wp.isConnected) { delete wp.dataset.sure; wp.textContent = '🧹 Clear board'; } }, 3000); return; }

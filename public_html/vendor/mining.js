@@ -163,7 +163,7 @@
         rows.map((r) => {
           const t = r.y ? realSecs(r.y, r.left, r.p) / (r.crew ? exBonus(r.crew, willFeed(r.crew, r.e.rock)) : 1) : 0, short = r.y < r.want;
           return `<tr><td><input type="checkbox" data-mpick="${r.key}"${M.pick[r.key] ? ' checked' : ''}></td>` +
-            `<td><b>${esc(k.nm(r.e.b))}</b><div class="src">${esc(r.e.rock)} · lot ${k.lotOf(r.e.b)}${window.YICSTK ? window.YICSTK('Mine ' + k.tonnes(r.left) + ' ' + k.pname(r.p) + ' with ' + k.nm(r.e.b) + ' (lot ' + k.lotOf(r.e.b) + ')', r.e.rock, '') : ''}</div></td>` /* 🗒️ Sticky – TEST on ?beta=1 (Mark, 29 Nov 2026) */ +
+            `<td><b>${esc(k.nm(r.e.b))}</b><div class="src">${esc(r.e.rock)} · lot ${k.lotOf(r.e.b)}${window.YICSTK ? window.YICSTK('Mine ' + k.tonnes(r.left) + ' ' + k.pname(r.p) + ' with ' + k.nm(r.e.b) + ' (lot ' + k.lotOf(r.e.b) + ')', r.e.rock, '') : ''}</div></td>` /* 🗒️ Sticky – LIVE 29 Nov 2026 (tested on ?beta=1 – Mark) */ +
             `<td>${r.sl.length > 1 ? `<select data-msamp="${r.key}">${r.sl.map((s) => `<option value="${s[0]}"${s === r.s ? ' selected' : ''}>${esc(k.pname(s[1]))} · ${k.tonnes(s[2])} left${s[6] === 3 ? ' (used before)' : ''}</option>`).join('')}</select>` : `${esc(k.pname(r.p))}<div class="src">${k.tonnes(r.left)} left${r.s[6] === 3 ? ' · used before' : ' · new sample'}</div>`}</td>` +
             `<td class="num"><input type="number" min="0" step="any" data-mamt="${r.key}" value="${M.amt[r.key] != null ? esc(M.amt[r.key]) : +(r.left / 1000).toFixed(3)}" style="width:100px"> t` +
             (short && r.st ? `<div class="src" style="color:var(--amber)">only ${k.tonnes(r.y)} fits${r.stores.some((b) => b !== r.st && r.fitsAll(b)) ? '' : ' – no storage here takes it all'}</div>` : '') + `</td>` +

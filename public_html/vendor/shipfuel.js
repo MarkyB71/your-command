@@ -68,7 +68,7 @@
     const op = (v, t, cur) => `<option value="${v}"${String(cur) === String(v) ? ' selected' : ''}>${t}</option>`;
     const roomKg = Math.max(0, tankKg - nowKg);
     if (roomKg < 1) h += `<div class="hint" style="color:var(--green)">✓ The tank is already full.</div>`;
-    if (roomKg >= 1 && window.YICSTK) h += `<div class="row" style="margin:6px 0">${window.YICSTK('Refuel ' + s.name + ' on ' + rock + ' (' + kgTxt(roomKg) + ' to fill)', rock)}</div>`; // 🗒️ Sticky – TEST on ?beta=1 (Mark, 29 Nov 2026)
+    if (roomKg >= 1 && window.YICSTK) h += `<div class="row" style="margin:6px 0">${window.YICSTK('Refuel ' + s.name + ' on ' + rock + ' (' + kgTxt(roomKg) + ' to fill)', rock)}</div>`; // 🗒️ Sticky – LIVE 29 Nov 2026 (tested on ?beta=1 – Mark)
     // 3 amount + stock
     if (SF.key !== key) {
       SF.key = key; SF.msg = ''; SF.set = false; SF.storePicked = false;

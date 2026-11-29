@@ -25,7 +25,7 @@
   //   and the old "item must be 25% of the output" rule is gone (it hid Olivine Enhanced Weathering, 20% Silica)
   // 2 the player can swap the recipe on any step (remembered per product in this browser)
   // 3 a plan that won't fit can be split into rounds that each fit
-  const STKT = /[?&]beta=1\b/.test(location.search); const stkCss = () => { if (window.YICSTKCSS) window.YICSTKCSS(); return ''; }; // 🗒️ Sticky buttons (Steps card, Load a ship) – TEST (Mark, 29 Nov 2026)
+  const STKT = true; const stkCss = () => { if (window.YICSTKCSS) window.YICSTKCSS(); return ''; }; // 🗒️ Sticky buttons (Steps card, Load a ship) – LIVE 29 Nov 2026 (Mark, 29 Nov 2026)
   const BETA = true; // storage-aware plans are live – kept as a switch so the old rules can be put back (false)
   const RKEY = 'sk_prod_recipe';
   function recGet() { try { return JSON.parse(localStorage.getItem(RKEY) || '{}'); } catch (e) { return {}; } }
@@ -716,7 +716,7 @@
           `<span class="src">when ${esc(qs.name)} is loaded and in orbit – opens Send a fleet with it ticked</span></div>`;
         C.qsend = () => { window.YICFLEETSEND.preset({ ships: [qs.id], toName: dest }); k.S.mode = 'ship'; P.cmode = 'send'; S.msg = ''; k.render(); const sc = document.querySelector('#dk-ov .lb-scr'); if (sc) sc.scrollTop = 0; };
       }
-      // 🗒️ Sticky – this load as a to-do note on Skippys Sticky Wall, on the pick-up rock (TEST on ?beta=1, Mark 29 Nov 2026)
+      // 🗒️ Sticky – this load as a to-do note on Skippys Sticky Wall, on the pick-up rock (LIVE 29 Nov 2026, tested on ?beta=1 – Mark)
       if (STKT && X.G) {
         Q += `${stkCss()}<div class="row" style="margin-top:10px"><button type="button" class="yic-stkl" id="pp-qstk">🗒️ Sticky</button><span class="src">puts this load on Skippys Sticky Wall as a to-do</span></div>`;
         C.qstk = (bt) => {
@@ -1213,7 +1213,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
         `<div class="hint">This only loads the ship. You fly it and unload it in the game yourself.</div></div>`;
     }
     m.innerHTML = h;
-    // 🗒️ Sticky – this load as a to-do note on Skippys Sticky Wall, on the pick-up rock (TEST on ?beta=1, Mark 29 Nov 2026)
+    // 🗒️ Sticky – this load as a to-do note on Skippys Sticky Wall, on the pick-up rock (LIVE 29 Nov 2026, tested on ?beta=1 – Mark)
     { const sk = m.querySelector('#pp-sstk'); if (sk) sk.addEventListener('click', () => {
       const tot2 = {}; S.calls.forEach((c) => c.items.forEach(([p, q]) => { tot2[p] = (tot2[p] || 0) + q; }));
       const ps = Object.keys(tot2).sort((p1, p2) => tot2[p2] * g(p2) - tot2[p1] * g(p1)), list = ps.slice(0, 4).map((p) => k.amt(+p, tot2[p]) + ' ' + k.pname(+p)).join(', ') + (ps.length > 4 ? ' and ' + (ps.length - 4) + ' more' : '');
@@ -1546,7 +1546,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     // storage-aware plans (TEST): swap a step's recipe · back to best · make it in rounds
     m.querySelectorAll('select[data-recipe]').forEach((e) => e.addEventListener('change', () => { const o = recGet(); if (e.value === '') delete o[e.dataset.recipe]; else o[e.dataset.recipe] = +e.value; recPut(o); P.maxTxt = ''; k.render(); }));
     on('pp-recclear', 'click', () => { recPut({}); P.maxTxt = ''; k.render(); });
-    // 🗒️ Sticky – this plan onto Skippys Sticky Wall: a note plus a ⚙ box per step (shared helper in captainslog.js; TEST, Mark 29 Nov 2026)
+    // 🗒️ Sticky – this plan onto Skippys Sticky Wall: a note plus a ⚙ box per step (shared helper in captainslog.js; LIVE 29 Nov 2026)
     on('pp-stk', 'click', (e) => {
       const bt = e.currentTarget, say = (t) => window.YICSTKSAY && window.YICSTKSAY(bt, t), sw = P.stkW;
       if (!sw || !sw.W.steps.length) return say('Nothing to make');

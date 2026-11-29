@@ -258,7 +258,7 @@
       else if (r.noBack) fl = '<td class="num">' + hrs(r.h1) + '</td><td class="num" colspan="3"><span class="wb-bad">Can\'t get back loaded</span></td>';
       else fl = '<td class="num"><b>' + hrs(r.h1) + '</b></td><td class="num">' + hrs(r.h2) + '</td><td class="num">' + Y.fmtT(r.fuelT) + '</td>' +
         '<td class="num">' + (r.fuelCost === null ? '?' : sway(r.fuelCost)) + '</td>';
-      h += '<tr' + (i === 0 && ok(r) ? ' class="wb-best"' : '') + '><td><b>' + esc(r.name) + '</b>' + gl + (window.YICSTK ? window.YICSTK('Buy ' + Y.fq(p, r.got) + ' ' + pn(p) + ' at ' + r.name + ' (' + r.mks.map((id) => (mk[id] && mk[id].name) || ('Marketplace #' + id)).join(', ') + ')', r.name, '') : '') /* 🗒️ Sticky – TEST on ?beta=1 (Mark, 29 Nov 2026) */ + '<br><span class="a">' + mkt + '</span></td>' +
+      h += '<tr' + (i === 0 && ok(r) ? ' class="wb-best"' : '') + '><td><b>' + esc(r.name) + '</b>' + gl + (window.YICSTK ? window.YICSTK('Buy ' + Y.fq(p, r.got) + ' ' + pn(p) + ' at ' + r.name + ' (' + r.mks.map((id) => (mk[id] && mk[id].name) || ('Marketplace #' + id)).join(', ') + ')', r.name, '') : '') /* 🗒️ Sticky – LIVE 29 Nov 2026 (tested on ?beta=1 – Mark) */ + '<br><span class="a">' + mkt + '</span></td>' +
         '<td class="num">' + price(r.L[0][3]) + '</td>' +
         '<td class="num">' + Y.fq(p, r.have) + (r.short ? '<br><span class="wb-bad">short of ' + Y.fq(p, units - r.got) + '</span>' : '') + '</td>' +
         '<td class="num">' + sway(r.goods) + '<br><span class="a">' + Y.fq(p, r.got) + '</span></td>' +
