@@ -129,6 +129,8 @@
 .cl-note .ndp{flex-wrap:wrap;width:260px;right:auto;left:-6px;z-index:6;box-shadow:0 6px 18px rgba(0,0,0,.6)}
 .cl-note .ndp input[data-prn]{flex:1 1 100%;height:28px;font-size:12.5px}
 .cl-note .ndp select{height:28px;font-size:12.5px}
+.cl-note .ndp select[data-ndb]{flex:1 1 0!important;min-width:0!important;width:auto!important}
+.cl-note .ndp input[data-ndc]{flex:0 0 50px!important;width:50px!important;min-width:0!important;height:28px}
 /* "No rock" notes in white so they don't look like a rock colour (Mark, 10 Nov 22:52) – test only for now */
 .cl-scr.cl-beta .cl-note{--rc:#e6ebf2}
 /* Sticky Wall: heading and tabs on the top line, the add / colour actions on their own line under it (Mark, 10 Nov 23:06) */
@@ -201,13 +203,15 @@
     return null;
   };
   // what the boxes before each box (same rock, board order) have already taken: { boxId: { product: amount } }
+  let NO = {}; // box number on its rock (board order) – "1 of 6" (Mark, 29 Nov)
   const usedBefore = (all) => {
-    const run = {}, out = {};
+    const run = {}, out = {}; NO = {};
     if (!STK) return out;
     all.forEach((x) => {
       if ((x.kind !== 'needs' && x.kind !== 'proc') || !x.rock) return;
       const r = run[x.rock] || (run[x.rock] = {});
       out[x.id] = Object.assign({}, r);
+      NO[x.id] = (NO[x.rock] = (NO[x.rock] || 0) + 1);
       const inp = inpOf(x); if (inp) Object.keys(inp).forEach((p) => { r[p] = (r[p] || 0) + inp[p]; });
     });
     return out;
@@ -304,7 +308,7 @@
     const all = load(), done = all.filter((x) => x.done).length, UB = usedBefore(all);
     const R = rocks(), opts = (sel) => '<option value="">No rock</option>' + R.map((r) => '<option value="' + r.id + '"' + (sel === r.id ? ' selected' : '') + '>' + esc(r.name) + '</option>').join('');
     const needCard = (x) => '<div class="cl-note cl-need" data-n="' + esc(x.id) + '" style="left:' + (x.x || 0) + '%;top:' + (x.py != null ? x.py + 'px' : (x.y || 0) + '%') + ';--rot:0deg' + (x.rock ? ';--rc:' + rockCol(x.rock, R) : '') + '">' +
-      '<span class="rk">' + esc((R.find((r) => r.id === x.rock) || {}).name || x.rockName || '') + '</span><span class="t">' + (x.kind === 'proc' ? '⚙ ' + esc(x.proc) + ' <i class="nd-x">× ' + (+x.runs || 1) + (((procs().find((q) => q[0] === x.proc) || [])[1]) ? ' · ' + PT[procs().find((q) => q[0] === x.proc)[1]] : '') + '</i>' : '📦 ' + esc(bName(x.bld))) + '</span>' + needsBody(x, UB[x.id]) +
+      '<span class="rk">' + esc((R.find((r) => r.id === x.rock) || {}).name || x.rockName || '') + (STK && NO[x.id] && NO[x.rock] > 1 ? ' · ' + NO[x.id] + ' of ' + NO[x.rock] : '') + '</span><span class="t">' + (x.kind === 'proc' ? '⚙ ' + esc(x.proc) + ' <i class="nd-x">× ' + (+x.runs || 1) + (((procs().find((q) => q[0] === x.proc) || [])[1]) ? ' · ' + PT[procs().find((q) => q[0] === x.proc)[1]] : '') + '</i>' : '📦 ' + esc(bName(x.bld))) + '</span>' + needsBody(x, UB[x.id]) +
       '<span class="ft"><span style="flex:1"></span><button type="button" class="ln" data-ln="' + esc(x.id) + '" title="Link to another note">🔗</button><button type="button" class="rm" data-rm="' + esc(x.id) + '" title="Remove this box">✕</button></span></div>';
     const note = (x) => (x.kind === 'needs' || x.kind === 'proc') ? needCard(x) : '<div class="cl-note' + (x.done ? ' done' : '') + (linkFrom === x.id ? ' linking' : '') + '" data-n="' + esc(x.id) + '" title="' + (x.done ? 'Done ' + day(x.doneAt) : 'Added ' + day(x.added)) + '" style="left:' + (x.x || 0) + '%;top:' + (x.py != null ? x.py + 'px' : (x.y || 0) + '%') + ';--rot:' + (x.rot || 0) + 'deg' + (x.rock ? ';--rc:' + rockCol(x.rock, R) : '') + '">' +
       (x.rock ? '<span class="rk">' + esc((R.find((r) => r.id === x.rock) || {}).name || x.rockName || 'Asteroid #' + x.rock) + '</span>' : '') +
