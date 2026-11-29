@@ -61,6 +61,7 @@
     const right = r.left + Math.max(r.width, 240), bottom = Math.min(innerHeight - 10, r.bottom + 190);
     return { left: r.left, top: r.top, right, bottom, width: right - r.left, height: bottom - r.top };
   };
+  const recruit = () => { const e = textEl(/^start recruitment$/i, r => r.top < 220 && r.left < 480); return e ? upTo(e, 150, 80) : null; };
   const lotPicked = () => !!(tip('Lot Info')() || tip('Deselect Lot')());
   // the belt view has Asteroid Info too (Mark's screen, 29 Nov), so "zoomed in on an asteroid" = an asteroid-only button is there
   const rockButtons = () => !!['Resources', 'Asteroid Chat', 'Orbiting Ships', 'Filter Lots'].find(n => tip(n)());
@@ -82,7 +83,9 @@
   const STEPS = [
     { t: 'Welcome to Influence', b: "A quick look round the game's main screen, so you know what's what. You'll be asked to click a few things on the way. Use Next and Back, or press Esc to leave at any time." },
     { w: () => !launcher(), f: playBtn, t: 'Into the game', b: 'This is the start screen. Press PLAY to go into the game – the tour carries on once you’re in.' },
-    { f: crew, t: 'Your crew', b: 'Your captain and crewmates. Above them you can see if the crew is ready for a job, and how well fed they are.' },
+    // a brand-new player has no crew yet: point at Start Recruitment instead (test wallet, 29 Nov)
+    { f: recruit, t: 'Start here', b: 'You don’t have a crew yet. Start Recruitment is where your game begins – do it after this tour, and the game guides you through it.' },
+    { f: () => recruit() ? null : crew(), t: 'Your crew', b: 'Your captain and crewmates. Above them you can see if the crew is ready for a job, and how well fed they are.' },
     { f: where, t: 'Where you are', b: 'The asteroid and the place your crew is based.' },
     { f: objectives, t: 'Objectives', b: 'Goals to work towards – the ones that are ready, and the ones in progress.' },
     { f: tip('Refresh SWAY Balance'), t: 'SWAY', b: 'Your SWAY balance – the game’s money. Click it to read it again.' },
@@ -102,6 +105,7 @@
     { f: tip('Filter Lots'), c: 1, t: 'Filter Lots', b: 'Choose which lots are highlighted on the asteroid.' },
     { f: tip('Asteroid Chat'), c: 1, t: 'Asteroid Chat', b: 'Talk to other players on this asteroid.' },
     { f: tip('Asteroid Details'), t: 'Asteroid Details', b: 'More about this asteroid, with its log of what’s happened there. It opens a big window – close it with the ✕.' },
+    { f: tip('Asteroid Markets'), c: 1, t: 'Asteroid Markets', b: 'What’s being bought and sold on this asteroid. Adalia Prime has markets from the start.' },
     { f: rockName, t: 'This asteroid', b: 'The asteroid you’re looking at, with its size and type.' },
     { f: id('yic-rocktop'), t: 'Buildings card', b: 'Added by the Command Deck extension: your buildings on this asteroid. Pick one and the game jumps straight to it.' },
     // a lot
