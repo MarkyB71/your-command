@@ -25,6 +25,7 @@
   //   and the old "item must be 25% of the output" rule is gone (it hid Olivine Enhanced Weathering, 20% Silica)
   // 2 the player can swap the recipe on any step (remembered per product in this browser)
   // 3 a plan that won't fit can be split into rounds that each fit
+  const STKT = /[?&]beta=1\b/.test(location.search); // 📌 Sticky on the Steps card – TEST (Mark, 29 Nov 2026)
   const BETA = true; // storage-aware plans are live – kept as a switch so the old rules can be put back (false)
   const RKEY = 'sk_prod_recipe';
   function recGet() { try { return JSON.parse(localStorage.getItem(RKEY) || '{}'); } catch (e) { return {}; } }
@@ -842,6 +843,7 @@
 
     if (P.p && qty > 0) {
       const W = work(P.p, fsh ? Math.min(qty, fRoom) : qty);
+      P.stkW = { W, qty }; // for 📌 Sticky
       if (!W.steps.length) {
         h += `<div class="card"><h2><span class="n">3</span>What you need</h2><div class="src" style="color:var(--red)">✗ ${esc(k.pname(P.p))} can’t be made on ${esc(S.rock)}` +
           (W.noBld[P.p] ? ' – it needs a ' + W.noBld[P.p].join(' or ') + ', and there isn’t one here.' : '.') + '</div>' +
@@ -909,7 +911,7 @@
             return `<tr><td>${i + 1}</td><td>${pname}</td><td>${esc(k.pname(s.p))} ${k.amt(s.p, s.r.out[s.p] * s.runs)}${s.p <= 22 ? ` <button type="button" class="dk-shipbtn" data-illmine="${s.p}" style="cursor:pointer;padding:1px 6px" title="Don’t make it – put it on the mine list instead">⛏ No, I’ll mine it</button>` : ''}</td><td class="num">${s.runs.toLocaleString('en-GB')}</td>` +
               `<td>${esc(k.BTN[bt])} <span class="${free ? 'ok' : 'src'}">· ${free} of ${bs.length} free</span></td><td>${s.to ? esc(k.nm(s.to)) : '<span style="color:var(--red)">no storage</span>'}</td><td class="num">${hrs(k.procSecs(s.r.name, s.runs) || 0)}</td></tr>`;
           }).join('') + '</tbody></table>' +
-          '<div class="hint">Earlier steps make what later steps need. Times are without crew or building bonuses.' +
+          '<div class="hint">' + (STKT ? '<button type="button" class="dk-shipbtn" id="pp-stk" style="cursor:pointer;padding:2px 8px;margin-right:8px" title="Put this plan on Skippys Sticky Wall (Captain’s log on the Bridge)">📌 Sticky</button>' : '') + 'Earlier steps make what later steps need. Times are without crew or building bonuses.' +
           (BETA ? ' Pick another recipe on a step to change how it’s made – ★ is the one that fills the least storage.' + (Object.keys(recGet()).length ? ' <button type="button" class="dk-shipbtn" id="pp-recclear" style="cursor:pointer;padding:1px 6px">↺ back to best for all</button>' : '') : '') + '</div></div>';
         // step 7: where things go
         const after = fullAfter(W, ST, byId), pk = peakMat(W, ST, byId), fuelB = ST.fuel ? byId(ST.fuel) : null, pkF = fuelB ? peakMat(W, ST, byId, fuelB) : 0;
@@ -1526,6 +1528,21 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     // storage-aware plans (TEST): swap a step's recipe · back to best · make it in rounds
     m.querySelectorAll('select[data-recipe]').forEach((e) => e.addEventListener('change', () => { const o = recGet(); if (e.value === '') delete o[e.dataset.recipe]; else o[e.dataset.recipe] = +e.value; recPut(o); P.maxTxt = ''; k.render(); }));
     on('pp-recclear', 'click', () => { recPut({}); P.maxTxt = ''; k.render(); });
+    // 📌 Sticky – this plan onto Skippys Sticky Wall: a note plus a ⚙ box per step, linked to the note (TEST, Mark 29 Nov 2026)
+    on('pp-stk', 'click', (e) => {
+      const bt = e.currentTarget, say = (t) => { bt.textContent = t; setTimeout(() => { bt.textContent = '📌 Sticky'; }, 2500); };
+      const sw = P.stkW; if (!sw || !sw.W.steps.length) return say('Nothing to make');
+      const ld = (key) => { try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; } catch (er) { return []; } };
+      const a = ld('sk_captains_log'), L = ld('sk_captains_log_links'), rk = +k.astId(S.rock) || null, rn = S.rock || null;
+      const uid = (i) => Date.now().toString(36) + i + Math.random().toString(36).slice(2, 6);
+      let pp = null; for (let i = 0; i < 60 && !pp; i++) { const x = 2 + (i % 5) * 19.5, py = 10 + Math.floor(i / 5) * 140; if (!a.some((n) => n.py != null && Math.abs((n.x || 0) - x) < 8 && Math.abs(n.py - py) < 80)) pp = { x, py }; }
+      if (!pp) pp = { x: 2 + Math.random() * 70, py: 10 + Math.random() * 200 };
+      const nid = uid('n');
+      a.push({ id: nid, text: 'Make ' + k.amt(P.p, sw.qty) + ' ' + k.pname(P.p), added: Date.now(), done: false, x: pp.x, py: pp.py, rot: +(Math.random() * 4 - 2).toFixed(1), rock: rk, rockName: rn });
+      sw.W.steps.forEach((st, i) => { const id = uid(i); a.push({ id, kind: 'proc', proc: st.r.name, runs: Math.max(1, Math.ceil(st.runs)), rock: rk, rockName: rn, added: Date.now(), x: Math.min(78, pp.x + 19 + i * 1.2), py: pp.py + i * 22, rot: 0 }); L.push([nid, id]); });
+      try { localStorage.setItem('sk_captains_log', JSON.stringify(a)); localStorage.setItem('sk_captains_log_links', JSON.stringify(L)); } catch (er) {}
+      say('✓ ' + sw.W.steps.length + ' on the Sticky Wall');
+    });
     on('pp-rounds', 'click', () => { const q = P.roundTo; if (!q) return; if (k.bulk(P.p)) { P.unit = q >= 1e6 ? 'kt' : q >= 1000 ? 't' : 'kg'; P.q = Math.ceil(q / UNITS[P.unit] * 1000) / 1000; } else P.q = q; P.maxTxt = ''; k.render(); });
   }
 
