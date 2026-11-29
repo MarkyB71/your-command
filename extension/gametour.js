@@ -55,6 +55,9 @@
   const sideBar = () => union(SIDE.map(n => tip(n)()).filter(Boolean));
   // the big asteroid name bottom left: from its "…-type" line, up until the block also holds the name
   const onRock = () => !!tip('Asteroid Info')();
+  // the game's start screen (menu with PLAY / STORE / HELP … ASSET PORTAL) – the tour is for the screen behind it
+  const launcher = () => !!textEl(/^asset portal$/i);
+  const playBtn = () => { const e = textEl(/^play$/i, r => r.top > innerHeight / 2); return e ? upTo(e, 120, 120) : null; };
   const rockName = () => {
     let e = textEl(/-type$/i, r => r.left < 480 && r.top > innerHeight / 2);
     for (let k = 0; e && k < 6; k++, e = e.parentElement) { const r = e.getBoundingClientRect(); if (r.height >= 60) return r.height <= 160 ? r : null; }
@@ -64,6 +67,7 @@
   // ---- the steps ---------------------------------------------------------------------------------------
   const STEPS = [
     { t: 'Welcome to Influence', b: "A quick look round the game's main screen, so you know what's what. It doesn't press anything in the game. Use Next and Back, or press Esc to leave at any time." },
+    { w: () => !launcher(), f: playBtn, t: 'Into the game', b: 'This is the start screen. Press PLAY to go into the game – the tour carries on once you’re in.' },
     { f: crew, t: 'Your crew', b: 'Your captain and crewmates. Above them you can see if the crew is ready for a job, and how well fed they are.' },
     { f: where, t: 'Where you are', b: 'The asteroid and the place your crew is based.' },
     { f: objectives, t: 'Objectives', b: 'Goals to work towards – the ones that are ready, and the ones in progress.' },
@@ -235,7 +239,7 @@
   chrome.storage.local.get({ gameTourSeen: false }, o => {
     if (o.gameTourSeen) return;
     const t = setInterval(() => {
-      if (!tip('My Crews')()) return;
+      if (!tip('My Crews')() || launcher()) return;
       clearInterval(t);
       setTimeout(() => hint(true), 2000);
     }, 1000);
