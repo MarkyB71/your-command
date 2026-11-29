@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 29 Nov 2026 – New 🧭 tours: a guided tour of the Command Deck (🧭 Tour beside Help, offered once to new visitors), a Logistics Hub tour (🧭 Hub tour), and one for each Hub console – Storage, Galley, What needs doing, Production and Cargo bay (🧭 Tour this console on the viewscreen).
+
 ## 29 Nov 2026 – Logistics Hub › Cargo bay: new 🛰 Send a fleet – fly ships in orbit to one asteroid in one approval, each as soon as it can or all arriving at a time you pick (in your own time). Uses the game's own flight maths.
 
 ## 29 Nov 2026 – Logistics Hub › Cargo bay: new 🚀 Launch a fleet – tick ships docked on a rock (each with its commanding crew on board) and send them all up into orbit in one approval, by spaceport launch or powered launch.

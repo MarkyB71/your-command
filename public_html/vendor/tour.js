@@ -1,11 +1,10 @@
-/* First-time tour – Skippy's Awesome Command Deck (Mark, 29 Nov 2026) – TEST ONLY (?beta=1).
+/* First-time tour – Skippy's Awesome Command Deck (Mark, 29 Nov 2026) – LIVE 29 Nov 2026 (tested on ?beta=1 – Mark).
    A "Take the tour" button beside ? Help, plus a small "New here?" note shown once on a player's first visit
    (saved in this browser only – localStorage 'yic-tour-seen'). The tour walks the top bar and the deck room,
    one spotlight at a time, with Back / Next / Close. Anything not on screen is skipped, so it never breaks.
    Site only – no extension needed. */
 (function () {
   'use strict';
-  if (!/[?&]beta=1/.test(location.search)) return; // test only until Mark says live
   const SEEN = 'yic-tour-seen';
   const C = '#8fe3ff';
 
