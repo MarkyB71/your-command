@@ -192,7 +192,28 @@
       .sort((a, b) => Object.keys(a[3]).length - Object.keys(b[3]).length)[0];
     return f ? f[0] : '';
   }; // note showing its "which building?" picker
-  function needsBody(x) {
+  // 🧮 Sticky Wall transport lists (Fristy, 23 Nov – TEST on ?beta=1, 29 Nov): boxes on the same rock share its stock in
+  // board order – each box only counts what the boxes before it haven't already used. And 📦 can add several at once.
+  const STK = /[?&]beta=1\b/.test(location.search);
+  const inpOf = (x) => {
+    if (x.kind === 'proc') { const pr = procs().find((q) => q[0] === x.proc), n = Math.max(1, +x.runs || 1); if (!pr) return null; const o = {}; Object.keys(pr[2]).forEach((p) => { o[p] = pr[2][p] * n; }); return o; }
+    if (x.kind === 'needs') { const BL = window.YICBL; return BL && BL[x.bld] ? BL[x.bld][1] : null; }
+    return null;
+  };
+  // what the boxes before each box (same rock, board order) have already taken: { boxId: { product: amount } }
+  const usedBefore = (all) => {
+    const run = {}, out = {};
+    if (!STK) return out;
+    all.forEach((x) => {
+      if ((x.kind !== 'needs' && x.kind !== 'proc') || !x.rock) return;
+      const r = run[x.rock] || (run[x.rock] = {});
+      out[x.id] = Object.assign({}, r);
+      const inp = inpOf(x); if (inp) Object.keys(inp).forEach((p) => { r[p] = (r[p] || 0) + inp[p]; });
+    });
+    return out;
+  };
+  function needsBody(x, used) {
+    used = used || {};
     const Y = window.YIC, BL = window.YICBL;
     let inp = null, extra = '';
     if (x.kind === 'proc') {
@@ -214,12 +235,13 @@
     const fmt = (p, n) => { try { return Y.pfmt(+p, n); } catch (e) { return String(n); } }, nm = (p) => { try { return Y.pn(+p); } catch (e) { return 'Product ' + p; } };
     let short = 0;
     const rows = Object.keys(inp).map((p) => {
-      const need = inp[p], have = stk[p] || 0, left = Math.max(0, need - have);
+      const need = inp[p], on = stk[p] || 0, have = Math.max(0, on - (used[p] || 0)), left = Math.max(0, need - have);
       if (left > 0) short++;
       const rn = x.rockName || ((rocks().find((r) => r.id === x.rock) || {}).name) || '';
-      return '<div class="nd-r' + (left > 0 ? '' : ' ok') + '" title="Needs ' + esc(fmt(p, need)) + ' · on the rock ' + esc(fmt(p, have)) + '"><span>' + esc(nm(p)) + '</span><b>' + (left > 0 ? esc(fmt(p, left)) : '✓') + '</b>' + ((left > 0) && x.kind !== 'proc' ? ((mm) => mm ? '<i class="nd-no" title="' + esc(nm(p) + ' ' + mm) + '">✗ ' + esc(mm.replace(/ – .*/, '')) + '</i>' : '<a class="nd-mk" href="' + esc(hubHref(p, left, rn)) + '" title="Plan making this in the Logistics Hub">make ›</a>')(missingFor(p, x.rock)) : '') + '</div>';
+      return '<div class="nd-r' + (left > 0 ? '' : ' ok') + '" title="Needs ' + esc(fmt(p, need)) + ' · on the rock ' + esc(fmt(p, on)) + (used[p] ? ' · ' + esc(fmt(p, Math.min(on, used[p]))) + ' already taken by the boxes before this one' : '') + '"><span>' + esc(nm(p)) + '</span><b>' + (left > 0 ? esc(fmt(p, left)) : '✓') + '</b>' + ((left > 0) && x.kind !== 'proc' ? ((mm) => mm ? '<i class="nd-no" title="' + esc(nm(p) + ' ' + mm) + '">✗ ' + esc(mm.replace(/ – .*/, '')) + '</i>' : '<a class="nd-mk" href="' + esc(hubHref(p, left, rn)) + '" title="Plan making this in the Logistics Hub">make ›</a>')(missingFor(p, x.rock)) : '') + '</div>';
     }).join('');
-    return extra + (short ? '<div class="nd-l">Still needed on the rock:</div>' : '<div class="nd-l ok">✓ Everything is on the rock</div>') + rows;
+    const shared = Object.keys(used).some((p) => used[p] > 0 && inp[p]) ? '<div class="nd-l" style="opacity:.8">After the boxes before this one</div>' : '';
+    return extra + shared + (short ? '<div class="nd-l">Still needed on the rock:</div>' : '<div class="nd-l ok">✓ Everything is on the rock</div>') + rows;
   }
   let linkFrom = null; // note waiting for its link partner
   const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
@@ -279,10 +301,10 @@
     }
     const ob = scr.querySelector('.cl-board'); if (ob) scrollY = ob.scrollTop;
     scr.classList.toggle('cl-beta', true);
-    const all = load(), done = all.filter((x) => x.done).length;
+    const all = load(), done = all.filter((x) => x.done).length, UB = usedBefore(all);
     const R = rocks(), opts = (sel) => '<option value="">No rock</option>' + R.map((r) => '<option value="' + r.id + '"' + (sel === r.id ? ' selected' : '') + '>' + esc(r.name) + '</option>').join('');
     const needCard = (x) => '<div class="cl-note cl-need" data-n="' + esc(x.id) + '" style="left:' + (x.x || 0) + '%;top:' + (x.py != null ? x.py + 'px' : (x.y || 0) + '%') + ';--rot:0deg' + (x.rock ? ';--rc:' + rockCol(x.rock, R) : '') + '">' +
-      '<span class="rk">' + esc((R.find((r) => r.id === x.rock) || {}).name || x.rockName || '') + '</span><span class="t">' + (x.kind === 'proc' ? '⚙ ' + esc(x.proc) + ' <i class="nd-x">× ' + (+x.runs || 1) + (((procs().find((q) => q[0] === x.proc) || [])[1]) ? ' · ' + PT[procs().find((q) => q[0] === x.proc)[1]] : '') + '</i>' : '📦 ' + esc(bName(x.bld))) + '</span>' + needsBody(x) +
+      '<span class="rk">' + esc((R.find((r) => r.id === x.rock) || {}).name || x.rockName || '') + '</span><span class="t">' + (x.kind === 'proc' ? '⚙ ' + esc(x.proc) + ' <i class="nd-x">× ' + (+x.runs || 1) + (((procs().find((q) => q[0] === x.proc) || [])[1]) ? ' · ' + PT[procs().find((q) => q[0] === x.proc)[1]] : '') + '</i>' : '📦 ' + esc(bName(x.bld))) + '</span>' + needsBody(x, UB[x.id]) +
       '<span class="ft"><span style="flex:1"></span><button type="button" class="ln" data-ln="' + esc(x.id) + '" title="Link to another note">🔗</button><button type="button" class="rm" data-rm="' + esc(x.id) + '" title="Remove this box">✕</button></span></div>';
     const note = (x) => (x.kind === 'needs' || x.kind === 'proc') ? needCard(x) : '<div class="cl-note' + (x.done ? ' done' : '') + (linkFrom === x.id ? ' linking' : '') + '" data-n="' + esc(x.id) + '" title="' + (x.done ? 'Done ' + day(x.doneAt) : 'Added ' + day(x.added)) + '" style="left:' + (x.x || 0) + '%;top:' + (x.py != null ? x.py + 'px' : (x.y || 0) + '%') + ';--rot:' + (x.rot || 0) + 'deg' + (x.rock ? ';--rc:' + rockCol(x.rock, R) : '') + '">' +
       (x.rock ? '<span class="rk">' + esc((R.find((r) => r.id === x.rock) || {}).name || x.rockName || 'Asteroid #' + x.rock) + '</span>' : '') +
@@ -294,7 +316,7 @@
       ('<button type="button" class="ln" data-ed="' + esc(x.id) + '" title="' + (editFor === x.id ? 'Save' : 'Edit this note') + '">' + (editFor === x.id ? '✓' : '✎') + '</button>') +
       '<button type="button" class="ln" data-ln="' + esc(x.id) + '" title="Link to another note – then click the other note">🔗</button>' +
       (procFor === x.id ? '<span class="ndp"><input list="cl-procs" data-prn="' + esc(x.id) + '" placeholder="Type to search processes…" value="' + esc(guessP(x.text)) + '"><input type="number" min="1" max="9999" value="1" data-prr="' + esc(x.id) + '" title="How many runs" style="flex:0 0 70px">runs<span style="flex:1"></span><button type="button" data-prgo="' + esc(x.id) + '">Show</button></span>' : '') +
-      (needsFor === x.id ? '<span class="ndp"><select data-ndb="' + esc(x.id) + '">' + BTYPES.map((k) => '<option value="' + k + '"' + (k === guessB(x.text) ? ' selected' : '') + '>' + esc(bName(k)) + '</option>').join('') + '</select><button type="button" data-ndgo="' + esc(x.id) + '">Show</button></span>' : '') +
+      (needsFor === x.id ? '<span class="ndp"><select data-ndb="' + esc(x.id) + '">' + BTYPES.map((k) => '<option value="' + k + '"' + (k === guessB(x.text) ? ' selected' : '') + '>' + esc(bName(k)) + '</option>').join('') + '</select>' + (STK ? '<input type="number" min="1" max="20" value="1" data-ndc="' + esc(x.id) + '" title="How many of this building" style="flex:0 0 56px">' : '') + '<button type="button" data-ndgo="' + esc(x.id) + '">Show</button></span>' : '') +
       '<button type="button" class="rm" data-rm="' + esc(x.id) + '" title="Remove this note">✕</button></span></div>';
     scr.innerHTML = '<div class="cl-head"><div class="cl-roll">📋 Captain\'s log ▾</div><div class="cl-bar"><div class="h"><b>📋 Captain\'s log</b><span>Saved in this browser only</span></div>' + TABS() +
       '<div class="cl-act"><form class="cl-add"><input type="text" maxlength="200" placeholder="e.g. Build a Habitat on TRCS CMS" aria-label="New note">' + (R.length ? '<select aria-label="Rock">' + opts(lastRock) + '</select>' : '') + '<button type="submit">Add</button></form>' +
@@ -359,9 +381,14 @@
     scr.querySelectorAll('button[data-ndgo]').forEach((b) => b.addEventListener('click', () => {
       const a = load(), x = a.find((y) => y.id === b.dataset.ndgo), sel = scr.querySelector('select[data-ndb="' + b.dataset.ndgo + '"]');
       if (!x || !sel) return;
-      const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      a.push({ id, kind: 'needs', bld: sel.value, rock: x.rock, rockName: x.rockName, added: Date.now(), x: Math.min(78, (x.x || 0) + 19), py: x.py || 0, rot: 0 });
-      save(a); const L = loadL(); L.push([x.id, id]); saveL(L);
+      const cnt = STK ? Math.max(1, Math.min(20, Math.round(+((scr.querySelector('input[data-ndc="' + b.dataset.ndgo + '"]') || {}).value) || 1))) : 1, L = loadL();
+      // several of the same building land almost on top of each other – drag them apart to see them all (Fristy)
+      for (let i = 0; i < cnt; i++) {
+        const id = Date.now().toString(36) + i + Math.random().toString(36).slice(2, 6);
+        a.push({ id, kind: 'needs', bld: sel.value, rock: x.rock, rockName: x.rockName, added: Date.now(), x: Math.min(78, (x.x || 0) + 19 + i * 1.2), py: (x.py || 0) + i * 22, rot: 0 });
+        L.push([x.id, id]);
+      }
+      save(a); saveL(L);
       needsFor = null; draw(scr);
     }));
     // 🔗 start / cancel linking
