@@ -54,6 +54,7 @@
   const SIDE = ['Asteroid Info', 'Orbiting Ships', 'Resources', 'Filter Lots', 'Asteroid Chat', 'My Crews', 'My Assets', 'Asteroid Details', 'Asteroid Markets', 'Advanced Search'];
   const sideBar = () => union(SIDE.map(n => tip(n)()).filter(Boolean));
   // the big asteroid name bottom left: from its "…-type" line, up until the block also holds the name
+  const onRock = () => !!tip('Asteroid Info')();
   const rockName = () => {
     let e = textEl(/-type$/i, r => r.left < 480 && r.top > innerHeight / 2);
     for (let k = 0; e && k < 6; k++, e = e.parentElement) { const r = e.getBoundingClientRect(); if (r.height >= 60) return r.height <= 160 ? r : null; }
@@ -69,15 +70,17 @@
     { f: tip('Refresh SWAY Balance'), t: 'SWAY', b: 'Your SWAY balance – the game’s money. Click it to read it again.' },
     { f: menu, t: 'Main menu', b: 'The game’s main menu – settings, help, the store and more.' },
     { f: sideBar, t: 'The side bar', b: 'Most of the game is reached from here. Hover over any button to see its name.' },
-    { f: tip('Asteroid Info'), t: 'Asteroid Info', b: 'Facts about the asteroid you’re looking at.' },
-    { f: tip('Orbiting Ships'), t: 'Orbiting Ships', b: 'Ships in orbit round this asteroid.' },
-    { f: tip('Resources'), t: 'Resources', b: 'What can be mined on this asteroid.' },
-    { f: tip('Filter Lots'), t: 'Filter Lots', b: 'Choose which lots are highlighted on the asteroid.' },
-    { f: tip('Asteroid Chat'), t: 'Asteroid Chat', b: 'Talk to other players on this asteroid.' },
-    { f: tip('My Crews'), t: 'My Crews', b: 'All your crews, where they are and what they’re doing.' },
-    { f: tip('My Assets'), t: 'My Assets', b: 'Your buildings, ships and everything else you own.' },
-    { f: tip('Asteroid Details'), t: 'Asteroid Details', b: 'More about this asteroid.' },
-    { f: tip('Asteroid Markets'), t: 'Asteroid Markets', b: 'What’s being bought and sold on this asteroid.' },
+    // on the belt view the asteroid buttons aren't there yet: ask them to zoom in on one (skipped if already zoomed in)
+    { w: onRock, t: 'Pick an asteroid', b: 'Click an asteroid on the map to zoom in on it – Adalia Prime is the big one in the middle. The tour carries on when you get there.' },
+    { f: tip('Asteroid Info'), c: 1, t: 'Asteroid Info', b: 'Facts about the asteroid you’re looking at.' },
+    { f: tip('Orbiting Ships'), c: 1, t: 'Orbiting Ships', b: 'Ships in orbit round this asteroid.' },
+    { f: tip('Resources'), c: 1, t: 'Resources', b: 'What can be mined on this asteroid.' },
+    { f: tip('Filter Lots'), c: 1, t: 'Filter Lots', b: 'Choose which lots are highlighted on the asteroid.' },
+    { f: tip('Asteroid Chat'), c: 1, t: 'Asteroid Chat', b: 'Talk to other players on this asteroid.' },
+    { f: tip('My Crews'), c: 1, t: 'My Crews', b: 'All your crews, where they are and what they’re doing.' },
+    { f: tip('My Assets'), c: 1, t: 'My Assets', b: 'Your buildings, ships and everything else you own.' },
+    { f: tip('Asteroid Details'), c: 1, t: 'Asteroid Details', b: 'More about this asteroid.' },
+    { f: tip('Asteroid Markets'), c: 1, t: 'Asteroid Markets', b: 'What’s being bought and sold on this asteroid.' },
     { f: tip('Advanced Search'), t: 'Advanced Search', b: 'Search the whole belt – asteroids, lots, crews, ships and more.' },
     { f: rockName, t: 'This asteroid', b: 'The asteroid you’re looking at, with its size and type.' },
     { f: tip('Back to Belt'), t: 'Back to Belt', b: 'Zooms back out to the whole asteroid belt.' },
@@ -111,11 +114,20 @@
   }
   const box = k => { try { const r = STEPS[k].f ? STEPS[k].f() : null; return vis(r) ? r : null; } catch (e) { return null; } };
 
-  let i = 0, hl = null, card = null, timer = null;
+  let i = 0, hl = null, card = null, timer = null, moving = false;
+  // a click on the part we're pointing at goes through to the game as normal, then the tour moves on
+  function clicked(e) {
+    if (!card || card.contains(e.target) || moving) return;
+    const st = STEPS[i], r = st.c ? box(i) : null;
+    if (!r || e.clientX < r.left - 6 || e.clientX > r.right + 6 || e.clientY < r.top - 6 || e.clientY > r.bottom + 6) return;
+    moving = true;
+    setTimeout(() => { moving = false; if (card && STEPS[i] === st) show(i + 1, 1); }, 700);
+  }
 
   function place() {
     if (!card) return;
     const st = STEPS[i], r = st.f ? box(i) : null;
+    if (st.w && st.w() && !moving) { moving = true; setTimeout(() => { moving = false; if (card && STEPS[i] === st) show(i + 1, 1); }, 900); }
     if (!r) {
       hl.className = 'none';
       card.style.left = Math.max(12, (innerWidth - card.offsetWidth) / 2) + 'px';
@@ -144,7 +156,8 @@
   }
 
   function show(k, dir) {
-    while (k > 0 && k < STEPS.length - 1 && STEPS[k].f && !box(k)) k += dir || 1; // skip anything not on screen
+    const skip = n => (STEPS[n].f && !box(n)) || (STEPS[n].w && STEPS[n].w());
+    while (k > 0 && k < STEPS.length - 1 && skip(k)) k += dir || 1; // skip anything not on screen (or already done)
     i = Math.max(0, Math.min(STEPS.length - 1, k));
     const st = STEPS[i], last = i === STEPS.length - 1;
     card.innerHTML = '<h4></h4><div class="yt-t"></div><div class="yt-n"></div><div class="yt-b">' +
@@ -152,7 +165,7 @@
       '<button type="button" class="go" data-a="n">' + (last ? 'Finish' : (i === 0 ? 'Start' : 'Next')) + '</button>' +
       (last ? '' : '<button type="button" class="x" data-a="x">Close</button>') + '</div>';
     card.querySelector('h4').textContent = st.t;
-    card.querySelector('.yt-t').textContent = st.b;
+    card.querySelector('.yt-t').textContent = st.b + (st.c ? ' Click it to have a look – or press Next.' : '');
     card.querySelector('.yt-n').textContent = 'Step ' + (i + 1) + ' of ' + STEPS.length;
     place(); requestAnimationFrame(place); setTimeout(place, 150);
     const go = card.querySelector('.go');
@@ -165,6 +178,7 @@
     clearInterval(timer);
     removeEventListener('resize', place);
     document.removeEventListener('keydown', keys, true);
+    document.removeEventListener('click', clicked, true);
   }
   function keys(e) {
     if (!card) return;
@@ -191,6 +205,7 @@
     document.body.appendChild(hl); document.body.appendChild(card);
     addEventListener('resize', place);
     document.addEventListener('keydown', keys, true);
+    document.addEventListener('click', clicked, true);
     timer = setInterval(place, 500); // the game's panels move about
     show(0, 1);
   }
