@@ -21,6 +21,9 @@
   const M = { feed: {}, done: {}, rock: '', res: 0, pick: {}, rsel: {}, drill: {}, crew: {}, fin: {}, busy: false, msg: '', msgErr: false, samp: null, sampAt: 0, err: '', ab: {} };
   const now = () => Date.now() / 1000;
   const when = (t) => new Date(t * 1000).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  // (Mark, 29 Nov 08:50 – TEST on ?beta=1) a crew with a FULL schedule can still finish – he showed it in the game. So on
+  // test the 24 h queue limit is off for finishing (it still applies to taking new samples).
+  const FINLIM = () => /[?&]beta=1/.test(location.search) ? Infinity : 86400;
   const lotIdx = (id) => Math.floor(id / 4294967296);
 
   function loadSamples(force) {
@@ -71,7 +74,7 @@
     });
     return out.sort((a, c) => ((c.idle && c.free) - (a.idle && a.free)) || (c.free - a.free) || (c.idle - a.idle) || a.rock.localeCompare(c.rock) || k.nm(a.b).localeCompare(k.nm(c.b)));
   }
-  function count() { if (M.err) return 0; if (!M.samp) return null; return M.samp.filter((r) => r[6] === 1 && !M.done[r[0]] && r[7] && r[7] <= now() && K().crewReady({ id: r[8] }) <= now() + 86400).length + list().filter((e) => e.idle && e.free).length; }
+  function count() { if (M.err) return 0; if (!M.samp) return null; return M.samp.filter((r) => r[6] === 1 && !M.done[r[0]] && r[7] && r[7] <= now() && K().crewReady({ id: r[8] }) <= now() + FINLIM()).length + list().filter((e) => e.idle && e.free).length; }
 
   function sampleBonus(c) {
     const y = Y(), d = K().D() || {}, cm = d.crewmates || {}, cr = (d.crewList || []).find((x) => x.id === c.id);
@@ -110,8 +113,8 @@
     // finish a sample (Mark 20:52, in game), so the rule is the usual 24 h queue: crew readyAt ≤ now + 24 h. So only free crews' samples
     // are ticked; the rest wait, grouped by crew with the time it's free.
     const rdy = (id) => k.crewReady({ id });
-    const canFin = ready.filter((r) => rdy(r[8]) <= now() + 86400);
-    const wait = ready.filter((r) => rdy(r[8]) > now() + 86400);
+    const canFin = ready.filter((r) => rdy(r[8]) <= now() + FINLIM());
+    const wait = ready.filter((r) => rdy(r[8]) > now() + FINLIM());
     const byCrew = {}; wait.forEach((r) => { (byCrew[r[8]] = byCrew[r[8]] || []).push(r); });
     if (ready.length || going.length) {
       h += `<div class="card"><h2><span class="n">1</span>Finish samples (${canFin.length} ready${wait.length ? ', ' + wait.length + ' waiting for their crew' : ''})</h2>` +
