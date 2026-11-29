@@ -1,0 +1,185 @@
+/* ✅ Finish all – Logistics Hub (Mark, 29 Nov 2026) – TEST ONLY (?beta=1)
+   "In game a crew can have multiple actions that need finishing and the game gives a finish all prompt. Can we incorporate
+   that into the deck somewhere so I can click on finish all actions on all crews?" – Mark asked for it in the Hub AND as a
+   card in the extension's deck strip (which opens this page with ?dock=1&fin=1).
+
+   The game's own Finish All Ready Items (influence-client ActionItems.js → 'FinishAllReady') is just every ready item's
+   finish call for ONE crew, in one approval. This does the same for EVERY crew, from the game data the Hub already has:
+     ProcessProductsFinish(processor, slot, crew)   → [5, building, slot, 1, crew]  processor running, finish time passed
+     ExtractResourceFinish(extractor, slot, crew)   → [5, building, slot, 1, crew]  extractor running, finish time passed
+     ConstructionFinish(building, crew)             → [5, building, 1, crew]        under construction, finish time passed
+     ReceiveDelivery(delivery, crew)                → [9, delivery, 1, crew]        sent (status 4), arrival time passed
+     SampleDepositFinish(deposit, crew)             → [7, deposit, 1, crew]         core sample being taken, time passed
+     TransitBetweenFinish(crew)                     → [1, crew]                      ship / escape module arrived
+   Crew used: the crew that controls the building (deliveries: the destination's, else the sender's; ships: the ship's
+   controller; samples: the sample's crew). Surface and resource scans are left to the game.
+   One refused call fails the whole approval, so: game data must be under 30 minutes old, items finished from here are
+   left out until the game catches up, and samples are read fresh just before the wallet opens.
+   Nothing is sent until the player presses Approve AND approves in the wallet. */
+(function () {
+  'use strict';
+  if (!/[?&]beta=1\b/.test(location.search)) return; // TEST ONLY
+  const K = () => window.YICDOCK, Y = () => window.YIC || {};
+  const MAXCALLS = 80; // one wallet approval – bigger batches are split
+  const F = { pick: {}, done: {}, busy: false, msg: '', msgErr: false, samp: null, sampAt: 0, err: '', open: {} };
+  const now = () => Date.now() / 1000;
+  const when = (t) => new Date(t * 1000).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const ctrl = (b) => (b && b.Control && b.Control.controller && b.Control.controller.id) || 0;
+
+  function loadSamples(force) {
+    const d = K().D() || {};
+    if (!force && F.samp && Date.now() - F.sampAt < 300000) return Promise.resolve();
+    if (F.loading) return F.loading;
+    F.loading = fetch('samples.php?core=1&wallet=' + encodeURIComponent(d.wallet || ''), { cache: 'no-store' })
+      .then((r) => r.json()).then((j) => { if (j.error) throw new Error(j.error); F.samp = j.rows || []; F.sampAt = Date.now(); F.err = ''; })
+      .catch((e) => { F.samp = F.samp || []; F.err = 'Couldn’t read your core samples: ' + ((e && e.message) || e); })
+      .finally(() => { F.loading = null; });
+    return F.loading;
+  }
+
+  // every ready item: { key, crew, sys, data, what, where }
+  function items() {
+    const k = K(), d = k.D() || {}, Pn = Y().PROCN || {}, t = now(), out = [];
+    const mine = new Set((d.crewList || []).filter((c) => (c.roster || []).length).map((c) => c.id));
+    const add = (o) => { if (o.crew && mine.has(o.crew) && !F.done[o.key]) out.push(o); };
+    const where = (b) => k.rockOf(b) + ' · ' + k.nm(b);
+    k.allB().forEach((b) => {
+      const B = b.Building || {}, c = ctrl(b);
+      if (B.status === 2 && B.finishTime && B.finishTime <= t) add({ key: 'c' + b.id, crew: c, sys: 'ConstructionFinish', data: [5, b.id, 1, c], what: '🏗 Construction', where: where(b) });
+      (b.Processors || []).forEach((x) => {
+        if (x.status !== 1 || !x.finishTime || x.finishTime > t) return;
+        const pr = Pn[x.runningProcess];
+        add({ key: 'p' + b.id + '_' + x.slot, crew: c, sys: 'ProcessProductsFinish', data: [5, b.id, x.slot, 1, c], what: '⚙ ' + (pr ? pr[0] : 'Process'), where: where(b) });
+      });
+      (b.Extractors || []).forEach((x) => {
+        if (x.status !== 1 || !x.finishTime || x.finishTime > t) return;
+        add({ key: 'e' + b.id + '_' + x.slot, crew: c, sys: 'ExtractResourceFinish', data: [5, b.id, x.slot, 1, c], what: '⛏ ' + (x.outputProduct ? k.pname(x.outputProduct) : 'Extraction') + (x.yield ? ' ' + k.amt(x.outputProduct, x.yield) : ''), where: where(b) });
+      });
+    });
+    // deliveries: [id, status, finishTime, [label, id, ast, mine], [label, id, ast, mine], contents]
+    const byB = (id) => k.allB().find((b) => b.id === id);
+    const shipCrew = (id) => ((d.ships || []).find((s) => s.id === id) || {}).crewId || 0;
+    const endCrew = (e) => (e[0] === 5 ? ctrl(byB(e[1])) : e[0] === 6 ? shipCrew(e[1]) : 0);
+    const endNm = (e) => (e[0] === 5 && byB(e[1]) ? k.nm(byB(e[1])) : e[0] === 6 ? (((d.ships || []).find((s) => s.id === e[1]) || {}).name || 'a ship') : 'elsewhere');
+    (k.S.incList || []).forEach((r) => {
+      if (r[1] !== 4 || !r[2] || r[2] > t) return;
+      const c = (r[4][3] && endCrew(r[4])) || (r[3][3] && endCrew(r[3])) || 0;
+      const goods = (r[5] || []).map((x) => k.pname(x[0]) + ' ' + k.amt(x[0], x[1])).join(', ');
+      add({ key: 'd' + r[0], crew: c, sys: 'ReceiveDelivery', data: [9, r[0], 1, c], what: '🚚 Delivery' + (goods ? ' – ' + goods : ''), where: endNm(r[3]) + ' → ' + endNm(r[4]) });
+    });
+    // core samples: [deposit, resource, …, lot, rock, …, status, finishTime, crew]
+    (F.samp || []).forEach((r) => {
+      if (r[6] !== 1 || !r[7] || r[7] > t) return;
+      add({ key: 's' + r[0], crew: r[8], sys: 'SampleDepositFinish', data: [7, r[0], 1, r[8]], what: '🧪 Core sample – ' + k.pname(r[1]), where: r[4] + ' · lot ' + Math.floor(r[3] / 4294967296) });
+    });
+    // ships and escape modules that have arrived
+    (d.ships || []).forEach((s) => {
+      if (s.sst !== 'f' || !s.arrT || s.arrT > t) return;
+      add({ key: 't' + s.crewId, crew: s.crewId, sys: 'TransitBetweenFinish', data: [1, s.crewId], what: '🚀 Arrival – ' + (s.name || 'ship'), where: 'arrived at ' + ((d.owned || []).find((a) => a.id === s.dId) ? ((d.owned.find((a) => a.id === s.dId).Name || {}).name || 'Asteroid #' + s.dId) : 'Asteroid #' + s.dId) });
+    });
+    (d.crewsRaw || []).forEach((c) => {
+      const loc = (c.Location && c.Location.location) || {}, sh = c.Ship || {};
+      if (loc.label !== 10 || !sh.transitArrival) return;
+      if (1609459200 + sh.transitArrival / 24 > t) return;
+      if (out.some((o) => o.key === 't' + c.id)) return;
+      add({ key: 't' + c.id, crew: c.id, sys: 'TransitBetweenFinish', data: [1, c.id], what: '🚀 Arrival – escape module', where: 'in flight, arrived' });
+    });
+    return out;
+  }
+
+  function count() { if (!F.samp) return null; return items().length; }
+
+  function render(host) {
+    const k = K(), esc = k.esc, d = k.D() || {};
+    if (!F.samp) { host.innerHTML = '<div class="card"><div class="src">Looking for everything ready to finish…</div></div>'; loadSamples().then(() => k.render()); return; }
+    const all = items();
+    const crewNm = (id) => ((d.crewList || []).find((c) => c.id === id) || {}).name || 'Crew #' + id;
+    const by = {}; all.forEach((o) => { (by[o.crew] = by[o.crew] || []).push(o); if (F.pick[o.key] == null) F.pick[o.key] = true; });
+    const ids = Object.keys(by).map(Number).sort((a, b) => crewNm(a).localeCompare(crewNm(b)));
+    const picked = all.filter((o) => F.pick[o.key]);
+    let h = `<div class="card"><h2><span class="n">✅</span>Finish all ready items – every crew <span style="color:var(--amber);font-size:12px">TEST</span></h2>` +
+      '<div class="src">The same as the game’s <b>Finish All Ready Items</b>, but for all your crews at once, in one approval: processes, extractions, construction, deliveries, core samples and arrivals.</div>' +
+      (F.err ? `<div class="src" style="color:var(--red);margin-top:8px">${esc(F.err)}</div>` : '') + '</div>';
+    if (!all.length) h += '<div class="card"><div class="src"><span class="ok">✓ Nothing ready to finish.</span> Press ↻ Check the game again if you think there should be.</div></div>';
+    else {
+      h += `<div class="card"><div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="dk-shipbtn" id="fa-all" style="cursor:pointer">Select all</button><button type="button" class="dk-shipbtn" id="fa-none" style="cursor:pointer">Select none</button><span class="src">${all.length} ready · ${ids.length} crew${ids.length === 1 ? '' : 's'}</span></div></div>`;
+      ids.forEach((id) => {
+        const L = by[id], n = L.filter((o) => F.pick[o.key]).length, op = !!F.open[id];
+        h += `<div class="card"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" data-facrew="${id}"${n === L.length ? ' checked' : ''}> <b>${esc(crewNm(id))}</b> <span class="src">${n} of ${L.length} ticked</span>` +
+          `<button type="button" class="dk-shipbtn" data-faopen="${id}" style="cursor:pointer;margin-left:auto;padding:2px 8px">${op ? 'Hide ▴' : 'Show ▾'}</button></label>` +
+          (op ? L.map((o) => `<label style="display:block;margin:4px 0 4px 24px"><input type="checkbox" data-fa="${esc(o.key)}"${F.pick[o.key] ? ' checked' : ''}> ${esc(o.what)} <span class="src">· ${esc(o.where)}</span></label>`).join('') : '') + '</div>';
+      });
+    }
+    if (all.length) {
+      const old = Date.now() - (k.S.dataAt || 0) > 30 * 60000, waitChk = !!(F.sentAt && (k.S.dataAt || 0) < F.sentAt);
+      const n = Math.min(picked.length, MAXCALLS);
+      const can = k.isOwner() && !F.busy && n && !waitChk;
+      h += `<div class="card"><button type="button" id="fa-go" class="approve"${can ? '' : ' disabled style="opacity:.5;cursor:not-allowed"'}>${F.busy ? 'WAITING FOR YOUR WALLET…' : '✅ APPROVE – FINISH ' + n + ' ITEM' + (n === 1 ? '' : 'S')}</button>` +
+        (picked.length > MAXCALLS ? `<div class="hint" style="color:var(--amber)">${picked.length} ticked – the first ${MAXCALLS} go in this approval, the rest in the next one.</div>` : '') +
+        (old ? '<div class="hint" style="color:var(--amber)">The game data is over 30 minutes old – press ↻ Check the game again first.</div>' : '') +
+        `<div class="hint">${waitChk ? '<span style="color:var(--amber)">Just sent – checking the game again by itself in about a minute and a half.</span> ' : ''}This sends actions to the game. Nothing is sent until you approve it in your wallet.</div>` +
+        `<div class="hint" style="display:${F.msg ? 'block' : 'none'};margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${F.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${F.msgErr ? '#ffb3ae' : 'var(--ink)'}">${F.msg || ''}</div></div>`;
+    }
+    host.innerHTML = h;
+    const re = () => k.render(), q = (s) => host.querySelector(s);
+    host.querySelectorAll('[data-fa]').forEach((x) => x.addEventListener('change', () => { F.pick[x.dataset.fa] = x.checked; re(); }));
+    host.querySelectorAll('[data-facrew]').forEach((x) => x.addEventListener('change', () => { (by[x.dataset.facrew] || []).forEach((o) => { F.pick[o.key] = x.checked; }); re(); }));
+    host.querySelectorAll('[data-faopen]').forEach((x) => x.addEventListener('click', (e) => { e.preventDefault(); F.open[x.dataset.faopen] = !F.open[x.dataset.faopen]; re(); }));
+    if (q('#fa-all')) q('#fa-all').addEventListener('click', () => { all.forEach((o) => { F.pick[o.key] = true; }); re(); });
+    if (q('#fa-none')) q('#fa-none').addEventListener('click', () => { all.forEach((o) => { F.pick[o.key] = false; }); re(); });
+    const go = q('#fa-go'); if (go) go.addEventListener('click', () => { if (!F.busy) send(); });
+  }
+
+  function say(t, err) { F.msg = t; F.msgErr = !!err; K().render(); }
+  async function send() {
+    const k = K();
+    let list = items().filter((o) => F.pick[o.key]).slice(0, MAXCALLS);
+    if (!k.isOwner() || !list.length) return;
+    const ws = k.wallets();
+    if (!ws.length) return say('No Starknet wallet found in this browser. Open this page in the browser that has your wallet.', true);
+    const w = ws[0];
+    F.busy = true; F.msg = ''; k.render();
+    try {
+      const a = await k.account(w);
+      if (!a) throw new Error('The wallet did not share an address.');
+      if (!k.sameAddr(a, k.D().wallet)) throw new Error('That wallet (' + k.esc(a) + ') is not the one this page is showing. Switch account in your wallet and try again.');
+      if (Date.now() - (k.S.dataAt || 0) > 30 * 60000) throw new Error('Checked just before sending – nothing was sent:<br>• The game data is over 30 minutes old – press ↻ Check the game again first.');
+      // samples finished in the game since we looked would fail the whole approval (E6001) – read them fresh
+      if (list.some((o) => o.sys === 'SampleDepositFinish')) {
+        say('Checking the game for samples already finished…');
+        let j = null;
+        try { j = await fetch('samples.php?core=1&fresh=1&wallet=' + encodeURIComponent(k.D().wallet || ''), { cache: 'no-store' }).then((r) => r.json()); } catch (e) { j = null; }
+        if (j && !j.error && Array.isArray(j.rows)) {
+          const st = {}; j.rows.forEach((r) => { st[r[0]] = r[6]; });
+          const gone = list.filter((o) => o.sys === 'SampleDepositFinish' && st[o.data[1]] !== 1);
+          F.samp = j.rows; F.sampAt = Date.now();
+          if (gone.length) { gone.forEach((o) => { F.done[o.key] = 1; }); list = list.filter((o) => !gone.includes(o)); }
+          if (!list.length) { F.busy = false; return say('Those samples were already finished in the game – nothing was sent.', true); }
+        }
+      }
+      const run = (name, data) => ({ contract_address: k.DISPATCHER, entry_point: 'run_system', calldata: [k.short(name), k.hex(data.length), ...data.map(k.hex)] });
+      const calls = list.map((o) => run(o.sys, o.data));
+      say('Waiting for your wallet… check the wallet window and approve (or reject) it there.');
+      let res;
+      if (typeof w.request === 'function') res = await w.request({ type: 'wallet_addInvokeTransaction', params: { calls } });
+      else if (w.account && typeof w.account.execute === 'function') res = await w.account.execute(calls.map((q) => ({ contractAddress: q.contract_address, entrypoint: q.entry_point, calldata: q.calldata })));
+      else throw new Error('This wallet cannot send transactions from a web page.');
+      const hsh = res && (res.transaction_hash || res.transactionHash);
+      list.forEach((o) => { F.done[o.key] = 1; });
+      F.sentAt = Date.now(); F.busy = false; F.samp = null;
+      // check the game again by itself once its data has caught up (same as 🧪 Core samples)
+      clearTimeout(F.autoT);
+      F.autoT = setTimeout(() => {
+        loadSamples(true);
+        const hb = document.getElementById('dk-hrc') || document.getElementById('dk-recheck');
+        if (hb) hb.click(); else { k.S.dataAt = Date.now(); k.render(); }
+      }, 90000);
+      say('✓ Sent to the game – ' + list.length + ' item' + (list.length === 1 ? '' : 's') + ' finished. ' + (hsh ? `Transaction <a href="https://voyager.online/tx/${k.esc(hsh)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${k.esc(String(hsh).slice(0, 10))}…</a>` : ''));
+    } catch (e) {
+      const t = String((e && e.message) || e || '');
+      F.busy = false;
+      say(/reject|cancel|abort|denied|User/i.test(t) && !/Checked just before/.test(t) ? 'Cancelled in the wallet – nothing was changed.' : 'Not sent: ' + (/^Checked just before/.test(t) ? t : K().esc(t)), true);
+    }
+  }
+  window.YICFINALL = { render, count, load: () => loadSamples() };
+})();

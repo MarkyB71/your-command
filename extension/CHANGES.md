@@ -3,6 +3,9 @@
 The browser extension for https://your-command.adalia.academy and the Influence game.
 Newest first. Get it from the [Chrome Web Store](https://chromewebstore.google.com/detail/pbiobnkpgohjcpednldpopbkedlhgpcd) – updates arrive automatically.
 
+## 0.7.5 – coming soon (testing)
+- **Finish all card** – a green card at the far right of the deck strip. Click it to open the Logistics Hub's ✅ Finish all page: every crew's ready items (processes, extractions, construction, deliveries, core samples, arrivals) in one approval. Nothing is sent until you approve it in your wallet.
+
 ## 0.7.4 – 28 Nov 2026
 - **Asteroids card** – a new card at the top of the game, right of the Buildings card. It lists your asteroids (the ones your crews control or have buildings on), Adalia Prime, and any you add yourself. Pick one and the game's camera flies to it, the same as clicking it on the belt map. Camera only – no game actions.
 

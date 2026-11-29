@@ -1,5 +1,6 @@
 // Skippy's Command Deck – slim deck strip at the bottom of the game (0.6.8 testing).
-// 0.7.4 (testing): an Asteroids card right of the Buildings card – your rocks, Adalia Prime and any you add.
+// 0.7.5 (testing): a ✅ Finish all card after the Logistics Hub card – opens the Hub's Finish all page.
+// 0.7.4: an Asteroids card right of the Buildings card – your rocks, Adalia Prime and any you add.
 // Shows the Bridge's station consoles in the empty space between the game's
 // action buttons and the clock, in the Command Deck's own look. Numbers come from your Command
 // Deck tab (saved in this browser); until then each console shows "–". Clicking a console opens
@@ -16,7 +17,8 @@
     ['eng', 'Engineering|Eng', '#e8645a', -4, 'jobs running'],
     ['sci', 'Science Lab|Science', '#4f90ff', -8, 'rocks you run'],
     ['trade', 'Trade Deck|Trade', '#57ff65', -12, 'open listings'],
-    ['hub', 'Logistics Hub|Hub', '#ffb03b', -14, 'feed · make · load'] // 0.7.3 (Mark, 24 Nov): far right – opens the Logistics Hub
+    ['hub', 'Logistics Hub|Hub', '#ffb03b', -14, 'feed · make · load'], // 0.7.3 (Mark, 24 Nov): far right – opens the Logistics Hub
+    ['fin', 'Finish all|Finish', '#3fd68a', -16, 'every crew, one approval'] // 0.7.5 testing (Mark, 29 Nov): opens the Hub's ✅ Finish all page
   ];
   const CSS = `
 #yic-strip{position:fixed;left:640px;right:300px;bottom:38px;height:82px;z-index:50;display:flex;gap:8px;align-items:flex-end;pointer-events:none;perspective:700px;font-family:system-ui,sans-serif}
@@ -312,7 +314,7 @@
       return '<div class="st' + (wpn ? ' wpn' : '') + '" data-k="' + k + '" style="--dc:' + col + ';--ry:' + ry + 'deg" title="' +
         (wpn ? 'Weapons – ready for when conflict starts' : 'Enter the ' + name) + '"><div class="scr">' +
         '<div class="h"><span class="fn">' + name + '</span><span class="sn">' + (short || name) + '</span><i class="led"></i></div>' +
-        '<div class="n"><span>' + (wpn ? '⚔' : k === 'hub' ? '🚚' : esc(d.v != null ? d.v : '–')) + '</span>' + (wpn ? '' : '<span class="go">ENTER ▸</span>') + '</div>' +
+        '<div class="n"><span>' + (wpn ? '⚔' : k === 'hub' ? '🚚' : k === 'fin' ? '✅' : esc(d.v != null ? d.v : '–')) + '</span>' + (wpn ? '' : '<span class="go">ENTER ▸</span>') + '</div>' +
         '<div class="l">' + esc(wpn ? sub : (d.s || sub)) + '</div>' +
         (d.w ? '<div class="w">' + esc(d.w) + '</div>' : '') +
         '</div><div class="base"><i></i><i></i><i></i><i></i></div></div>';

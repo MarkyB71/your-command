@@ -117,7 +117,7 @@
     { m: 'make', name: 'Production', ico: '🏭', col: '#ffb03b', ry: -8 },
     { m: 'ship', name: 'Cargo bay', ico: '🚀', col: '#ff8a1f', ry: -13 },
   ];
-  const TITLE = { core: 'CORE SAMPLES', mine: 'MINING', home: 'WHAT NEEDS DOING', make: 'MAKE ON THIS ROCK', ship: 'LOAD A SHIP', feed: 'FEED CREWS', tidy: 'STORAGE' };
+  const TITLE = { fin: 'FINISH ALL', core: 'CORE SAMPLES', mine: 'MINING', home: 'WHAT NEEDS DOING', make: 'MAKE ON THIS ROCK', ship: 'LOAD A SHIP', feed: 'FEED CREWS', tidy: 'STORAGE' };
 
   function station(s, N, mode) {
     let n = '', l = '', sub = '', go = 'Open ▸';
@@ -136,12 +136,15 @@
   function home(scr, S, render) {
     const N = nums(S);
     if (window.YICMINE && window.YICMINE.count() == null) window.YICMINE.load().then(() => render());
+    if (window.YICFINALL && window.YICFINALL.count() == null) window.YICFINALL.load().then(() => render());
     const t = (m, n, l, go, hot) => `<button type="button" class="lb-t${hot ? ' hot' : ''}" data-lb="${m}"><b>${n}</b><span>${esc(l)}</span><i>${go}</i></button>`;
     scr.innerHTML = `<div class="card"><h2><span class="n">◉</span>What needs doing</h2>
 <div class="hint" style="margin:0 0 6px">Pick a console below, or one of these.</div><div class="lb-todo">` +
       t('feed', N.feed == null ? N.hungry : N.feed, (N.hungry ? N.hungry + ' hungry · ' : '') + 'crews that could be fed', 'Feed crews ▸', N.hungry > 0) +
       t('make', N.idle, 'idle refineries, factories, bioreactors and shipyards', 'Make on this rock ▸', false) +
       t('ship', N.docked, 'ships docked – ready to load', 'Load a ship ▸', false) +
+      // ✅ Finish all (Mark, 29 Nov – TEST ONLY, vendor/finishall.js): every crew's ready items in one approval
+      (window.YICFINALL ? (() => { const n = window.YICFINALL.count(); return t('fin', n == null ? '…' : n, 'ready to finish – every crew', 'Finish all ▸', n > 0); })() : '') +
       (window.YICMINE ? t('mine', window.YICMINE.count() == null ? '…' : window.YICMINE.count(), 'idle extractors with a core sample to mine', 'Mining ▸', false) : '') +
       '</div></div>' + delsCard(S);
     wire(scr, S, render);
@@ -179,7 +182,7 @@
   function screen(main, S, render) {
     if (!document.getElementById('lb-css')) { const st = document.createElement('style'); st.id = 'lb-css'; st.textContent = CSS; document.head.appendChild(st); }
     if (!S.mode) S.mode = 'tidy'; // Storage opens first (LIVE 21 Nov 2026)
-    const mode = S.mode === 'ship' || S.mode === 'feed' || S.mode === 'home' || S.mode === 'tidy' || (S.mode === 'mine' && window.YICMINE) || (S.mode === 'core' && window.YICCORE) ? S.mode : 'make';
+    const mode = S.mode === 'ship' || S.mode === 'feed' || S.mode === 'home' || S.mode === 'tidy' || (S.mode === 'mine' && window.YICMINE) || (S.mode === 'core' && window.YICCORE) || (S.mode === 'fin' && window.YICFINALL) ? S.mode : 'make';
     let lb = main.querySelector('.lb');
     if (!lb) {
       main.innerHTML = `<div class="lb${' lbw'}">${BGW}<div class="lb-vs"><div class="lb-scr" id="lb-scr"></div><div class="lb-plate"></div></div><div class="lb-deck"></div><div class="lb-floor"></div></div>`;
