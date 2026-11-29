@@ -775,8 +775,8 @@
     if (!rl.includes(S.rock)) S.rock = rl[0];
     // Cargo bay, now live: load for making something, or just pick what's in stock and put it on a ship (Mark, 14 Nov)
     // ⛽ Fuel a ship (Mark, 26 Nov – now live): vendor/shipfuel.js
-    // 🚀 Launch a fleet (Mark, 29 Nov – TEST on ?beta=1): vendor/fleetlaunch.js
-    if (cargo && P.cmode === 'launch' && window.YICFLEETLAUNCH && /[?&]beta=1\b/.test(location.search)) {
+    // 🚀 Launch a fleet (Mark, 29 Nov – LIVE 29 Nov): vendor/fleetlaunch.js
+    if (cargo && P.cmode === 'launch' && window.YICFLEETLAUNCH) {
       m.innerHTML = cmodeBar() + '<div id="fl-pg"></div>';
       m.querySelectorAll('[data-cmode]').forEach((b) => b.addEventListener('click', () => { P.cmode = b.dataset.cmode; S.msg = ''; k.render(); }));
       window.YICFLEETLAUNCH.render(m.querySelector('#fl-pg'));
@@ -938,7 +938,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     // Mark (15 Nov – now live): three buttons – Export for production / Load one ship / Load a fleet
     {
       const cm = P.cmode || 'make';
-      return `<div class="card"><div class="row" style="gap:8px">${b('stock', '📦 Load one ship')}${b('fleet', '🚀 Load a fleet')}${b('fuel', '⛽ Fuel a ship')}${b('ffuel', '⛽ Fuel a fleet')}${window.YICFLEETLAUNCH && /[?&]beta=1\b/.test(location.search) ? b('launch', '🚀 Launch a fleet') : ''}</div>` +
+      return `<div class="card"><div class="row" style="gap:8px">${b('stock', '📦 Load one ship')}${b('fleet', '🚀 Load a fleet')}${b('fuel', '⛽ Fuel a ship')}${b('ffuel', '⛽ Fuel a fleet')}${window.YICFLEETLAUNCH ? b('launch', '🚀 Launch a fleet') : ''}</div>` +
         `<div class="hint" style="margin:8px 0 0">${cm === 'launch' ? 'Pick a rock and tick the ships docked there – they all go up into orbit in one approval.' : cm === 'ffuel' ? 'Pick a rock and tick the ships parked there – the page fills their tanks from the propellant in storage on that rock.' : cm === 'fuel' ? 'Pick a ship parked on a rock – the page works out how much fills its tank and puts it in from storage.' : cm === 'make' ? 'Pick where you’ll make it and what – the page works out what that rock is missing and which of your rocks to collect it from.'
           : cm === 'fleet' ? 'Pick a rock, tick the ships parked there, and what to load – it’s spread so each ship carries about the same weight.'
           : 'Pick a rock, a ship parked there, and what to put on it – type amounts yourself, or let the page fill them in for something you want to make.'}</div></div>`;

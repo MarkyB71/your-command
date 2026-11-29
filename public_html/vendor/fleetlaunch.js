@@ -1,4 +1,4 @@
-/* 🚀 Launch a fleet – Logistics Hub › Cargo bay – TEST on ?beta=1 (Mark, 29 Nov 2026)
+/* 🚀 Launch a fleet – Logistics Hub › Cargo bay – LIVE 29 Nov 2026 (Mark)
    From Fristy's 23 Nov batch (B): "Launch Fleet: send all chosen ships into orbit."
    - ships docked on one rock (at a spaceport or landed on a lot), each needs a crew ON BOARD – that crew flies it
    - at a spaceport: spaceport launch (no propellant) or powered launch (uses propellant); landed on a lot: powered only
@@ -30,7 +30,7 @@
     host = el;
     if (!k) { el.innerHTML = ''; return; }
     const esc = k.esc, all = docked();
-    let h = `<div class="card"><h2><span class="n">🚀</span>Launch a fleet <span class="src" style="font-size:.7em;color:var(--amber)">TEST</span></h2>
+    let h = `<div class="card"><h2><span class="n">🚀</span>Launch a fleet</h2>
 <div class="hint" style="margin:0 0 8px">Sends several ships on the same rock up into orbit, in one approval. Each ship needs a crew on board – that crew flies it.</div>
 <style>#dk-ov .fl-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}#dk-ov .fl-card{display:flex;flex-direction:column;gap:3px;text-align:left;padding:8px 10px;border-radius:8px;border:1px solid #ffb03b55;background:#ffffff08;color:var(--ink);cursor:pointer;font:inherit;position:relative}#dk-ov .fl-card.on{border-color:#ffb03b;box-shadow:0 0 0 1px #ffb03b inset,0 0 10px #ffb03b55;background:#2a1d08}#dk-ov .fl-card:disabled{opacity:.5;cursor:default}#dk-ov .fl-card .fl-img{width:100%;height:80px;object-fit:contain;background:#000;border-radius:6px;margin-bottom:4px}#dk-ov .fl-card .fl-n{position:absolute;top:6px;right:8px;background:#ffb03b;color:#1a1206;border-radius:10px;padding:0 7px;font-weight:700}</style>`;
     const rocks = [...new Set(all.map((x) => x.rock))].sort();

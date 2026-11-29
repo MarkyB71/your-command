@@ -2,6 +2,10 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 29 Nov 2026 – Logistics Hub › Cargo bay: new 🚀 Launch a fleet – tick ships docked on a rock (each with a crew on board) and send them all up into orbit in one approval, by spaceport launch or powered launch.
+
+## 29 Nov 2026 – Captain's log › Skippys Sticky Wall: 📦 can add several of the same building at once; boxes on the same rock now share its stock in order (each shows e.g. "2 of 6" and only counts what the boxes before it left); new 🧮 Total box adds up everything the rock's boxes still need, with make ›.
+
 ## 29 Nov 2026 – Captain's log › Today: a small ✅ Finish all link in the Ready to collect card opens the Logistics Hub's Finish all.
 
 ## 29 Nov 2026 – Logistics Hub: new ✅ Finish all – the game's Finish All Ready Items for every crew at once, in one approval (processes, extractions, construction, deliveries, core samples, arrivals). From the What needs doing tile, a button in Production on finished processes and ready moves, and a link on the extension's Logistics Hub card (0.7.5). Afterwards it lists what was just finished.

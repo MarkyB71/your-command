@@ -194,9 +194,9 @@
       .sort((a, b) => Object.keys(a[3]).length - Object.keys(b[3]).length)[0];
     return f ? f[0] : '';
   }; // note showing its "which building?" picker
-  // 🧮 Sticky Wall transport lists (Fristy, 23 Nov – TEST on ?beta=1, 29 Nov): boxes on the same rock share its stock in
+  // 🧮 Sticky Wall transport lists (Fristy, 23 Nov – LIVE 29 Nov 2026): boxes on the same rock share its stock in
   // board order – each box only counts what the boxes before it haven't already used. And 📦 can add several at once.
-  const STK = /[?&]beta=1\b/.test(location.search);
+  const STK = true; // LIVE 29 Nov 2026 (was ?beta=1)
   const inpOf = (x) => {
     if (x.kind === 'proc') { const pr = procs().find((q) => q[0] === x.proc), n = Math.max(1, +x.runs || 1); if (!pr) return null; const o = {}; Object.keys(pr[2]).forEach((p) => { o[p] = pr[2][p] * n; }); return o; }
     if (x.kind === 'needs') { const BL = window.YICBL; return BL && BL[x.bld] ? BL[x.bld][1] : null; }

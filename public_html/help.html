@@ -185,7 +185,9 @@ footer{border-top:1px solid var(--line);color:var(--dim);font-size:14px;padding:
   <li>Tick a note when it's done; ✕ removes it; <b>Clear done</b> removes all the ticked ones.</li>
   <li><b>✎</b> edits a note's text – press Enter (or ✓) to save, Esc to cancel, Shift+Enter for a new line.</li>
   <li><b>🔗</b> links two notes: click 🔗 on one, then click the other. A line joins them. Click a line to remove the link.</li>
-  <li><b>📦 Still needed</b> (on a note with a rock) – pick a building; a box linked to the note lists everything it needs, with what's still short on that rock in orange and ✓ for what's there (everything on the rock counts, including what's already in a planned site).</li>
+  <li><b>📦 Still needed</b> (on a note with a rock) – pick a building; a box linked to the note lists everything it needs, with what's still short on that rock in orange and ✓ for what's there (everything on the rock counts, including what's already in a planned site). Set <b>how many</b> to add several of the same building at once – they land almost on top of each other, so drag them apart.</li>
+  <li><b>Sharing the rock's stock</b> – when a rock has several 📦 / ⚙ boxes, each one only counts what the boxes before it haven't already used (in the order you added them). Each box shows its place, e.g. <b>TRCS CMS · 2 of 6</b>.</li>
+  <li><b>🧮 Total</b> (on a note with a rock) – adds a box with everything all the boxes on that rock still need together, each short item with <b>make ›</b>.</li>
   <li><b>⚙ Process</b> (on a note with a rock) – search for a process and set how many runs; a linked box shows which building it needs (and whether you have one on the rock), what it makes, and what its inputs are still short. <b>🚚 Plan it in the Logistics Hub</b> opens Production with the rock, product and amount filled in (only shown when the rock has the right building).</li>
   <li>In a 📦 box, each item still short has <b>make ›</b> – it opens Production in the Logistics Hub for that item. If the rock can't make it you see what's missing instead, e.g. <b>✗ needs a Shipyard</b>. The hub sends nothing until you approve.</li>
   <li><b>🎨 Rock colours</b> – pick a colour for each of your rocks from 10 of the game's colours.</li>
@@ -324,7 +326,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);font-size:14px;padding:
   <dt>8 Start processes · 9 Approve</dt><dd>Start the ones whose inputs are already there, with each process's time and finish, and when it's all done. Approve once in your wallet. Very slow processes (e.g. Natural Flavorings) start only as many runs as the game allows in one go.</dd>
 </dl>
 <h3>🚀 Cargo bay</h3>
-<p>Three tools – pick one with the buttons at the top: <b>📦 Load one ship</b>, <b>🚀 Load a fleet</b>, <b>⛽ Fuel a ship</b> and <b>⛽ Fuel a fleet</b>.</p>
+<p>Three tools – pick one with the buttons at the top: <b>📦 Load one ship</b>, <b>🚀 Load a fleet</b>, <b>⛽ Fuel a ship</b>, <b>⛽ Fuel a fleet</b> and <b>🚀 Launch a fleet</b>.</p>
 <p>⛽ Wherever you pick a ship, a fuel gauge shows its propellant against a full tank (green over half, yellow a quarter to half, red under a quarter).</p>
 <h3>📦 Load one ship</h3>
 <dl class="pages">
@@ -366,6 +368,11 @@ footer{border-top:1px solid var(--line);color:var(--dim);font-size:14px;padding:
 <dl class="pages">
   <dt>Steps</dt><dd>1 pick a rock · 2 every ship parked there with room in its tank is ticked – untick any you don't want; the number on a card is the order they're filled in · 3 every store on the rock with propellant is used, nearest first – untick any you want to keep, ▲▼ change the order · 4 not enough for them all? <b>Share it out evenly</b> or <b>Fill them in order</b> · 5 the best ready crew is picked – you can change it · one approval for all the deliveries.</dd>
   <dt>No propellant there</dt><dd><b>🏭 Make … in Production ▸</b> opens Production with enough to fill the ticked ships. Ships on other rocks and buying fuel aren't covered yet.</dd>
+</dl>
+<h3>🚀 Launch a fleet</h3>
+<dl class="pages">
+  <dt>Steps</dt><dd>1 pick a rock · 2 every ship docked there with a crew on board is ticked – untick any you don't want (a ship needs a crew on board; that crew flies it) · 3 <b>Spaceport launch</b> (no propellant, may wait in the spaceport queue) or <b>Powered launch</b> (uses propellant) – ships landed on a lot always use powered · one approval sends them all up into orbit.</dd>
+  <dt>Not yet</dt><dd>Sending a fleet to an asteroid, and all arriving at the same time, are still to come.</dd>
 </dl>
 <p>Every tool: your wallet shows each action before anything happens, and everything is checked again just before sending. It only <b>loads</b> ships – you fly and unload them yourself. After moves, finish them in the game with <b>Finish All Ready Items</b>, then press <b>↻ Check the game again</b>.</p>
 </section>
