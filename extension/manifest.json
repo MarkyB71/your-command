@@ -111,6 +111,15 @@
         "deckstrip.js"
       ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://game.influenceth.io/*"
+      ],
+      "js": [
+        "gametour.js"
+      ],
+      "run_at": "document_idle"
     }
   ],
   "action": {

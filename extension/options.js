@@ -21,3 +21,10 @@ chrome.storage.sync.get(DEFAULTS, o => {
     });
   });
 });
+
+// Game tour (testing): the game tab starts it when you switch back to it.
+document.getElementById('gameTour').addEventListener('click', () => {
+  chrome.storage.local.set({ gameTourGo: Date.now() }, () => {
+    document.getElementById('gameTourMsg').textContent = 'Ready – switch to your game tab and the tour will start.';
+  });
+});

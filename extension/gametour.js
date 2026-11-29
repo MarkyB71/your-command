@@ -1,0 +1,236 @@
+// Skippy's Command Deck – game tour (Mark, 29 Nov 2026) – TESTING.
+// A quick "what's on this screen" tour of the game's main screen, in the same style as the Command Deck tour.
+// The game's own tutorial teaches you how to do things; this one just names the parts of the screen.
+// Each step finds its part by the game's own button names (tooltips) or our own cards. Anything it
+// can't find on screen is skipped, so a game update can't make it point at the wrong place.
+// It only reads the page – it never presses anything in the game.
+// Started from: a small "New here?" note shown once (saved in chrome.storage.local 'gameTourSeen'),
+// or the "Take the game tour" button in Options (sets chrome.storage.local 'gameTourGo').
+(() => {
+  if (window.top !== window) return;
+  const C = '#8fe3ff';
+
+  // ---- finding things --------------------------------------------------------------------------------
+  const vis = r => r && r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
+  const rectOf = el => (el && el.isConnected && getComputedStyle(el).visibility !== 'hidden') ? el.getBoundingClientRect() : null;
+  const tip = name => () => rectOf(document.querySelector('[data-tooltip-content="' + name + '"]'));
+  const id = x => () => rectOf(document.getElementById(x));
+  const union = rs => {
+    rs = rs.filter(vis);
+    if (!rs.length) return null;
+    const l = Math.min(...rs.map(r => r.left)), t = Math.min(...rs.map(r => r.top));
+    const r = Math.max(...rs.map(r => r.right)), b = Math.max(...rs.map(r => r.bottom));
+    return { left: l, top: t, right: r, bottom: b, width: r - l, height: b - t };
+  };
+  // walk up from an element until it is at least w wide (and no taller than maxH)
+  const upTo = (el, w, maxH) => {
+    for (let k = 0; el && k < 8; k++, el = el.parentElement) {
+      const r = el.getBoundingClientRect();
+      if (r.width >= w && (!maxH || r.height <= maxH)) return r;
+    }
+    return null;
+  };
+  const textEl = (re, area) => {
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      if (!re.test(n.nodeValue.trim()) || !n.parentElement || n.parentElement.closest('[id^="yic-"]')) continue;
+      const r = n.parentElement.getBoundingClientRect();
+      if (vis(r) && (!area || area(r))) return n.parentElement;
+    }
+    return null;
+  };
+  // the crew portraits top left (captain + crewmates)
+  const crew = () => union([...document.querySelectorAll('img, svg')]
+    .filter(e => !e.closest('[id^="yic-"]'))
+    .map(e => e.getBoundingClientRect())
+    .filter(r => r.top < 220 && r.left < 480 && r.width >= 40 && r.width <= 130 && r.height >= 50));
+  const objectives = () => { const e = textEl(/^in progress$/i, r => r.left < 480 && r.top < innerHeight / 2); return e ? upTo(e, 260, 60) : null; };
+  const where = () => { const e = textEl(/\S/, r => r.top < 40 && r.left > 150 && r.left < 480); return e ? upTo(e, 180, 40) : null; };
+  const menu = () => {
+    const s = document.querySelector('[data-tooltip-content="Refresh SWAY Balance"]');
+    const bs = s && s.parentElement ? [...s.parentElement.querySelectorAll('button')] : [];
+    return bs.length ? rectOf(bs[bs.length - 1]) : null;
+  };
+  const SIDE = ['Asteroid Info', 'Orbiting Ships', 'Resources', 'Filter Lots', 'Asteroid Chat', 'My Crews', 'My Assets', 'Asteroid Details', 'Asteroid Markets', 'Advanced Search'];
+  const sideBar = () => union(SIDE.map(n => tip(n)()).filter(Boolean));
+  // the big asteroid name bottom left: from its "…-type" line, up until the block also holds the name
+  const rockName = () => {
+    let e = textEl(/-type$/i, r => r.left < 480 && r.top > innerHeight / 2);
+    for (let k = 0; e && k < 6; k++, e = e.parentElement) { const r = e.getBoundingClientRect(); if (r.height >= 60) return r.height <= 160 ? r : null; }
+    return null;
+  };
+
+  // ---- the steps ---------------------------------------------------------------------------------------
+  const STEPS = [
+    { t: 'Welcome to Influence', b: "A quick look round the game's main screen, so you know what's what. It doesn't press anything in the game. Use Next and Back, or press Esc to leave at any time." },
+    { f: crew, t: 'Your crew', b: 'Your captain and crewmates. Above them you can see if the crew is ready for a job, and how well fed they are.' },
+    { f: where, t: 'Where you are', b: 'The asteroid and the place your crew is based.' },
+    { f: objectives, t: 'Objectives', b: 'Goals to work towards – the ones that are ready, and the ones in progress.' },
+    { f: tip('Refresh SWAY Balance'), t: 'SWAY', b: 'Your SWAY balance – the game’s money. Click it to read it again.' },
+    { f: menu, t: 'Main menu', b: 'The game’s main menu – settings, help, the store and more.' },
+    { f: sideBar, t: 'The side bar', b: 'Most of the game is reached from here. Hover over any button to see its name.' },
+    { f: tip('Asteroid Info'), t: 'Asteroid Info', b: 'Facts about the asteroid you’re looking at.' },
+    { f: tip('Orbiting Ships'), t: 'Orbiting Ships', b: 'Ships in orbit round this asteroid.' },
+    { f: tip('Resources'), t: 'Resources', b: 'What can be mined on this asteroid.' },
+    { f: tip('Filter Lots'), t: 'Filter Lots', b: 'Choose which lots are highlighted on the asteroid.' },
+    { f: tip('Asteroid Chat'), t: 'Asteroid Chat', b: 'Talk to other players on this asteroid.' },
+    { f: tip('My Crews'), t: 'My Crews', b: 'All your crews, where they are and what they’re doing.' },
+    { f: tip('My Assets'), t: 'My Assets', b: 'Your buildings, ships and everything else you own.' },
+    { f: tip('Asteroid Details'), t: 'Asteroid Details', b: 'More about this asteroid.' },
+    { f: tip('Asteroid Markets'), t: 'Asteroid Markets', b: 'What’s being bought and sold on this asteroid.' },
+    { f: tip('Advanced Search'), t: 'Advanced Search', b: 'Search the whole belt – asteroids, lots, crews, ships and more.' },
+    { f: rockName, t: 'This asteroid', b: 'The asteroid you’re looking at, with its size and type.' },
+    { f: tip('Back to Belt'), t: 'Back to Belt', b: 'Zooms back out to the whole asteroid belt.' },
+    { f: id('yic-s'), t: 'Skippy’s Command Deck', b: 'Added by the Command Deck extension. Opens your Command Deck tab.' },
+    { f: id('yic-sc'), t: 'The SkippyChain', b: 'Opens The SkippyChain on your Command Deck – the full production chain for any product.' },
+    { f: id('yic-strip'), t: 'Deck strip', b: 'Your Command Deck’s decks, with anything that needs you. Click a card to open that deck on your Command Deck tab.' },
+    { f: id('yic-rocktop'), t: 'Buildings card', b: 'Your buildings on this asteroid. Pick one and the game jumps straight to it.' },
+    { f: id('yic-asttop'), t: 'Asteroids card', b: 'Your asteroids. Pick one and the camera flies to it.' },
+    { t: 'That’s the tour', b: 'Fly safe, captain. You can take it again any time from the extension’s Options page.' },
+  ];
+
+  const CSS =
+    '#yic-thl{position:fixed!important;z-index:2147483640!important;border:2px solid ' + C + ';border-radius:10px;box-shadow:0 0 0 9999px rgba(3,6,10,.72),0 0 22px ' + C + ';pointer-events:none}' +
+    '#yic-thl.none{box-shadow:0 0 0 9999px rgba(3,6,10,.72);border-color:transparent;width:0!important;height:0!important}' +
+    '#yic-tcard{position:fixed!important;z-index:2147483641!important;width:min(340px,calc(100vw - 24px));background:#0d1520;border:1px solid #2b5a72;border-radius:12px;padding:16px;color:#dbe7f5;font:14px/1.45 system-ui,sans-serif;box-shadow:0 0 24px rgba(63,184,255,.35);text-align:left;text-transform:none;letter-spacing:normal}' +
+    '#yic-tcard h4{margin:0 0 6px;color:' + C + ';font-size:15px;letter-spacing:.04em;font-weight:700}' +
+    '#yic-tcard .yt-n{color:#8b9ab0;font-size:12px;margin-top:10px}' +
+    '#yic-tcard .yt-b,#yic-thi .yt-b{display:flex;gap:8px;margin-top:12px}' +
+    '#yic-tcard button,#yic-thi button{font:inherit;font-size:13px;cursor:pointer;border-radius:8px;padding:6px 12px;background:#121a26;color:' + C + ';border:1px solid #2a3648;text-transform:none}' +
+    '#yic-tcard button:hover,#yic-tcard button:focus-visible,#yic-thi button:hover,#yic-thi button:focus-visible{border-color:' + C + '}' +
+    '#yic-tcard button.go,#yic-thi button.go{background:' + C + ';color:#05070a;border-color:' + C + ';font-weight:700}' +
+    '#yic-tcard .x{margin-left:auto}' +
+    '#yic-thi{position:fixed!important;z-index:2147483639!important;left:50%;top:70px;transform:translateX(-50%);width:min(300px,calc(100vw - 32px));background:#0d1520;border:1px solid #2b5a72;border-radius:12px;padding:14px;color:#dbe7f5;font:14px/1.4 system-ui,sans-serif;box-shadow:0 0 20px rgba(63,184,255,.35)}' +
+    '#yic-thi b{color:' + C + '}';
+
+  function css() {
+    if (document.getElementById('yic-tcss')) return;
+    const st = document.createElement('style');
+    st.id = 'yic-tcss'; st.textContent = CSS;
+    (document.head || document.documentElement).appendChild(st);
+  }
+  const box = k => { try { const r = STEPS[k].f ? STEPS[k].f() : null; return vis(r) ? r : null; } catch (e) { return null; } };
+
+  let i = 0, hl = null, card = null, timer = null;
+
+  function place() {
+    if (!card) return;
+    const st = STEPS[i], r = st.f ? box(i) : null;
+    if (!r) {
+      hl.className = 'none';
+      card.style.left = Math.max(12, (innerWidth - card.offsetWidth) / 2) + 'px';
+      card.style.top = Math.max(12, (innerHeight - card.offsetHeight) / 2) + 'px';
+      return;
+    }
+    const p = 6;
+    hl.className = '';
+    hl.style.left = (r.left - p) + 'px'; hl.style.top = (r.top - p) + 'px';
+    hl.style.width = (r.width + p * 2) + 'px'; hl.style.height = (r.height + p * 2) + 'px';
+    const cw = card.offsetWidth, ch = card.offsetHeight;
+    // tall narrow things (the side bar buttons): put the card beside them, otherwise below / above
+    let left, top;
+    if (r.height > r.width * 2 || r.left > innerWidth - 120) {
+      left = r.left - p - 14 - cw;
+      if (left < 12) left = r.right + p + 14;
+      top = r.top + r.height / 2 - ch / 2;
+    } else {
+      top = r.bottom + p + 12;
+      if (top + ch > innerHeight - 12) top = r.top - p - 12 - ch;
+      left = r.left + r.width / 2 - cw / 2;
+    }
+    left = Math.max(12, Math.min(innerWidth - cw - 12, left));
+    top = Math.max(12, Math.min(innerHeight - ch - 12, top));
+    card.style.left = left + 'px'; card.style.top = top + 'px';
+  }
+
+  function show(k, dir) {
+    while (k > 0 && k < STEPS.length - 1 && STEPS[k].f && !box(k)) k += dir || 1; // skip anything not on screen
+    i = Math.max(0, Math.min(STEPS.length - 1, k));
+    const st = STEPS[i], last = i === STEPS.length - 1;
+    card.innerHTML = '<h4></h4><div class="yt-t"></div><div class="yt-n"></div><div class="yt-b">' +
+      (i > 0 ? '<button type="button" data-a="b">Back</button>' : '') +
+      '<button type="button" class="go" data-a="n">' + (last ? 'Finish' : (i === 0 ? 'Start' : 'Next')) + '</button>' +
+      (last ? '' : '<button type="button" class="x" data-a="x">Close</button>') + '</div>';
+    card.querySelector('h4').textContent = st.t;
+    card.querySelector('.yt-t').textContent = st.b;
+    card.querySelector('.yt-n').textContent = 'Step ' + (i + 1) + ' of ' + STEPS.length;
+    place(); requestAnimationFrame(place); setTimeout(place, 150);
+    const go = card.querySelector('.go');
+    if (go) go.focus();
+  }
+
+  function stop() {
+    if (hl) hl.remove(); if (card) card.remove();
+    hl = card = null;
+    clearInterval(timer);
+    removeEventListener('resize', place);
+    document.removeEventListener('keydown', keys, true);
+  }
+  function keys(e) {
+    if (!card) return;
+    // keep the tour's keys away from the game (arrows move the camera)
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); stop(); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); i === STEPS.length - 1 ? stop() : show(i + 1, 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); if (i > 0) show(i - 1, -1); }
+  }
+
+  function start() {
+    stop(); hint(false); markSeen(); css();
+    hl = document.createElement('div'); hl.id = 'yic-thl';
+    card = document.createElement('div'); card.id = 'yic-tcard';
+    card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', 'Game tour');
+    card.addEventListener('click', e => {
+      e.stopPropagation();
+      const a = e.target.closest && e.target.closest('[data-a]');
+      if (!a) return;
+      if (a.dataset.a === 'x') stop();
+      else if (a.dataset.a === 'b') show(i - 1, -1);
+      else if (i === STEPS.length - 1) stop();
+      else show(i + 1, 1);
+    });
+    document.body.appendChild(hl); document.body.appendChild(card);
+    addEventListener('resize', place);
+    document.addEventListener('keydown', keys, true);
+    timer = setInterval(place, 500); // the game's panels move about
+    show(0, 1);
+  }
+
+  // ---- the "New here?" note, once per browser ----------------------------------------------------------
+  const markSeen = () => { try { chrome.storage.local.set({ gameTourSeen: true }); } catch (e) {} };
+  function hint(on) {
+    const old = document.getElementById('yic-thi');
+    if (!on) { if (old) old.remove(); return; }
+    if (old || card) return;
+    css();
+    const h = document.createElement('div');
+    h.id = 'yic-thi'; h.setAttribute('role', 'dialog'); h.setAttribute('aria-label', 'New here?');
+    h.innerHTML = '<b>New here?</b> Take a quick tour of the game screen.<div class="yt-b"><button type="button" class="go" data-a="t">Take the tour</button><button type="button" data-a="n">No thanks</button></div>';
+    h.addEventListener('click', e => {
+      e.stopPropagation();
+      const a = e.target.closest && e.target.closest('[data-a]');
+      if (!a) return;
+      h.remove();
+      if (a.dataset.a === 't') start();
+    });
+    document.body.appendChild(h);
+    markSeen(); // shown once – it won't come back even if ignored
+  }
+
+  // offer it once the game's side bar has loaded (so a logged-in screen is there to show)
+  chrome.storage.local.get({ gameTourSeen: false }, o => {
+    if (o.gameTourSeen) return;
+    const t = setInterval(() => {
+      if (!tip('My Crews')()) return;
+      clearInterval(t);
+      setTimeout(() => hint(true), 2000);
+    }, 1000);
+  });
+  // "Take the game tour" in Options
+  // (the Options tab is in front when it's pressed, so start when you go back to the game tab)
+  let want = false;
+  const go = () => { if (want && document.visibilityState === 'visible' && document.body) { want = false; start(); } };
+  chrome.storage.onChanged.addListener((ch, area) => {
+    if (area === 'local' && ch.gameTourGo && ch.gameTourGo.newValue) { want = true; go(); }
+  });
+  document.addEventListener('visibilitychange', go);
+})();
