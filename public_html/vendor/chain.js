@@ -348,7 +348,7 @@ export function drawChain(m){
     [modeSw(),l1,l2,b1,b2].forEach(x=>bar.appendChild(x));bar.appendChild(viewBtn());
     /* 🗒️ Sticky – the chain onto Skippys Sticky Wall: a note plus a ⚙ box for every process still to run (same walk as
        "Still to produce", with the picked recipes and stock taken off); shared helper in captainslog.js. TEST on ?beta=1 (Mark, 29 Nov 2026) */
-    if(/[?&]beta=1\b/.test(location.search)&&Y){const sb=el('button',null,'🗒️ Sticky');sb.type='button';sb.title='Put this chain on Skippys Sticky Wall (Captain\'s log on the Bridge)';
+    if(/[?&]beta=1\b/.test(location.search)&&Y){const sb=el('button','yic-stkl','🗒️ Sticky');sb.type='button';sb.title='Put this chain on Skippys Sticky Wall (Captain\'s log on the Bridge)';
       sb.addEventListener('click',()=>{const say=t=>window.YICSTKSAY&&window.YICSTKSAY(sb,t),ri=S.use!=null?S.use:ai,ra=ri!=null?Y.asts[ri]:null;
         if(!ra)return say('Pick a rock first');if(!window.YICSTKADD)return say('Couldn’t save');
         const PN=new Set((window.YICPROCS||[]).map(q=>q[0])),run={},ord=[],pl={};

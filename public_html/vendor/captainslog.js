@@ -36,8 +36,11 @@
   };
   // the button text says it worked, then goes back after a moment
   window.YICSTKSAY = (b, t) => { const old = b.dataset.old || b.textContent; b.dataset.old = old; b.textContent = t; setTimeout(() => { if (b.isConnected) b.textContent = old; }, 2500); };
+  // One look for every 🗒️ Sticky button (class yic-stkl), so it stands out the same everywhere: the game's yellow (#ffd94f,
+  // theme.js – already the wall's 📦/⚙ hover colour), like a sticky note. !important beats the deck/Hub button rules. (Mark, 29 Nov 2026)
+  try { const st = document.createElement('style'); st.textContent = '.yic-stkl{display:inline-flex!important;align-items:center!important;gap:4px!important;width:auto!important;min-width:0!important;height:auto!important;margin:2px 4px!important;padding:3px 10px!important;font:700 12.5px/1.2 system-ui,sans-serif!important;color:#ffd94f!important;background:rgba(255,217,79,.1)!important;border:1px solid #ffd94f!important;border-radius:6px!important;box-shadow:0 0 8px -2px rgba(255,217,79,.55)!important;cursor:pointer!important;white-space:nowrap!important;vertical-align:middle!important;align-self:center!important;text-transform:none!important;letter-spacing:normal!important;flex:none!important}.yic-stkl:hover{background:rgba(255,217,79,.22)!important;box-shadow:0 0 12px -1px rgba(255,217,79,.8)!important}'; (document.head || document.documentElement).appendChild(st); } catch (e) {}
   const stkEsc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  window.YICSTK = (text, rock, label) => STKON && text ? '<button type="button" class="yic-stk" data-stk="' + stkEsc(text) + '" data-stkr="' + stkEsc(rock == null ? '' : rock) + '" title="Put this on Skippys Sticky Wall as a to-do" style="cursor:pointer;margin:0 4px;padding:1px 7px;font:600 12px system-ui,sans-serif;color:#e6ebf2;background:none;border:1px solid #2a5866;border-radius:5px;white-space:nowrap">🗒️' + (label === '' ? '' : ' ' + stkEsc(label || 'Sticky')) + '</button>' : '';
+  window.YICSTK = (text, rock, label) => STKON && text ? '<button type="button" class="yic-stk yic-stkl" data-stk="' + stkEsc(text) + '" data-stkr="' + stkEsc(rock == null ? '' : rock) + '" title="Put this on Skippys Sticky Wall as a to-do">🗒️' + (label === '' ? '' : ' ' + stkEsc(label || 'Sticky')) + '</button>' : '';
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('button.yic-stk'); if (!b) return;
     e.preventDefault(); e.stopPropagation();
