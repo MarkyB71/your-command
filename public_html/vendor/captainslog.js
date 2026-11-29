@@ -133,6 +133,8 @@
 .cl-note .ndp input[data-ndc]{flex:0 0 50px!important;width:50px!important;min-width:0!important;height:28px}
 /* "No rock" notes in white so they don't look like a rock colour (Mark, 10 Nov 22:52) – test only for now */
 .cl-scr.cl-beta .cl-note{--rc:#e6ebf2}
+/* footer icons no longer run off the right edge of a note with a rock (🧮 added a 7th button) – TEST on ?beta=1 (Mark, 29 Nov 2026) */
+.cl-scr.cl-tst .cl-note .ft{gap:0;left:4px;right:3px}.cl-scr.cl-tst .cl-note .ft button{width:17px}.cl-scr.cl-tst .cl-note .ft input{margin:0 1px}
 /* Sticky Wall: heading and tabs on the top line, the add / colour actions on their own line under it (Mark, 10 Nov 23:06) */
 .cl-act{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:8px;border-top:1px solid #1e2a3a}
 @media (prefers-reduced-motion:reduce){.cl-note{transition:none}}
@@ -310,7 +312,7 @@
       return;
     }
     const ob = scr.querySelector('.cl-board'); if (ob) scrollY = ob.scrollTop;
-    scr.classList.toggle('cl-beta', true);
+    scr.classList.toggle('cl-beta', true); scr.classList.toggle('cl-tst', /[?&]beta=1\b/.test(location.search));
     const all = load(), done = all.filter((x) => x.done).length, UB = usedBefore(all);
     const R = rocks(), opts = (sel) => '<option value="">No rock</option>' + R.map((r) => '<option value="' + r.id + '"' + (sel === r.id ? ' selected' : '') + '>' + esc(r.name) + '</option>').join('');
     const needCard = (x) => '<div class="cl-note cl-need" data-n="' + esc(x.id) + '" style="left:' + (x.x || 0) + '%;top:' + (x.py != null ? x.py + 'px' : (x.y || 0) + '%') + ';--rot:0deg' + (x.rock ? ';--rc:' + rockCol(x.rock, R) : '') + '">' +
