@@ -9,7 +9,11 @@
   // LIVE 10 Nov 2026 (tested on ?beta=1 – Mark)
 
   const KEY = 'sk_captains_log', LKEY = 'sk_captains_log_links';
-  let on = false, tab = 'today', sdTick = 0, lastRock = null, scrollY = 0, rolled = false, passChair = false, todayTop = 0, todayAst = ''; // todayAst: Today tab's own rock ('' = all) // tab: 'notes' (sticky notes) or 'log' (everything done in the game)
+  // 📌 Start page (Mark, 29 Nov 2026 – LIVE): the Bridge opens on the Captain's log or the map, whichever the player picked.
+  // Saved in this browser only. (First try sat in pages/workload.js and followed the old Today's workload view – fixed 29 Nov.)
+  const SPKEY = 'sk_bridge_start';
+  const spGet = () => { try { return localStorage.getItem(SPKEY) === 'log' ? 'log' : 'map'; } catch (e) { return 'map'; } };
+  let on = spGet() === 'log', tab = 'today', sdTick = 0, lastRock = null, scrollY = 0, rolled = false, passChair = false, todayTop = 0, todayAst = ''; // todayAst: Today tab's own rock ('' = all) // tab: 'notes' (sticky notes) or 'log' (everything done in the game)
 
   const CSS = `
 .cl-scr{box-sizing:border-box;position:relative;display:flex;flex-direction:column;height:clamp(320px,52vh,600px);padding:30px 16px 14px;clip-path:polygon(3% 0,97% 0,100% 12%,100% 100%,0 100%,0 12%);background:repeating-linear-gradient(0deg,rgba(143,227,255,.03) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 0,#0d1825,#05080d 75%);font-size:14px;line-height:1.4;color:#c4cdd9}
@@ -516,6 +520,31 @@
     if (on) setOn(br, true);
   }
 
+  function pinShow(br) {
+    const vs = br && br.querySelector('.brs-vs');
+    if (!vs) return;
+    let pin = vs.querySelector('.cl-pin');
+    if (!pin) {
+      pin = document.createElement('button');
+      pin.type = 'button'; pin.className = 'cl-pin';
+      pin.style.cssText = 'all:unset;box-sizing:border-box;position:absolute;z-index:3;right:16px;bottom:12px;cursor:pointer;padding:4px 10px;border-radius:7px;border:1px solid #2f4a63;font:600 12px/1.2 system-ui,sans-serif';
+      pin.addEventListener('click', () => {
+        try { if (on) localStorage.setItem(SPKEY, 'log'); else localStorage.removeItem(SPKEY); } catch (e) {}
+        pinShow(br);
+      });
+      vs.appendChild(pin);
+    }
+    const hide = !!vs.querySelector('.dc-scr'), is = spGet() === (on ? 'log' : 'map');
+    const txt = is ? '📌 Your start page' : '📌 Start here';
+    if (pin.hidden !== hide) pin.hidden = hide;
+    if (pin.textContent !== txt) {
+      pin.textContent = txt;
+      pin.title = is ? 'The Bridge opens on this screen' : 'Open the Bridge on this screen every time (saved in this browser)';
+      pin.style.background = is ? '#8fe3ff' : 'rgba(12,17,24,.92)';
+      pin.style.color = is ? '#06101a' : '#8fe3ff';
+    }
+  }
+
   // The Bridge is redrawn when data refreshes – put the panel back each time.
   const check = () => {
     if (!document.getElementById('cl-css') && document.head) {
@@ -523,6 +552,7 @@
     }
     const br = document.querySelector('.brs');
     if (br && !br.querySelector('.cl-chair')) addPanel(br);
+    if (br) pinShow(br);
   };
   // Deck controls button at the far left of the tool row (search / Play / Command Deck…). It opens the same
   // Deck controls on the Bridge viewscreen (vendor/deckcontrols.js) – from another deck it goes to the Bridge first.
