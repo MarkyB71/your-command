@@ -88,9 +88,9 @@
     i = Math.max(0, Math.min(STEPS.length - 1, k));
     const st = STEPS[i], el = find(st);
     // everything on the tour is near the top of the page: go back to the top first (scrolling the sticky bar
-    // "into view" sent the page to the bottom – Mark, 29 Nov), and only scroll further if it's still off screen
+    // "into view" sent the page to the bottom – Mark, 29 Nov), and only scroll further if it's still off screen (170px clears the sticky deck bar)
     window.scrollTo(0, 0);
-    if (el && st.s) { const r = el.getBoundingClientRect(); if (r.bottom > innerHeight) window.scrollTo(0, Math.max(0, scrollY + r.top - 120)); }
+    if (el && st.s) { const r = el.getBoundingClientRect(); if (r.bottom > innerHeight) window.scrollTo(0, Math.max(0, scrollY + r.top - 170)); }
     const last = i === STEPS.length - 1;
     card.innerHTML = '<h4></h4><div class="yt-t"></div><div class="yt-n"></div><div class="yt-b">' +
       (i > 0 ? '<button type="button" data-a="b">Back</button>' : '') +
