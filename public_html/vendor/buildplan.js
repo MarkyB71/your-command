@@ -79,7 +79,7 @@ export function drawBuildPlan(m){
       'Make <input id="ppA" type="number" min="0" step="any" value="'+esc(S.amt)+'"> '+(cnt?'×':'<select id="ppU">'+['kg','t','kt'].map(u=>'<option'+(u===S.unit?' selected':'')+'>'+u+'</option>').join('')+'</select> of')+' <select id="ppP">'+PL.map(id=>'<option value="'+id+'"'+(id===String(S.prod)?' selected':'')+'>'+esc(nm(id))+'</option>').join('')+'</select>'+
       (RS.length>1?' using <select id="ppR">'+RS.map((r,i)=>'<option value="'+i+'"'+(i===S.rec?' selected':'')+'>'+esc(r[0])+'</option>').join('')+'</select>':' <span class="a">('+esc(PR[0])+')</span>')+'</div>'}
   const STKB=/[?&]beta=1\b/.test(location.search); // 📌 Sticky button – TEST (Mark, 29 Nov 2026)
-  const pickHTML=PM?ppHTML:'<div class="bp-pick">'+bKeys.map(k=>{const c=S.cnt[k]||0;return'<label class="bp-pk'+(c?' on':'')+'"><img src="'+(isShip(k)?'shipimg.php?t='+k.slice(1)+'&v=1&s=1':'bimg.php?t='+k)+'" alt="" data-hide><span>'+esc(BL[k][0])+'</span>'+('<!--bpb'+k+'-->')+'<input type="number" min="0" max="999" value="'+c+'" data-b="'+k+'"></label>'}).join('')+'<button id="bpCalc" type="button">Calculate</button>'+'<button id="bpClr" type="button">Clear all</button>'+(STKB?'<button id="bpStk" type="button" title="Put this plan on Skippys Sticky Wall (Captain\'s log on the Bridge)">📌 Sticky</button>':'')+'</div>';
+  const pickHTML=PM?ppHTML:'<div class="bp-pick">'+bKeys.map(k=>{const c=S.cnt[k]||0;return'<label class="bp-pk'+(c?' on':'')+'"><img src="'+(isShip(k)?'shipimg.php?t='+k.slice(1)+'&v=1&s=1':'bimg.php?t='+k)+'" alt="" data-hide><span>'+esc(BL[k][0])+'</span>'+('<!--bpb'+k+'-->')+'<input type="number" min="0" max="999" value="'+c+'" data-b="'+k+'"></label>'}).join('')+'<button id="bpCalc" type="button">Calculate</button>'+'<button id="bpClr" type="button">Clear all</button>'+(STKB?'<button id="bpStk" type="button" title="Put this plan on Skippys Sticky Wall (Captain\'s log on the Bridge)">🗒️ Sticky</button>':'')+'</div>';
   const rows=Object.keys(inp).map(id=>{const need=inp[id]*N,have=stk[id]||0,short=Math.max(0,need-have);
     const others=A.filter(a=>a.id!==S.ast&&a.i!==null&&(Y.tot[a.i]||{})[id]>0).map(a=>({a,have:Y.tot[a.i][id]}));
     return{id,need,have,short,others}}).sort((x,y)=>(y.short>0)-(x.short>0)||nm(x.id).localeCompare(nm(y.id)));
@@ -340,7 +340,7 @@ export function drawBuildPlan(m){
     /* 📌 Sticky – send the plan to Skippys Sticky Wall: a note for the rock plus a 📦 box per building, linked to the note
        (same boxes as the wall's own 📦 picker). TEST on ?beta=1 (Mark, 29 Nov 2026) */
     const st=m.querySelector('#bpStk');if(st)st.onclick=()=>{const ks=bKeys.filter(k=>(S.cnt[k]||0)>0);
-      if(!ks.length){st.textContent='Pick a building first';setTimeout(()=>{st.textContent='📌 Sticky'},2000);return}
+      if(!ks.length){st.textContent='Pick a building first';setTimeout(()=>{st.textContent='🗒️ Sticky'},2000);return}
       const KEY='sk_captains_log',LKEY='sk_captains_log_links',ld=k=>{try{const v=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}};
       const a=ld(KEY),L=ld(LKEY),rk=+S.ast||null,rn=((A.find(x=>x.id===S.ast)||{}).name)||null,uid=i=>Date.now().toString(36)+i+Math.random().toString(36).slice(2,6);
       let p=null;for(let i=0;i<60&&!p;i++){const x=2+(i%5)*19.5,py=10+Math.floor(i/5)*140;if(!a.some(n=>n.py!=null&&Math.abs((n.x||0)-x)<8&&Math.abs(n.py-py)<80))p={x,py}}
@@ -348,7 +348,7 @@ export function drawBuildPlan(m){
       const nid=uid('n');a.push({id:nid,text:'Build '+ks.map(k=>plur(S.cnt[k],BL[k][0])).join(', '),added:Date.now(),done:false,x:p.x,py:p.py,rot:+(Math.random()*4-2).toFixed(1),rock:rk,rockName:rn});
       let i=0;ks.forEach(k=>{for(let c=0;c<Math.min(20,S.cnt[k]);c++,i++){const id=uid(i);a.push({id,kind:'needs',bld:k,rock:rk,rockName:rn,added:Date.now(),x:Math.min(78,p.x+19+i*1.2),py:p.py+i*22,rot:0});L.push([nid,id])}});
       try{localStorage.setItem(KEY,JSON.stringify(a));localStorage.setItem(LKEY,JSON.stringify(L))}catch(e){}
-      st.textContent='✓ On the Sticky Wall';setTimeout(()=>{st.textContent='📌 Sticky'},2500)}}
+      st.textContent='✓ On the Sticky Wall';setTimeout(()=>{st.textContent='🗒️ Sticky'},2500)}}
   /* "Make it here" badge opens The SkippyChain on that building in a NEW TAB, using this asteroid's stock */
   m.querySelectorAll('.bp-go').forEach(g=>{const go=e=>{e.preventDefault();e.stopPropagation();
       const q=new URLSearchParams(location.search);q.set('pcp',String(isShip(g.dataset.go)?2000+(+g.dataset.go.slice(1)):1000+(+g.dataset.go)));q.set('pca',here.name);

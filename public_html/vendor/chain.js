@@ -348,8 +348,8 @@ export function drawChain(m){
     [modeSw(),l1,l2,b1,b2].forEach(x=>bar.appendChild(x));bar.appendChild(viewBtn());
     /* 📌 Sticky – send the chain to Skippys Sticky Wall: a note plus a ⚙ box for every process still to run (same walk as
        "Still to produce", with the picked recipes and stock taken off), linked to the note. TEST on ?beta=1 (Mark, 29 Nov 2026) */
-    if(/[?&]beta=1\b/.test(location.search)&&Y){const sb=el('button',null,'📌 Sticky');sb.type='button';sb.title='Put this chain on Skippys Sticky Wall (Captain\'s log on the Bridge)';
-      const say=t=>{sb.textContent=t;setTimeout(()=>{sb.textContent='📌 Sticky'},2500)};
+    if(/[?&]beta=1\b/.test(location.search)&&Y){const sb=el('button',null,'🗒️ Sticky');sb.type='button';sb.title='Put this chain on Skippys Sticky Wall (Captain\'s log on the Bridge)';
+      const say=t=>{sb.textContent=t;setTimeout(()=>{sb.textContent='🗒️ Sticky'},2500)};
       sb.addEventListener('click',()=>{const ri=S.use!=null?S.use:ai,ra=ri!=null?Y.asts[ri]:null;if(!ra){say('Pick a rock first');return}
         const PN=new Set((window.YICPROCS||[]).map(q=>q[0])),run={},ord=[],pl={};
         const tk=(id,q)=>{if(S.use==null||id>=1000)return 0;if(pl[id]===undefined)pl[id]=((Y.tot[S.use]||{})[id])||0;const t=Math.min(pl[id],q);pl[id]-=t;return t};

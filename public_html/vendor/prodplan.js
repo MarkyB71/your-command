@@ -911,7 +911,7 @@
             return `<tr><td>${i + 1}</td><td>${pname}</td><td>${esc(k.pname(s.p))} ${k.amt(s.p, s.r.out[s.p] * s.runs)}${s.p <= 22 ? ` <button type="button" class="dk-shipbtn" data-illmine="${s.p}" style="cursor:pointer;padding:1px 6px" title="Don’t make it – put it on the mine list instead">⛏ No, I’ll mine it</button>` : ''}</td><td class="num">${s.runs.toLocaleString('en-GB')}</td>` +
               `<td>${esc(k.BTN[bt])} <span class="${free ? 'ok' : 'src'}">· ${free} of ${bs.length} free</span></td><td>${s.to ? esc(k.nm(s.to)) : '<span style="color:var(--red)">no storage</span>'}</td><td class="num">${hrs(k.procSecs(s.r.name, s.runs) || 0)}</td></tr>`;
           }).join('') + '</tbody></table>' +
-          '<div class="hint">' + (STKT ? '<button type="button" class="dk-shipbtn" id="pp-stk" style="cursor:pointer;padding:2px 8px;margin-right:8px" title="Put this plan on Skippys Sticky Wall (Captain’s log on the Bridge)">📌 Sticky</button>' : '') + 'Earlier steps make what later steps need. Times are without crew or building bonuses.' +
+          '<div class="hint">' + (STKT ? '<button type="button" class="dk-shipbtn" id="pp-stk" style="cursor:pointer;padding:2px 8px;margin-right:8px" title="Put this plan on Skippys Sticky Wall (Captain’s log on the Bridge)">🗒️ Sticky</button>' : '') + 'Earlier steps make what later steps need. Times are without crew or building bonuses.' +
           (BETA ? ' Pick another recipe on a step to change how it’s made – ★ is the one that fills the least storage.' + (Object.keys(recGet()).length ? ' <button type="button" class="dk-shipbtn" id="pp-recclear" style="cursor:pointer;padding:1px 6px">↺ back to best for all</button>' : '') : '') + '</div></div>';
         // step 7: where things go
         const after = fullAfter(W, ST, byId), pk = peakMat(W, ST, byId), fuelB = ST.fuel ? byId(ST.fuel) : null, pkF = fuelB ? peakMat(W, ST, byId, fuelB) : 0;
@@ -1530,7 +1530,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     on('pp-recclear', 'click', () => { recPut({}); P.maxTxt = ''; k.render(); });
     // 📌 Sticky – this plan onto Skippys Sticky Wall: a note plus a ⚙ box per step, linked to the note (TEST, Mark 29 Nov 2026)
     on('pp-stk', 'click', (e) => {
-      const bt = e.currentTarget, say = (t) => { bt.textContent = t; setTimeout(() => { bt.textContent = '📌 Sticky'; }, 2500); };
+      const bt = e.currentTarget, say = (t) => { bt.textContent = t; setTimeout(() => { bt.textContent = '🗒️ Sticky'; }, 2500); };
       const sw = P.stkW; if (!sw || !sw.W.steps.length) return say('Nothing to make');
       const ld = (key) => { try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; } catch (er) { return []; } };
       const a = ld('sk_captains_log'), L = ld('sk_captains_log_links'), rk = +k.astId(S.rock) || null, rn = S.rock || null;

@@ -276,7 +276,7 @@
     return { x: 2 + Math.random() * 70, py: top + 10 + Math.random() * 200 };
   };
 
-  const TABS = () => '<div class="cl-tabs">' + [['today', '🗓 Today'], ['notes', '📌 Skippys Sticky Wall'], ['log', '📜 Log']].map((t) => '<button type="button" data-tab="' + t[0] + '"' + (tab === t[0] ? ' class="on"' : '') + '>' + t[1] + '</button>').join('') + '</div>';
+  const TABS = () => '<div class="cl-tabs">' + [['today', '🗓 Today'], ['notes', (/[?&]beta=1\b/.test(location.search) ? '🗒️' : '📌') + ' Skippys Sticky Wall'], ['log', '📜 Log']].map((t) => '<button type="button" data-tab="' + t[0] + '"' + (tab === t[0] ? ' class="on"' : '') + '>' + t[1] + '</button>').join('') + '</div>';
   const tabs = (scr) => scr.querySelectorAll('.cl-tabs button').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; draw(scr); }));
 
   function draw(scr) {
