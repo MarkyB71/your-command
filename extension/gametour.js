@@ -136,7 +136,12 @@
     '#yic-tcard button.go,#yic-thi button.go{background:' + C + ';color:#05070a;border-color:' + C + ';font-weight:700}' +
     '#yic-tcard .x{margin-left:auto}' +
     '#yic-thi{position:fixed!important;z-index:2147483639!important;left:50%;top:70px;transform:translateX(-50%);width:min(300px,calc(100vw - 32px));background:#0d1520;border:1px solid #2b5a72;border-radius:12px;padding:14px;color:#dbe7f5;font:14px/1.4 system-ui,sans-serif;box-shadow:0 0 20px rgba(63,184,255,.35)}' +
-    '#yic-thi b{color:' + C + '}';
+    '#yic-thi b{color:' + C + '}' +
+    // "your turn" steps (click it / go somewhere): amber pulsing ring and an amber label on the card
+    '#yic-thl.act{border-color:#ffb547;animation:yicTp 1.1s ease-in-out infinite}' +
+    '@keyframes yicTp{0%,100%{box-shadow:0 0 0 9999px rgba(3,6,10,.72),0 0 10px #ffb547}50%{box-shadow:0 0 0 9999px rgba(3,6,10,.72),0 0 30px 6px #ffb547}}' +
+    '#yic-tcard.act{border-color:#ffb547;box-shadow:0 0 24px rgba(255,181,71,.45)}' +
+    '#yic-tcard .yt-do{display:inline-block;margin:0 0 8px;padding:2px 8px;border-radius:6px;background:#ffb547;color:#05070a;font-size:12px;font-weight:700;letter-spacing:.04em}';
 
   function css() {
     if (document.getElementById('yic-tcss')) return;
@@ -168,7 +173,7 @@
       return;
     }
     const p = 6;
-    hl.className = '';
+    hl.className = (st.c || st.w) ? 'act' : '';
     hl.style.left = (r.left - p) + 'px'; hl.style.top = (r.top - p) + 'px';
     hl.style.width = (r.width + p * 2) + 'px'; hl.style.height = (r.height + p * 2) + 'px';
     const cw = card.offsetWidth, ch = card.offsetHeight;
@@ -200,6 +205,8 @@
       '<button type="button" class="go" data-a="n">' + (last ? 'Finish' : (i === 0 ? 'Start' : 'Next')) + '</button>' +
       (last ? '' : '<button type="button" class="x" data-a="x">Close</button>') + '</div>';
     card.querySelector('h4').textContent = st.t;
+    card.classList.toggle('act', !!(st.c || st.w));
+    if (st.c || st.w) { const d = document.createElement('div'); d.className = 'yt-do'; d.textContent = st.w ? '👆 YOUR TURN' : '👆 CLICK IT'; card.prepend(d); }
     card.querySelector('.yt-t').textContent = st.b + (st.c ? ' Click it to have a look – or press Next.' : '');
     card.querySelector('.yt-n').textContent = 'Step ' + (i + 1) + ' of ' + STEPS.length;
     // TESTING ONLY: on the last step, list what was skipped and the button names the game has right now
