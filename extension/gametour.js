@@ -165,6 +165,16 @@
     setTimeout(() => { moving = false; if (card && STEPS[i] === st) show(i + 1, 1); }, 700);
   }
 
+  function panelLeft(r) {
+    const els = document.elementsFromPoint(Math.max(0, r.left - 40), r.top + r.height / 2)
+      .filter(e => !(e.id || '').startsWith('yic-') && !e.closest('[id^="yic-"]') && e.tagName !== 'CANVAS' && e !== document.body && e !== document.documentElement);
+    for (let e = els[0], k = 0; e && k < 12; k++, e = e.parentElement) {
+      const b = e.getBoundingClientRect();
+      if (b.width >= 250 && b.height >= 250 && b.width < innerWidth * 0.6) return b.left;
+    }
+    return null;
+  }
+
   function place() {
     if (!card) return;
     const st = STEPS[i], r = st.f ? box(i) : null;
@@ -186,6 +196,9 @@
     if (r.height > r.width * 2 || r.left > innerWidth - 120) {
       // leave room for the game's own hover name, which pops up just left of the side bar buttons (Mark, 29 Nov)
       left = r.left - p - 220 - cw;
+      // a game panel open beside the side bar (My Crews, Asteroid Info…): sit left of it, not on top (Chrome test, 29 Nov)
+      const pl = panelLeft(r);
+      if (pl != null) left = Math.min(left, pl - 14 - cw);
       if (left < 12) left = r.right + p + 14;
       top = r.top + r.height / 2 - ch / 2;
     } else {
