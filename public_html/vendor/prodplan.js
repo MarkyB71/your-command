@@ -1215,9 +1215,22 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
         ((window.YICFLEETSEND && /[?&]beta=1\b/.test(location.search)) ? (() => { const to = (P.fx && P.fx.r && P.fx.r !== r) ? P.fx.r : '';
           // 🛰 Send it (Mark, 29 Nov – TEST on ?beta=1): opens Send a fleet with this ship ticked (and the "make it on" rock as the destination)
           return `<div class="row" style="margin-top:10px"><button type="button" class="dk-shipbtn" id="pp-ssend" data-to="${esc(to)}" style="cursor:pointer;padding:5px 12px;border:1px solid #8fe3ff;color:#8fe3ff">🛰 Send it${to ? ' to ' + esc(to) : ''} ▸</button><span class="src">after loading: finish the deliveries and launch it (🚀 Launch a fleet) – then this opens Send a fleet with ${esc(ship.name)} ticked</span></div>`; })() : '') +
+        ((STKT && S.calls.length) ? `<div class="row" style="margin-top:10px"><button type="button" class="dk-shipbtn" id="pp-sstk" style="cursor:pointer;padding:5px 12px">🗒️ Sticky</button><span class="src">puts this load on Skippys Sticky Wall as a to-do</span></div>` : '') +
         `<div class="hint">This only loads the ship. You fly it and unload it in the game yourself.</div></div>`;
     }
     m.innerHTML = h;
+    // 🗒️ Sticky – this load as a to-do note on Skippys Sticky Wall, on the pick-up rock (TEST on ?beta=1, Mark 29 Nov 2026)
+    { const sk = m.querySelector('#pp-sstk'); if (sk) sk.addEventListener('click', () => {
+      const tot2 = {}; S.calls.forEach((c) => c.items.forEach(([p, q]) => { tot2[p] = (tot2[p] || 0) + q; }));
+      const ps = Object.keys(tot2).sort((p1, p2) => tot2[p2] * g(p2) - tot2[p1] * g(p1)), list = ps.slice(0, 4).map((p) => k.amt(+p, tot2[p]) + ' ' + k.pname(+p)).join(', ') + (ps.length > 4 ? ' and ' + (ps.length - 4) + ' more' : '');
+      const to = (P.fx && P.fx.r && P.fx.r !== r) ? P.fx.r : '';
+      let a = []; try { a = JSON.parse(localStorage.getItem('sk_captains_log') || '[]'); if (!Array.isArray(a)) a = []; } catch (er) {}
+      let pp = null; for (let i = 0; i < 60 && !pp; i++) { const x = 2 + (i % 5) * 19.5, py = 10 + Math.floor(i / 5) * 140; if (!a.some((n) => n.py != null && Math.abs((n.x || 0) - x) < 8 && Math.abs(n.py - py) < 80)) pp = { x, py }; }
+      if (!pp) pp = { x: 2 + Math.random() * 70, py: 10 + Math.random() * 200 };
+      a.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text: 'Load ' + ship.name + (to ? ' for ' + to : '') + ': ' + list, added: Date.now(), done: false, x: pp.x, py: pp.py, rot: +(Math.random() * 4 - 2).toFixed(1), rock: +k.astId(r) || null, rockName: r || null });
+      try { localStorage.setItem('sk_captains_log', JSON.stringify(a)); } catch (er) {}
+      sk.textContent = '✓ On the Sticky Wall'; setTimeout(() => { sk.textContent = '🗒️ Sticky'; }, 2500);
+    }); }
     { const sx = m.querySelector('#pp-ssend'); if (sx) sx.addEventListener('click', () => { window.YICFLEETSEND.preset({ ships: [ship.id], toName: sx.dataset.to || '' }); k.S.mode = 'ship'; P.cmode = 'send'; S.msg = ''; k.render(); const sc = document.querySelector('#dk-ov .lb-scr'); if (sc) sc.scrollTop = 0; }); }
     const on = (id, ev, fn) => { const e = m.querySelector('#' + id); if (e) e.addEventListener(ev, fn); };
     m.querySelectorAll('[data-cmode]').forEach((b) => b.addEventListener('click', () => { P.cmode = b.dataset.cmode; S.msg = ''; k.render(); }));
