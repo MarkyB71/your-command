@@ -243,6 +243,24 @@
       const used = {}; cs.forEach((c) => { used[c.st.id] = (used[c.st.id] || 0) + 1; });
       Object.keys(used).forEach((id) => { const b = k.allB().find((x) => x.id === +id); if (!b || k.holds(b, DRILL) < used[id]) errs.push((b ? k.nm(b) : 'A storage') + ' doesn’t have ' + used[id] + ' Core Drill' + (used[id] > 1 ? 's' : '') + ' any more.'); });
       if (errs.length) throw new Error('Checked just before sending – nothing was sent:<br>• ' + errs.map(k.esc).join('<br>• '));
+      // (Mark, 29 Nov 08:35 – TEST on ?beta=1) samples he'd finished in the game made the whole approval fail with E6001
+      // incorrect status. Just before the wallet opens, read the samples fresh (no cache); if any to finish aren't 'being
+      // taken' any more, leave them out, update the list and stop – the player presses Approve again.
+      if (fs.length && /[?&]beta=1/.test(location.search)) {
+        say('Checking the game for samples already finished…');
+        let j = null;
+        try { j = await fetch('samples.php?core=1&fresh=1&wallet=' + encodeURIComponent(k.D().wallet || ''), { cache: 'no-store' }).then((r) => r.json()); } catch (e) { j = null; }
+        if (j && !j.error && Array.isArray(j.rows)) {
+          const st = {}; j.rows.forEach((r) => { st[r[0]] = r[6]; });
+          const gone = fs.filter((f) => st[f.dep] !== 1);
+          if (gone.length) {
+            gone.forEach((f) => { M.done[f.dep] = 1; });
+            M.samp = j.rows; M.sampAt = Date.now(); M.busy = false;
+            const left = fs.length - gone.length;
+            return say(gone.length + ' sample' + (gone.length > 1 ? 's were' : ' was') + ' already finished in the game – nothing was sent. List updated, now ' + left + ' to finish. Press Approve again.', true);
+          }
+        }
+      }
       const run = (name, data) => ({ contract_address: k.DISPATCHER, entry_point: 'run_system', calldata: [k.short(name), k.hex(data.length), ...data.map(k.hex)] });
       const calls = fd.map((f) => run('ResupplyFood', [5, f.src, k.SLOT, f.give, 1, f.crew])).concat(fs.map((f) => run('SampleDepositFinish', [7, f.dep, 1, f.crew]))
         .concat(cs.map((c) => run('SampleDepositStart', [4, c.e.ent, c.r, 5, c.st.id, k.SLOT, 1, c.crew.id]))));
