@@ -162,7 +162,7 @@
     const st = STEPS[i], r = st.c ? box(i) : null;
     if (!r || e.clientX < r.left - 6 || e.clientX > r.right + 6 || e.clientY < r.top - 6 || e.clientY > r.bottom + 6) return;
     moving = true;
-    setTimeout(() => { moving = false; if (card && STEPS[i] === st) show(i + 1, 1); }, 700);
+    setTimeout(() => { moving = false; if (card && STEPS[i] === st) moveOn(); }, 700);
   }
 
   function panelLeft(r) {
@@ -178,7 +178,7 @@
   function place() {
     if (!card) return;
     const st = STEPS[i], r = st.f ? box(i) : null;
-    if (st.w && st.w() && !moving) { moving = true; setTimeout(() => { moving = false; if (card && STEPS[i] === st) show(i + 1, 1); }, 900); }
+    if (st.w && st.w() && !moving) { moving = true; setTimeout(() => { moving = false; if (card && STEPS[i] === st) moveOn(); }, 900); }
     if (!r) {
       hl.className = 'none';
       card.style.left = Math.max(12, (innerWidth - card.offsetWidth) / 2) + 'px';
@@ -211,11 +211,27 @@
     card.style.left = left + 'px'; card.style.top = top + 'px';
   }
 
-  function show(k, dir) {
+  // Back / Next keep a trail of the steps actually shown, so Back then Next always returns you to where you were
+  // (Chrome test, 29 Nov: Back from Reorient Camera then Next landed on "Pick a lot" again).
+  let hist = [], fwd = [];
+  const showable = j => !STEPS[j].w && !(STEPS[j].f && !box(j));
+  function next() {
+    if (i === STEPS.length - 1) { stop(); return; }
+    hist.push(i);
+    while (fwd.length) { const j = fwd.pop(); if (showable(j)) { show(j, 1, true); return; } }
+    show(i + 1, 1);
+  }
+  function back() {
+    while (hist.length) { const j = hist.pop(); if (j === 0 || showable(j)) { fwd.push(i); show(j, -1, true); return; } }
+  }
+  // the player did it (clicked the part, or got where the step asked): straight on, forget any Back trail
+  function moveOn() { hist.push(i); fwd = []; show(i + 1, 1); }
+
+  function show(k, dir, exact) {
     // a waiting step shows until the player gets there; anything else is skipped when it isn't on screen
     // going Back passes over the "your turn" steps (Mark, 29 Nov: Back from Reorient Camera landed on Pick a lot)
     const skip = n => (STEPS[n].w ? (dir === -1 || STEPS[n].w()) : (STEPS[n].f && !box(n)));
-    while (k > 0 && k < STEPS.length - 1 && skip(k)) k += dir || 1; // skip anything not on screen (or already done)
+    if (!exact) while (k > 0 && k < STEPS.length - 1 && skip(k)) k += dir || 1; // skip anything not on screen (or already done)
     i = Math.max(0, Math.min(STEPS.length - 1, k));
     const st = STEPS[i], last = i === STEPS.length - 1;
     seen.add(i);
@@ -252,8 +268,8 @@
     if (!card) return;
     // keep the tour's keys away from the game (arrows move the camera)
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); stop(); }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); i === STEPS.length - 1 ? stop() : show(i + 1, 1); }
-    else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); if (i > 0) show(i - 1, -1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); next(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); back(); }
   }
 
   function start() {
@@ -266,15 +282,16 @@
       const a = e.target.closest && e.target.closest('[data-a]');
       if (!a) return;
       if (a.dataset.a === 'x') stop();
-      else if (a.dataset.a === 'b') show(i - 1, -1);
+      else if (a.dataset.a === 'b') back();
       else if (i === STEPS.length - 1) stop();
-      else show(i + 1, 1);
+      else next();
     });
     document.body.appendChild(hl); document.body.appendChild(card);
     addEventListener('resize', place);
     document.addEventListener('keydown', keys, true);
     document.addEventListener('click', clicked, true);
     timer = setInterval(place, 500); // the game's panels move about
+    hist = []; fwd = [];
     show(0, 1);
   }
 
