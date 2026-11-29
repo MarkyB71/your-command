@@ -54,6 +54,13 @@
   const SIDE = ['Asteroid Management', 'Filter Asteroids', 'Favorites', 'Lot Info', 'Building Management', 'Docked Ships', 'Asteroid Info', 'Orbiting Ships', 'Resources', 'Filter Lots', 'Asteroid Chat', 'My Crews', 'My Assets', 'Asteroid Details', 'Asteroid Markets', 'Advanced Search'];
   const sideBar = () => union(SIDE.map(n => tip(n)()).filter(Boolean));
   // the big asteroid name bottom left: from its "…-type" line, up until the block also holds the name
+  // on the belt, the picked asteroid's name and picture sit bottom left – click the picture to zoom in
+  const rockPic = () => {
+    const r = rockName();
+    if (!r) return null;
+    const right = r.left + Math.max(r.width, 240), bottom = Math.min(innerHeight - 10, r.bottom + 190);
+    return { left: r.left, top: r.top, right, bottom, width: right - r.left, height: bottom - r.top };
+  };
   const lotPicked = () => !!(tip('Lot Info')() || tip('Deselect Lot')());
   // the belt view has Asteroid Info too (Mark's screen, 29 Nov), so "zoomed in on an asteroid" = an asteroid-only button is there
   const rockButtons = () => !!['Resources', 'Asteroid Chat', 'Orbiting Ships', 'Filter Lots'].find(n => tip(n)());
@@ -86,7 +93,7 @@
     { f: tip('Advanced Search'), t: 'Advanced Search', b: 'Search the whole belt – asteroids, lots, crews, ships and more.' },
     // the asteroid
     { w: () => !lotPicked(), f: tip('Deselect Lot'), t: 'Back to the asteroid', b: 'You have a lot picked. Click Deselect Lot to let go of it, so we can look at the whole asteroid first.' },
-    { w: asteroidView, t: 'Pick an asteroid', b: 'Click an asteroid on the map to zoom in on it – Adalia Prime is the big one in the middle. The tour carries on when you get there.' },
+    { w: asteroidView, f: rockPic, t: 'Pick an asteroid', b: 'Click an asteroid on the map – Adalia Prime is the big one in the middle. Then click its picture at the bottom left to zoom in on it. The tour carries on when you get there.' },
     { f: tip('Asteroid Info'), c: 1, t: 'Asteroid Info', b: 'Facts about the asteroid you’re looking at.' },
     { f: tip('Orbiting Ships'), c: 1, t: 'Orbiting Ships', b: 'Ships in orbit round this asteroid.' },
     { f: tip('Resources'), c: 1, t: 'Resources', b: 'What can be mined on this asteroid.' },
@@ -168,7 +175,8 @@
     // tall narrow things (the side bar buttons): put the card beside them, otherwise below / above
     let left, top;
     if (r.height > r.width * 2 || r.left > innerWidth - 120) {
-      left = r.left - p - 14 - cw;
+      // leave room for the game's own hover name, which pops up just left of the side bar buttons (Mark, 29 Nov)
+      left = r.left - p - 220 - cw;
       if (left < 12) left = r.right + p + 14;
       top = r.top + r.height / 2 - ch / 2;
     } else {
