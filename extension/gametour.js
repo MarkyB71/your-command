@@ -105,7 +105,7 @@
     { f: tip('Filter Lots'), c: 1, t: 'Filter Lots', b: 'Choose which lots are highlighted on the asteroid.' },
     { f: tip('Asteroid Chat'), c: 1, t: 'Asteroid Chat', b: 'Talk to other players on this asteroid.' },
     { f: tip('Asteroid Details'), t: 'Asteroid Details', b: 'More about this asteroid, with its log of what’s happened there. It opens a big window – close it with the ✕.' },
-    { f: tip('Asteroid Markets'), c: 1, t: 'Asteroid Markets', b: 'What’s being bought and sold on this asteroid. Adalia Prime has markets from the start.' },
+    { f: tip('Asteroid Markets'), c: 1, t: 'Asteroid Markets', b: 'What’s being bought and sold on this asteroid’s marketplaces.' },
     { f: rockName, t: 'This asteroid', b: 'The asteroid you’re looking at, with its size and type.' },
     { f: id('yic-rocktop'), t: 'Buildings card', b: 'Added by the Command Deck extension: your buildings on this asteroid. Pick one and the game jumps straight to it.' },
     // a lot
