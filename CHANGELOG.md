@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 29 Nov 2026 – Logistics Hub › Core samples: a crew with a full schedule can now finish its samples (the game allows it – only new samples need room in the 24-hour queue). And just before the wallet opens, the page checks for samples you've already finished in the game; if there are any, nothing is sent, the list is updated and you press Approve again (before, one already-finished sample made the whole approval fail with "incorrect status").
+
 ## 28 Nov 2026 – Logistics Hub › Production: plans now pick the recipes that fill the least storage over the whole chain (1 kt of Fused Quartz went from 1013% of the warehouse to about 1% – Silica now comes from Olivine Enhanced Weathering, not the Pidgeon Process). Every step has a drop-down to swap its recipe (★ = least storage), and a plan that won't fit offers ✂ Make it in rounds.
 
 ## 28 Nov 2026 – Crew Quarters: new ↕ Order drop-down beside 🍽 Feed crews – ready first then soonest ready, crew number, crew name, asteroid (a heading per rock), ship (crews aboard first, a heading per ship), hungriest first, most crewmates. Remembered in your browser.

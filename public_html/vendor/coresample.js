@@ -21,9 +21,9 @@
   const M = { feed: {}, done: {}, rock: '', res: 0, pick: {}, rsel: {}, drill: {}, crew: {}, fin: {}, busy: false, msg: '', msgErr: false, samp: null, sampAt: 0, err: '', ab: {} };
   const now = () => Date.now() / 1000;
   const when = (t) => new Date(t * 1000).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  // (Mark, 29 Nov 08:50 – TEST on ?beta=1) a crew with a FULL schedule can still finish – he showed it in the game. So on
-  // test the 24 h queue limit is off for finishing (it still applies to taking new samples).
-  const FINLIM = () => /[?&]beta=1/.test(location.search) ? Infinity : 86400;
+  // (Mark, 29 Nov 08:50 – LIVE 29 Nov, tested on ?beta=1) a crew with a FULL schedule can still finish – he showed it in the game. So the
+  // 24 h queue limit is off for finishing (it still applies to taking new samples).
+  const FINLIM = () => Infinity;
   const lotIdx = (id) => Math.floor(id / 4294967296);
 
   function loadSamples(force) {
@@ -246,10 +246,10 @@
       const used = {}; cs.forEach((c) => { used[c.st.id] = (used[c.st.id] || 0) + 1; });
       Object.keys(used).forEach((id) => { const b = k.allB().find((x) => x.id === +id); if (!b || k.holds(b, DRILL) < used[id]) errs.push((b ? k.nm(b) : 'A storage') + ' doesn’t have ' + used[id] + ' Core Drill' + (used[id] > 1 ? 's' : '') + ' any more.'); });
       if (errs.length) throw new Error('Checked just before sending – nothing was sent:<br>• ' + errs.map(k.esc).join('<br>• '));
-      // (Mark, 29 Nov 08:35 – TEST on ?beta=1) samples he'd finished in the game made the whole approval fail with E6001
+      // (Mark, 29 Nov 08:35 – LIVE 29 Nov, tested on ?beta=1) samples he'd finished in the game made the whole approval fail with E6001
       // incorrect status. Just before the wallet opens, read the samples fresh (no cache); if any to finish aren't 'being
       // taken' any more, leave them out, update the list and stop – the player presses Approve again.
-      if (fs.length && /[?&]beta=1/.test(location.search)) {
+      if (fs.length) {
         say('Checking the game for samples already finished…');
         let j = null;
         try { j = await fetch('samples.php?core=1&fresh=1&wallet=' + encodeURIComponent(k.D().wallet || ''), { cache: 'no-store' }).then((r) => r.json()); } catch (e) { j = null; }
