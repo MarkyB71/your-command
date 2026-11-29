@@ -434,7 +434,14 @@
           n +
           '</div><div class="a" style="font-size:12px">' +
           t +
-          '</div></a>'
+          '</div>' +
+          // small ✅ Finish all link inside the Ready to collect card (Mark, 29 Nov – beta first)
+          (k === 'collect' && n && window.YICFINALL && /[?&]beta=1\b/.test(location.search)
+            ? '<span role="link" tabindex="0" data-finhref="' +
+              APP.esc(location.pathname + '?' + ((u) => (['feed', 'mk', 'q', 'rock'].forEach((x) => u.delete(x)), u.set('dock', '1'), u.set('fin', '1'), u.toString()))(new URLSearchParams(location.search))) +
+              '" style="display:inline-block;margin-top:6px;font-size:11px;font-weight:600;color:#3fd68a;border:1px solid #3fd68a;border-radius:5px;padding:1px 7px;cursor:pointer">✅ Finish all ▸</span>'
+            : '') +
+          '</a>'
         );
       }).join('') +
       '</div>';
@@ -467,12 +474,6 @@
             (new Set(L.map((x) => x.a)).size > 1 ? 's' : '')
           : cnt(k)) +
         ')</span>' +
-        // ✅ Finish all link on Ready to collect (Mark, 29 Nov – beta first)
-        (k === 'collect' && window.YICFINALL && /[?&]beta=1\b/.test(location.search)
-          ? ' <a href="' +
-            APP.esc(location.pathname + '?' + ((u) => (['feed', 'mk', 'q', 'rock'].forEach((x) => u.delete(x)), u.set('dock', '1'), u.set('fin', '1'), u.toString()))(new URLSearchParams(location.search))) +
-            '" style="margin-left:10px;font-size:14px;font-weight:600;color:#3fd68a;text-decoration:none;border:1px solid #3fd68a;border-radius:6px;padding:2px 10px">✅ Finish all ▸</a>'
-          : '') +
         '</h2><div class="note" style="padding:0 0 8px">' +
         d +
         '</div><div class="wrap"><table><thead><tr><th>' +
@@ -991,6 +992,8 @@
   // Jump links on Today's workload ("Waiting to accept" etc.): scroll only the box the list is in, not the whole page as
   // well – the browser's own jump scrolled both, so the list sat under the top bar and the scroll stuck (Mark, 13 Nov)
   document.addEventListener('click', (e) => {
+    const f = e.target.closest && e.target.closest('[data-finhref]'); // ✅ Finish all in the Ready to collect card
+    if (f) { e.preventDefault(); e.stopPropagation(); location.href = f.getAttribute('data-finhref'); return; }
     const a = e.target.closest && e.target.closest('a[href^="#al-"]');
     if (!a) return;
     const h = document.getElementById(a.getAttribute('href').slice(1));
