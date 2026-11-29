@@ -171,6 +171,31 @@
     else sub.innerHTML = '<div class="card"><div class="src">Storage tidy – coming soon</div></div>';
   }
 
+  // 📌 Start page (Mark, 29 Nov – in test ?beta=1): each player picks which screen the Hub opens on.
+  // Saved in this browser only (localStorage) – nothing held on the server.
+  const SPKEY = 'sk_hub_start', SPOK = ['home', 'tidy', 'feed', 'make', 'ship', 'mine', 'core', 'fin'];
+  const SPBETA = /[?&]beta=1\b/.test(location.search);
+  function startGet() { try { const v = localStorage.getItem(SPKEY); return SPOK.includes(v) ? v : ''; } catch (e) { return ''; } }
+  function startPin(lb, mode, render) {
+    let b = lb.querySelector('.lb-pin');
+    if (!SPBETA) { if (b) b.remove(); return; }
+    if (!b) {
+      b = document.createElement('button'); b.type = 'button'; b.className = 'lb-pin';
+      b.style.cssText = 'all:unset;box-sizing:border-box;position:absolute;z-index:3;right:16px;bottom:12px;cursor:pointer;padding:4px 10px;border-radius:7px;border:1px solid #6b4e24;background:rgba(20,14,6,.92);color:#ffd28a;font:600 12px/1.2 system-ui,sans-serif';
+      lb.querySelector('.lb-vs').appendChild(b);
+      b.addEventListener('click', () => {
+        const m = b.dataset.m, cur = startGet();
+        try { if (cur === m) localStorage.removeItem(SPKEY); else localStorage.setItem(SPKEY, m); } catch (e) {}
+        render();
+      });
+    }
+    const is = startGet() === mode;
+    b.dataset.m = mode;
+    b.textContent = is ? '📌 Your start page' : '📌 Start here';
+    b.title = is ? 'The Hub opens on this screen. Click to go back to the usual start (Storage).' : 'Open the Hub on this screen every time (saved in this browser)';
+    b.style.background = is ? '#ffb03b' : 'rgba(20,14,6,.92)'; b.style.color = is ? '#1a1000' : '#ffd28a';
+  }
+
   function wire(root, S, render) {
     root.querySelectorAll('[data-lb]').forEach((b) => b.addEventListener('click', () => {
       S.mode = b.dataset.lb; S.ship = null; render();
@@ -181,7 +206,7 @@
   // called at the top of dock.js render(): draws the bridge, returns the viewscreen to draw the tool into
   function screen(main, S, render) {
     if (!document.getElementById('lb-css')) { const st = document.createElement('style'); st.id = 'lb-css'; st.textContent = CSS; document.head.appendChild(st); }
-    if (!S.mode) S.mode = 'tidy'; // Storage opens first (LIVE 21 Nov 2026)
+    if (!S.mode) S.mode = (SPBETA && startGet()) || 'tidy'; // Storage opens first (LIVE 21 Nov 2026) unless the player picked a 📌 start page
     const mode = S.mode === 'ship' || S.mode === 'feed' || S.mode === 'home' || S.mode === 'tidy' || (S.mode === 'mine' && window.YICMINE) || (S.mode === 'core' && window.YICCORE) || (S.mode === 'fin' && window.YICFINALL) ? S.mode : 'make';
     let lb = main.querySelector('.lb');
     if (!lb) {
@@ -195,6 +220,7 @@
       `<button type="button" class="lb-chair${mode === 'home' ? ' on' : ''}" data-lb="home" title="The logistics officer's chair – what needs doing">${CHAIR}<span class="lb-cl">What needs doing</span></button>` +
       st.slice(half).join('');
     lb.querySelector('.lb-plate').textContent = TITLE[mode];
+    startPin(lb, mode, render);
     wire(lb.querySelector('.lb-deck'), S, render);
     const scr = lb.querySelector('#lb-scr');
     if (mode === 'home') { home(scr, S, render); return null; }

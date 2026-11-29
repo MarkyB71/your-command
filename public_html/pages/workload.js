@@ -718,7 +718,11 @@
       WB: [wh, wh === 1 ? 'warehouse' : 'warehouses', 'Contents · Deliveries · Leases', ''],
     };
   }
-  let brLog = false,
+  // 📌 Start page (Mark, 29 Nov – in test ?beta=1): the Bridge viewscreen opens on the system map or Today's workload,
+  // whichever the player picked. Saved in this browser only (localStorage).
+  const SPKEY = 'sk_bridge_start', SPBETA = /[?&]beta=1\b/.test(location.search);
+  const spGet = () => { try { return localStorage.getItem(SPKEY) === 'log' ? 'log' : 'map'; } catch (e) { return 'map'; } };
+  let brLog = SPBETA && spGet() === 'log',
     brTop = 0;
   function drawBridge(m) {
     if (!document.getElementById('br-css')) {
@@ -777,8 +781,28 @@
     const chair = br.querySelector('.brs-chair'),
       plate = vs.querySelector('.brs-plate');
     // remember the choice: the page redraws when deliveries finish loading (Mark: workload "loads then goes back")
+    let pin = null;
+    if (SPBETA) {
+      pin = document.createElement('button');
+      pin.type = 'button';
+      pin.style.cssText = 'all:unset;box-sizing:border-box;position:absolute;z-index:3;right:16px;bottom:12px;cursor:pointer;padding:4px 10px;border-radius:7px;border:1px solid #2f4a63;font:600 12px/1.2 system-ui,sans-serif';
+      vs.appendChild(pin);
+      pin.addEventListener('click', () => {
+        try { if (brLog) localStorage.setItem(SPKEY, 'log'); else localStorage.removeItem(SPKEY); } catch (e) {}
+        pinShow();
+      });
+    }
+    const pinShow = () => {
+      if (!pin) return;
+      const is = spGet() === (brLog ? 'log' : 'map');
+      pin.textContent = is ? '📌 Your start page' : '📌 Start here';
+      pin.title = is ? 'The Bridge opens on this screen' : 'Open the Bridge on this screen every time (saved in this browser)';
+      pin.style.background = is ? '#8fe3ff' : 'rgba(12,17,24,.92)';
+      pin.style.color = is ? '#06101a' : '#8fe3ff';
+    };
     const setLog = (on) => {
       brLog = on;
+      pinShow();
       const map = vs.querySelector(':scope > div:not(.brs-plate):not(.brs-log)');
       let log = vs.querySelector('.brs-log');
       if (!on) {
@@ -803,6 +827,7 @@
     };
     chair.addEventListener('click', () => setLog(!brLog));
     if (brLog) setLog(true);
+    pinShow();
     br.querySelectorAll('.st').forEach((b) =>
       b.addEventListener('click', () => {
         if (window.YICgoDeck) return window.YICgoDeck(b.dataset.deck);
