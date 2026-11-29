@@ -143,7 +143,7 @@
       t('feed', N.feed == null ? N.hungry : N.feed, (N.hungry ? N.hungry + ' hungry · ' : '') + 'crews that could be fed', 'Feed crews ▸', N.hungry > 0) +
       t('make', N.idle, 'idle refineries, factories, bioreactors and shipyards', 'Make on this rock ▸', false) +
       t('ship', N.docked, 'ships docked – ready to load', 'Load a ship ▸', false) +
-      // ✅ Finish all (Mark, 29 Nov – TEST ONLY, vendor/finishall.js): every crew's ready items in one approval
+      // ✅ Finish all (Mark, 29 Nov – LIVE 29 Nov, vendor/finishall.js): every crew's ready items in one approval
       (window.YICFINALL ? (() => { const n = window.YICFINALL.count(); return t('fin', n == null ? '…' : n, 'ready to finish – every crew', 'Finish all ▸', n > 0); })() : '') +
       (window.YICMINE ? t('mine', window.YICMINE.count() == null ? '…' : window.YICMINE.count(), 'idle extractors with a core sample to mine', 'Mining ▸', false) : '') +
       '</div></div>' + delsCard(S);

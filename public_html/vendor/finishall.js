@@ -1,4 +1,4 @@
-/* ✅ Finish all – Logistics Hub (Mark, 29 Nov 2026) – TEST ONLY (?beta=1)
+/* ✅ Finish all – Logistics Hub (Mark, 29 Nov 2026) – LIVE 29 Nov 2026 (tested on ?beta=1 by Mark – a real approval worked)
    "In game a crew can have multiple actions that need finishing and the game gives a finish all prompt. Can we incorporate
    that into the deck somewhere so I can click on finish all actions on all crews?" – Mark asked for it in the Hub AND as a
    card in the extension's deck strip (which opens this page with ?dock=1&fin=1).
@@ -18,7 +18,6 @@
    Nothing is sent until the player presses Approve AND approves in the wallet. */
 (function () {
   'use strict';
-  if (!/[?&]beta=1\b/.test(location.search)) return; // TEST ONLY
   const K = () => window.YICDOCK, Y = () => window.YIC || {};
   const MAXCALLS = 80; // one wallet approval – bigger batches are split
   const F = { pick: {}, done: {}, busy: false, msg: '', msgErr: false, samp: null, sampAt: 0, err: '', open: {} };
@@ -99,7 +98,7 @@
     const by = {}; all.forEach((o) => { (by[o.crew] = by[o.crew] || []).push(o); if (F.pick[o.key] == null) F.pick[o.key] = true; });
     const ids = Object.keys(by).map(Number).sort((a, b) => crewNm(a).localeCompare(crewNm(b)));
     const picked = all.filter((o) => F.pick[o.key]);
-    let h = `<div class="card"><h2><span class="n">✅</span>Finish all ready items – every crew <span style="color:var(--amber);font-size:12px">TEST</span></h2>` +
+    let h = `<div class="card"><h2><span class="n">✅</span>Finish all ready items – every crew</h2>` +
       '<div class="src">The same as the game’s <b>Finish All Ready Items</b>, but for all your crews at once, in one approval: processes, extractions, construction, deliveries, core samples and arrivals.</div>' +
       (F.err ? `<div class="src" style="color:var(--red);margin-top:8px">${esc(F.err)}</div>` : '') + '</div>';
     if (!all.length) h += '<div class="card"><div class="src"><span class="ok">✓ Nothing ready to finish.</span> Press ↻ Check the game again if you think there should be.</div></div>';

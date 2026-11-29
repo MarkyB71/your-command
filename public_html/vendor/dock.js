@@ -685,7 +685,7 @@ ${R.map(route).join('')}
     // 🗄 Storage tidy (Mark, 10 Nov – moved into the hub; LIVE 13 Nov 2026)
     if (LB && S.mode === 'tidy' && LB.storage) { LB.storage(m, S, render); return; } // Storage console: tidy · Storage Management · Deliveries (Mark, 14 Nov – now live)
     if (LB && S.mode === 'tidy' && window.YICTIDY) { window.YICTIDY.render(m); return; }
-    if (LB && S.mode === 'fin' && window.YICFINALL) { window.YICFINALL.render(m); return; } // ✅ Finish all (Mark, 29 Nov – TEST ONLY)
+    if (LB && S.mode === 'fin' && window.YICFINALL) { window.YICFINALL.render(m); return; } // ✅ Finish all (Mark, 29 Nov – LIVE 29 Nov)
     if (LB && S.mode === 'core' && window.YICCORE) { window.YICCORE.render(m); return; } // 🧪 Core samples (Mark, 27 Nov – LIVE 27 Nov)
     if (LB && S.mode === 'mine' && window.YICMINE) { window.YICMINE.render(m); return; } // ⛏ Mining (Mark, 26 Nov – LIVE 27 Nov)
     if (LB && window.YICPROD && S.mode !== 'feed') { window.YICPROD.render(m, S.mode === 'ship' ? 'ship' : 'make'); return; } // Cargo bay uses it too (Mark, 9 Nov)
@@ -993,7 +993,7 @@ ${`<details class="dkp-fold"${window.YICplanOpen ? ' open' : ''} ontoggle="windo
   // ---------- start ----------
   function start() {
     if (/[?&]feed=1\b/.test(location.search)) S.mode = 'feed'; // from Crew Quarters' "Feed crews" button
-    if (/[?&]fin=1\b/.test(location.search)) S.mode = 'fin'; // from the extension's ✅ Finish all card (TEST ONLY)
+    if (/[?&]fin=1\b/.test(location.search)) S.mode = 'fin'; // from the extension's ✅ Finish all card (LIVE 29 Nov)
     // from a Captain's log box (Mark, 13 Nov – now live): ?mk=product&q=amount&rock=name opens Production filled in
     { const u = new URLSearchParams(location.search); if (u.get('mk')) { /* LIVE 13 Nov 2026 */ S.mode = 'make'; window.YICPRODGO = { p: +u.get('mk'), q: +u.get('q') || 0, rock: u.get('rock') || '' }; ['mk', 'q', 'rock'].forEach((x) => u.delete(x)); try { history.replaceState(null, '', location.pathname + '?' + u.toString()); } catch (e) {} } } // used once – a reload opens the Hub normally (Mark, 21 Nov)
     build();

@@ -8,7 +8,7 @@
    Uses the hub's helpers (window.YICDOCK from vendor/dock.js); drawn on the viewscreen by vendor/hubbridge.js. */
 (function () {
   'use strict';
-  // ✅ Finish all (Mark, 29 Nov – TEST ONLY, only when vendor/finishall.js is loaded): finished processes and ready moves get
+  // ✅ Finish all (Mark, 29 Nov – LIVE 29 Nov): finished processes and ready moves get
   // a button to the Hub's Finish all page – every crew's ready items in one approval
   const finBtn = () => (window.YICFINALL ? ' <button type="button" class="dk-shipbtn" data-gofin="1" style="cursor:pointer;margin-left:6px;color:#3fd68a;border-color:#3fd68a">✅ Finish all ▸</button>' : '');
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-gofin]'); if (!b || !window.YICDOCK) return; e.preventDefault(); window.YICDOCK.S.mode = 'fin'; window.YICDOCK.render(); const sc = document.querySelector('#dk-ov .lb-scr'); if (sc) sc.scrollTop = 0; });
