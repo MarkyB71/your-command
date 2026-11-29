@@ -363,7 +363,7 @@ export function drawChain(m){
         let pp=null;for(let i=0;i<60&&!pp;i++){const x=2+(i%5)*19.5,py=10+Math.floor(i/5)*140;if(!a.some(n=>n.py!=null&&Math.abs((n.x||0)-x)<8&&Math.abs(n.py-py)<80))pp={x,py}}
         if(!pp)pp={x:2+Math.random()*70,py:10+Math.random()*200};
         const nid=uid('n');a.push({id:nid,text:'Make '+fu(S.prod,S.amt)+' '+N[S.prod],added:Date.now(),done:false,x:pp.x,py:pp.py,rot:+(Math.random()*4-2).toFixed(1),rock:rk,rockName:rn});
-        ord.reverse().forEach((nm,i)=>{const id=uid(i);a.push({id,kind:'proc',proc:nm,runs:Math.max(1,Math.min(9999,Math.ceil(run[nm]-1e-9))),rock:rk,rockName:rn,added:Date.now(),x:Math.min(78,pp.x+19+i*1.2),py:pp.py+i*22,rot:0});L.push([nid,id])});
+        ord.reverse().forEach((nm,i)=>{const id=uid(i);a.push({id,kind:'proc',proc:nm,runs:Math.max(1,Math.ceil(run[nm]-1e-9)),rock:rk,rockName:rn,added:Date.now(),x:Math.min(78,pp.x+19+i*1.2),py:pp.py+i*22,rot:0});L.push([nid,id])});
         try{localStorage.setItem(KEY,JSON.stringify(a));localStorage.setItem(LKEY,JSON.stringify(L))}catch(e){}
         say('✓ '+ord.length+' on the Sticky Wall')});
       bar.appendChild(sb)}
