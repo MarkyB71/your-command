@@ -11,8 +11,8 @@
      ReceiveDelivery(delivery, crew)                → [9, delivery, 1, crew]        sent (status 4), arrival time passed
      SampleDepositFinish(deposit, crew)             → [7, deposit, 1, crew]         core sample being taken, time passed
      TransitBetweenFinish(crew)                     → [1, crew]                      ship / escape module arrived
-   Crew used: the crew that controls the building (deliveries: the destination's, else the sender's; ships: the ship's
-   controller; samples: the sample's crew). Surface and resource scans are left to the game.
+   Crew used: the crew that controls the building (deliveries: the destination's, else the sender's; arrivals: the crew
+   on board – the game needs that one; samples: the sample's crew). Mark: any crew can finish the others. Surface and resource scans are left to the game.
    One refused call fails the whole approval, so: game data must be under 30 minutes old, items finished from here are
    left out until the game catches up, and samples are read fresh just before the wallet opens.
    Nothing is sent until the player presses Approve AND approves in the wallet. */
@@ -75,7 +75,9 @@
     // ships and escape modules that have arrived
     (d.ships || []).forEach((s) => {
       if (s.sst !== 'f' || !s.arrT || s.arrT > t) return;
-      add({ key: 't' + s.crewId, crew: s.crewId, sys: 'TransitBetweenFinish', data: [1, s.crewId], what: '🚀 Arrival – ' + (s.name || 'ship'), where: 'arrived at ' + ((d.owned || []).find((a) => a.id === s.dId) ? ((d.owned.find((a) => a.id === s.dId).Name || {}).name || 'Asteroid #' + s.dId) : 'Asteroid #' + s.dId) });
+      // the crew ON BOARD finishes the arrival (Mark, 29 Nov: any crew can finish other things, maybe not arrivals)
+      const aboard = (d.crewsRaw || []).filter((c) => { const l = (c.Location && c.Location.location) || {}; return l.label === 6 && l.id === s.id; }).map((c) => c.id);
+      (aboard.length ? aboard : [s.crewId]).forEach((cid) => add({ key: 't' + cid, crew: cid, sys: 'TransitBetweenFinish', data: [1, cid], what: '🚀 Arrival – ' + (s.name || 'ship'), where: 'arrived at ' + ((d.owned || []).find((a) => a.id === s.dId) ? ((d.owned.find((a) => a.id === s.dId).Name || {}).name || 'Asteroid #' + s.dId) : 'Asteroid #' + s.dId) }));
     });
     (d.crewsRaw || []).forEach((c) => {
       const loc = (c.Location && c.Location.location) || {}, sh = c.Ship || {};
