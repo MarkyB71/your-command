@@ -51,10 +51,11 @@
     const bs = s && s.parentElement ? [...s.parentElement.querySelectorAll('button')] : [];
     return bs.length ? rectOf(bs[bs.length - 1]) : null;
   };
-  const SIDE = ['Asteroid Info', 'Orbiting Ships', 'Resources', 'Filter Lots', 'Asteroid Chat', 'My Crews', 'My Assets', 'Asteroid Details', 'Asteroid Markets', 'Advanced Search'];
+  const SIDE = ['Lot Info', 'Building Management', 'Docked Ships', 'Asteroid Info', 'Orbiting Ships', 'Resources', 'Filter Lots', 'Asteroid Chat', 'My Crews', 'My Assets', 'Asteroid Details', 'Asteroid Markets', 'Advanced Search'];
   const sideBar = () => union(SIDE.map(n => tip(n)()).filter(Boolean));
   // the big asteroid name bottom left: from its "…-type" line, up until the block also holds the name
-  const onRock = () => !!tip('Asteroid Info')();
+  const onRock = () => !!(tip('Asteroid Info')() || tip('Lot Info')() || tip('Resources')());
+  const timeBar = () => union(['Rewind', 'Pause', 'Fast Forward', 'Toggle Time Simulation'].map(n => tip(n)()).filter(Boolean));
   // the game's start screen (menu with PLAY / STORE / HELP … ASSET PORTAL) – the tour is for the screen behind it
   const launcher = () => !!textEl(/^asset portal$/i);
   const playBtn = () => { const e = textEl(/^play$/i, r => r.top > innerHeight / 2); return e ? upTo(e, 120, 120) : null; };
@@ -77,6 +78,10 @@
     // on the belt view the asteroid buttons aren't there yet: ask them to zoom in on one (skipped if already zoomed in)
     { w: onRock, t: 'Pick an asteroid', b: 'Click an asteroid on the map to zoom in on it – Adalia Prime is the big one in the middle. The tour carries on when you get there.' },
     { f: tip('Asteroid Info'), c: 1, t: 'Asteroid Info', b: 'Facts about the asteroid you’re looking at.' },
+    // when a lot is picked the side bar shows the lot's buttons instead (seen on Mark's screen, 29 Nov)
+    { f: tip('Lot Info'), c: 1, t: 'Lot Info', b: 'Details of the lot you’ve picked.' },
+    { f: tip('Building Management'), c: 1, t: 'Building Management', b: 'Run the building on this lot.' },
+    { f: tip('Docked Ships'), c: 1, t: 'Docked Ships', b: 'Ships docked at this lot.' },
     { f: tip('Orbiting Ships'), c: 1, t: 'Orbiting Ships', b: 'Ships in orbit round this asteroid.' },
     { f: tip('Resources'), c: 1, t: 'Resources', b: 'What can be mined on this asteroid.' },
     { f: tip('Filter Lots'), c: 1, t: 'Filter Lots', b: 'Choose which lots are highlighted on the asteroid.' },
@@ -87,6 +92,10 @@
     { f: tip('Asteroid Markets'), c: 1, t: 'Asteroid Markets', b: 'What’s being bought and sold on this asteroid.' },
     { f: tip('Advanced Search'), t: 'Advanced Search', b: 'Search the whole belt – asteroids, lots, crews, ships and more.' },
     { f: rockName, t: 'This asteroid', b: 'The asteroid you’re looking at, with its size and type.' },
+    { f: tip('Deselect Lot'), t: 'Deselect Lot', b: 'Lets go of the lot you picked, back to the whole asteroid.' },
+    { f: tip('Reorient Camera'), t: 'Reorient Camera', b: 'Turns the camera back to a normal view if you get lost.' },
+    { f: timeBar, t: 'Time controls', b: 'Look at the map forwards or back in time. It only changes what you see, not the game.' },
+    { f: tip('Go Fullscreen'), t: 'Fullscreen', b: 'Fills the whole screen with the game.' },
     { f: tip('Back to Belt'), t: 'Back to Belt', b: 'Zooms back out to the whole asteroid belt.' },
     { f: id('yic-s'), t: 'Skippy’s Command Deck', b: 'Added by the Command Deck extension. Opens your Command Deck tab.' },
     { f: id('yic-sc'), t: 'The SkippyChain', b: 'Opens The SkippyChain on your Command Deck – the full production chain for any product.' },
@@ -119,6 +128,7 @@
   const box = k => { try { const r = STEPS[k].f ? STEPS[k].f() : null; return vis(r) ? r : null; } catch (e) { return null; } };
 
   let i = 0, hl = null, card = null, timer = null, moving = false;
+  const missed = new Set();
   // a click on the part we're pointing at goes through to the game as normal, then the tour moves on
   function clicked(e) {
     if (!card || card.contains(e.target) || moving) return;
@@ -161,7 +171,7 @@
 
   function show(k, dir) {
     const skip = n => (STEPS[n].f && !box(n)) || (STEPS[n].w && STEPS[n].w());
-    while (k > 0 && k < STEPS.length - 1 && skip(k)) k += dir || 1; // skip anything not on screen (or already done)
+    while (k > 0 && k < STEPS.length - 1 && skip(k)) { if (dir !== -1) missed.add(STEPS[k].t); k += dir || 1; } // skip anything not on screen (or already done)
     i = Math.max(0, Math.min(STEPS.length - 1, k));
     const st = STEPS[i], last = i === STEPS.length - 1;
     card.innerHTML = '<h4></h4><div class="yt-t"></div><div class="yt-n"></div><div class="yt-b">' +
@@ -171,6 +181,13 @@
     card.querySelector('h4').textContent = st.t;
     card.querySelector('.yt-t').textContent = st.b + (st.c ? ' Click it to have a look – or press Next.' : '');
     card.querySelector('.yt-n').textContent = 'Step ' + (i + 1) + ' of ' + STEPS.length;
+    // TESTING ONLY: on the last step, list what was skipped and the button names the game has right now
+    if (last) {
+      const d = document.createElement('div'); d.className = 'yt-n';
+      const names = [...new Set([...document.querySelectorAll('[data-tooltip-content]')].filter(e => vis(e.getBoundingClientRect())).map(e => e.getAttribute('data-tooltip-content')))];
+      d.textContent = 'Test info – skipped: ' + ([...missed].join(', ') || 'none') + '. Buttons on screen: ' + names.join(', ');
+      card.querySelector('.yt-n').after(d);
+    }
     place(); requestAnimationFrame(place); setTimeout(place, 150);
     const go = card.querySelector('.go');
     if (go) go.focus();
@@ -193,7 +210,7 @@
   }
 
   function start() {
-    stop(); hint(false); markSeen(); css();
+    stop(); hint(false); markSeen(); css(); missed.clear();
     hl = document.createElement('div'); hl.id = 'yic-thl';
     card = document.createElement('div'); card.id = 'yic-tcard';
     card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', 'Game tour');
