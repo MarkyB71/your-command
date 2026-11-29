@@ -14,8 +14,10 @@
 
   const astName = (id) => { const Y = window.YIC || {}, D = Y.D || {}; const a = (Y.asts || []).find((x) => x.id === id) || (D.owned || []).find((x) => x.id === id); return a ? (a.name || (a.Name && a.Name.name)) : ('Asteroid #' + id); };
   // the crew on board a ship (Location label 6 = ship) – that crew launches it
-  // the crew on board with crewmates – a ship can also hold empty crews (e.g. #10485 on The Yu Qishan, 29 Nov), which can't fly it
-  const crewOn = (shipId) => { const d = K().D() || {}; return (d.crewsRaw || []).find((c) => { const l = (c.Location && c.Location.location) || {}; return l.label === 6 && l.id === shipId && ((c.Crew && c.Crew.roster) || []).length; }); };
+  // the ship's COMMANDING crew (its controller – Mark, 29 Nov) flies it, and it has to be on board. Ships can also hold empty
+  // crews (e.g. #10485 on The Yu Qishan) – never those.
+  const crewOn = (shipId) => { const d = K().D() || {}, s = (d.ships || []).find((x) => x.id === shipId); if (!s || !s.crewId) return null; return (d.crewsRaw || []).find((c) => { const l = (c.Location && c.Location.location) || {}; return c.id === s.crewId && l.label === 6 && l.id === shipId && ((c.Crew && c.Crew.roster) || []).length; }) || null; };
+  const cmdName = (s) => { const d = K().D() || {}; return (d.crewN || {})[s.crewId] || ('Crew #' + s.crewId); };
   const crewName = (c) => (c && c.Name && c.Name.name) || (c ? 'Crew #' + c.id : '');
   const busyFor = (c) => Math.max(0, ((c && c.Crew && c.Crew.readyAt) || 0) - Date.now() / 1000);
   const onLot = (s) => /^Lot #/.test(s.place || '');
@@ -32,7 +34,7 @@
     if (!k) { el.innerHTML = ''; return; }
     const esc = k.esc, all = docked();
     let h = `<div class="card"><h2><span class="n">🚀</span>Launch a fleet</h2>
-<div class="hint" style="margin:0 0 8px">Sends several ships on the same rock up into orbit, in one approval. Each ship needs a crew on board – that crew flies it.</div>
+<div class="hint" style="margin:0 0 8px">Sends several ships on the same rock up into orbit, in one approval. Each ship needs its commanding crew on board – that crew flies it.</div>
 <style>#dk-ov .fl-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}#dk-ov .fl-card{display:flex;flex-direction:column;gap:3px;text-align:left;padding:8px 10px;border-radius:8px;border:1px solid #ffb03b55;background:#ffffff08;color:var(--ink);cursor:pointer;font:inherit;position:relative}#dk-ov .fl-card.on{border-color:#ffb03b;box-shadow:0 0 0 1px #ffb03b inset,0 0 10px #ffb03b55;background:#2a1d08}#dk-ov .fl-card:disabled{opacity:.5;cursor:default}#dk-ov .fl-card .fl-img{width:100%;height:80px;object-fit:contain;background:#000;border-radius:6px;margin-bottom:4px}#dk-ov .fl-card .fl-n{position:absolute;top:6px;right:8px;background:#ffb03b;color:#1a1206;border-radius:10px;padding:0 7px;font-weight:700}</style>`;
     const rocks = [...new Set(all.map((x) => x.rock))].sort();
     if (!rocks.length) { el.innerHTML = h + '<div class="src">None of your ships is docked on a rock right now.</div></div>'; return; }
@@ -46,9 +48,9 @@
     h += `<div class="src" style="margin:12px 0 6px"><b>2 · Ships</b> <span class="src">– tick the ships to launch</span></div>
 <div class="row" style="gap:8px;margin-bottom:6px"><button type="button" class="dk-shipbtn" data-flall="1" style="cursor:pointer">Tick all</button><button type="button" class="dk-shipbtn" data-flall="0" style="cursor:pointer">Untick all</button></div>
 <div class="fl-cards">${sl.map((x) => { const s = x.s, i = FL.fl.indexOf(s.id), b = busyFor(x.c);
-      return `<button type="button" class="fl-card${i >= 0 ? ' on' : ''}" data-flship="${s.id}"${x.c ? '' : ' disabled'}>${i >= 0 ? `<span class="fl-n">✓</span>` : ''}<img src="shipimg.php?t=${s.st}&v=${s.sv || 1}&s=1" alt="" loading="lazy" class="fl-img" data-hide><b>${esc(s.name)}</b><span class="src">${esc(s.type)} · ${esc(s.place || '')}</span><span class="src">${x.c ? '👥 ' + esc(crewName(x.c)) + (b > 0 ? ' <span style="color:var(--amber)">– busy for ' + Math.ceil(b / 60) + ' min</span>' : '') : '<span style="color:var(--amber)">No crew on board</span>'}</span><span class="src">⛽ ${(s.prop || 0).toLocaleString(undefined, { maximumFractionDigits: 1 })} t</span></button>`; }).join('')}</div>`;
+      return `<button type="button" class="fl-card${i >= 0 ? ' on' : ''}" data-flship="${s.id}"${x.c ? '' : ' disabled'}>${i >= 0 ? `<span class="fl-n">✓</span>` : ''}<img src="shipimg.php?t=${s.st}&v=${s.sv || 1}&s=1" alt="" loading="lazy" class="fl-img" data-hide><b>${esc(s.name)}</b><span class="src">${esc(s.type)} · ${esc(s.place || '')}</span><span class="src">${x.c ? '👥 ' + esc(crewName(x.c)) + (b > 0 ? ' <span style="color:var(--amber)">– busy for ' + Math.ceil(b / 60) + ' min</span>' : '') : '<span style="color:var(--amber)">Commanding crew ' + esc(cmdName(s)) + ' not on board</span>'}</span><span class="src">⛽ ${(s.prop || 0).toLocaleString(undefined, { maximumFractionDigits: 1 })} t</span></button>`; }).join('')}</div>`;
     const ships = FL.fl.map((id) => sl.find((x) => x.s.id === id));
-    if (!ships.length) { el.innerHTML = h + '<div class="hint" style="margin-top:10px">Tick at least one ship with a crew on board.</div></div>'; wire(el); return; }
+    if (!ships.length) { el.innerHTML = h + '<div class="hint" style="margin-top:10px">Tick at least one ship with its commanding crew on board.</div></div>'; wire(el); return; }
     // 3 how
     const anyPort = ships.some((x) => !onLot(x.s)), anyLot = ships.some((x) => onLot(x.s));
     h += `<div class="src" style="margin:12px 0 6px"><b>3 · How</b></div>` +
