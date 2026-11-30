@@ -45,6 +45,21 @@ function call($method, $path, $body = null) {
   if ($code === 401) { $t = get_token(true); [$code, $j] = $method === 'GET' ? http_get(API . $path, $t) : http_post(API . $path, $body, $t); }
   return [$code, $j];
 }
+// POST that keeps Influence's answer as plain text (its errors are not JSON)
+function post_raw($url, $body, $token) {
+  $ch = curl_init($url);
+  curl_setopt_array($ch, [
+    CURLOPT_POST => true,
+    CURLOPT_POSTFIELDS => json_encode($body),
+    CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Accept: application/json', 'Authorization: Bearer ' . $token],
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_TIMEOUT => 30,
+  ]);
+  $res = curl_exec($ch);
+  $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+  curl_close($ch);
+  return [$code, $res === false ? '' : (string)$res];
+}
 function annotation($content) {
   $c = (string)$content;
   if ($c === '' || mb_strlen($c) > MAXLEN) fail(400, 'A description must be 1–' . MAXLEN . ' characters.');
@@ -109,13 +124,23 @@ if (($in['a'] ?? '') === 'save') {
     $tx = (string)($job['transactionHash'] ?? '');
     $crew = (int)($job['crewId'] ?? 0);
     if (!preg_match('/^0x[0-9a-fA-F]{1,64}$/', $tx) || $crew <= 0) { $out[$k] = ['ok' => false, 'err' => 'Bad request']; continue; }
-    [$c, $r] = http_post(API . '/v2/annotations', [
-      'annotation' => annotation($job['content'] ?? ''),
-      'transactionHash' => $tx,
-      'logIndex' => (int)($job['logIndex'] ?? 0),
-      'crewId' => $crew,
-    ], $player);
-    $out[$k] = ($c >= 200 && $c < 300) ? ['ok' => true] : ['ok' => false, 'err' => 'Influence answered ' . $c . (is_array($r) && !empty($r['error']) ? ': ' . substr((string)$r['error'], 0, 150) : '')];
+    // The game matches the transaction hash as text against the EventAnnotated event it stored, which may be written
+    // without leading zeros (event data) – so try it as given, then trimmed, then padded to 64 (Mark's test, 30 Nov: 400)
+    $h = strtolower(substr($tx, 2));
+    $trim = '0x' . (ltrim($h, '0') ?: '0');
+    $pad = '0x' . str_pad(ltrim($h, '0'), 64, '0', STR_PAD_LEFT);
+    $res = null;
+    foreach (array_values(array_unique([$tx, $trim, $pad])) as $try) {
+      [$c, $raw] = post_raw(API . '/v2/annotations', [
+        'annotation' => annotation($job['content'] ?? ''),
+        'transactionHash' => $try,
+        'logIndex' => (int)($job['logIndex'] ?? 0),
+        'crewId' => $crew,
+      ], $player);
+      $res = ($c >= 200 && $c < 300) ? ['ok' => true] : ['ok' => false, 'err' => 'Influence answered ' . $c . ($raw !== '' ? ': ' . substr(strip_tags($raw), 0, 200) : '')];
+      if ($res['ok'] || stripos($raw, 'not found') === false) break;
+    }
+    $out[$k] = $res;
   }
   unset($player);
   echo json_encode(['results' => $out]);
