@@ -112,8 +112,8 @@
       (rl.length > 1 ? `<div class="row" style="margin-top:10px"><span class="src">Asteroid</span><select id="cs-rock"><option value="">All asteroids</option>${rl.map((r) => `<option${r === M.rock ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select></div>` : '') +
       (rlist.length ? `<div class="row" style="margin-top:10px"><span class="src">Resource</span><select id="cs-res"><option value="0">Each lot’s own pick</option>${rlist.map((p) => `<option value="${p}"${p === M.res ? ' selected' : ''}>${esc(k.pname(p))} · ${rc[p]} lot${rc[p] === 1 ? '' : 's'}</option>`).join('')}</select></div>` : '') +
       (BETA ? (() => { const S = sets(); return `<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><span class="src">💾 Saved set</span>` +
-        (S.length ? `<select id="cs-set"><option value="">Pick one…</option>${S.map((x, i) => `<option value="${i}"${x.name === M.setNm ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` + (M.setNm ? '<button type="button" class="dk-shipbtn" id="cs-setdel" style="cursor:pointer">🗑 Delete</button>' : '') : '<span class="src">none yet</span>') +
-        `<input id="cs-setnm" placeholder="Name, e.g. Water on TRCS CMS" value="${esc(M.setNm || '')}" style="min-width:220px"><button type="button" class="dk-shipbtn" id="cs-setsave" style="cursor:pointer">💾 Save the ticked extractors</button></div>` +
+        (S.length ? `<select id="cs-set"><option value="">Pick a set…</option>${S.map((x, i) => `<option value="${i}"${x.name === M.setNm ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` + (M.setNm ? '<button type="button" class="dk-shipbtn" id="cs-setdel" style="cursor:pointer">🗑 Delete</button>' : '') : '<span class="src">none yet</span>') +
+        `<input id="cs-setnm" placeholder="New set name, e.g. Water on TRCS CMS" value="${esc(M.setTyped || '')}" style="min-width:220px"><button type="button" class="dk-shipbtn" id="cs-setsave" style="cursor:pointer">💾 Save the ticked extractors</button></div>` +
         (M.setMsg ? `<div class="src" style="margin-top:4px">${esc(M.setMsg)}</div>` : ''); })() : '') + '</div>';
 
     // 1. finish the ready ones
@@ -234,12 +234,13 @@
       M.setOn = true; M.setNm = x.name; M.rock = x.rock || ''; M.res = 0; M.pick = {}; M.setMsg = '';
       x.keys.forEach((kk) => { M.pick[kk] = true; }); Object.assign(M.rsel, x.rsel || {}); re();
     });
+    if (q('#cs-setnm')) q('#cs-setnm').addEventListener('input', (e) => { M.setTyped = e.target.value; });
     if (q('#cs-setsave')) q('#cs-setsave').addEventListener('click', () => {
       const nm = (q('#cs-setnm').value || '').trim(); if (!nm) { M.setMsg = 'Give it a name first.'; re(); return; }
       const on = rows.filter((r) => M.pick[r.key]); if (!on.length) { M.setMsg = 'Tick some extractors first.'; re(); return; }
       const rsel = {}; on.forEach((r) => { rsel[r.key] = r.r; });
       const S = sets().filter((x) => x.name !== nm); S.push({ name: nm, rock: M.rock || '', keys: on.map((r) => r.key), rsel });
-      S.sort((a, b) => a.name.localeCompare(b.name)); putSets(S); M.setNm = nm; M.setMsg = '✓ Saved “' + nm + '” – ' + on.length + ' extractor' + (on.length === 1 ? '' : 's') + '.'; re();
+      S.sort((a, b) => a.name.localeCompare(b.name)); putSets(S); M.setNm = nm; M.setTyped = ''; M.setMsg = '✓ Saved “' + nm + '” – ' + on.length + ' extractor' + (on.length === 1 ? '' : 's') + '.'; re();
     });
     if (q('#cs-setdel')) q('#cs-setdel').addEventListener('click', () => { putSets(sets().filter((x) => x.name !== M.setNm)); M.setMsg = '🗑 Deleted “' + M.setNm + '”.'; M.setNm = ''; re(); });
     if (q('#cs-all')) q('#cs-all').addEventListener('click', () => { rows.forEach((r) => { M.pick[r.key] = true; }); re(); });
