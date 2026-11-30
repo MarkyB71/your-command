@@ -137,6 +137,7 @@
     const picked = onRock().filter((b) => S.tick[b.id]).slice(0, PERTX);
     if (!picked.length) return say(m, 'Nothing ticked.', true);
     S.busy = true; page(m);
+    let jobs = null;
     try {
       const a = await account(w); S.w = w;
       if (!a) throw new Error('The wallet did not share an address.');
@@ -164,6 +165,14 @@
       setTimeout(() => saveAll(hubEl || m), 30000);
     } catch (e) {
       const t = String((e && e.message) || e || '');
+      // E6014 not unique: this exact text is already on the building on-chain (an earlier approval went through
+      // but its text was never saved) – so skip the transaction and just save the text (Mark, 30 Nov 2026)
+      if (/E6014/.test(t) && jobs && jobs.length) {
+        S.pending = { jobs, h: null }; S.busy = false;
+        say(m, 'That text is already on the building in the game – only the saving step is left.');
+        setTimeout(() => saveAll(hubEl || m), 500);
+        return;
+      }
       say(m, /reject|cancel|abort|denied|User/i.test(t) ? 'Cancelled in the wallet – nothing was changed.' : 'Not sent: ' + esc(t), true);
     } finally {
       S.busy = false; const msg = S.msg, err = S.msgErr;
