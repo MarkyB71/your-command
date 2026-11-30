@@ -513,6 +513,7 @@
     let h = `<div class="card"><h2><span class="n">6</span>${multi ? 'Moves' : 'Moves into ' + esc(k.nm(mat))} (${moves.length})</h2>` +
       (moves.length ? `<table><thead><tr><th>From</th>${multi ? '<th>To</th>' : ''}<th>Goods</th><th class="num">Trip</th></tr></thead><tbody>${moves.map((x) => { const d = km(x.b, x.tb || mat); return `<tr><td>${esc(k.nm(x.b))}</td>${multi ? `<td>${esc(k.nm(x.tb || mat))}</td>` : ''}<td>${x.items.map(([p, a]) => esc(k.pname(p)) + ' ' + k.amt(p, a)).join('<br>')}</td><td class="num">${d == null ? '' : k.kmTxt(d) + ' · ' + k.tripTxt(k.tripSecs(d, crew))}</td></tr>`; }).join('')}</tbody></table>`
         : '<div class="src"><span class="ok">✓ Nothing to move</span> – what the plan takes from storage is already there (or on its way).</div>') +
+      ((W.inPlace || []).length ? `<div class="hint">📍 No move needed – taken straight from where it is: ${W.inPlace.map(([s2, p2, b2]) => esc(k.pname(p2)) + ' ' + k.amt(p2, s2.r.inp[p2] * s2.runs) + ' from ' + esc(k.nm(b2))).join(', ')}.</div>` : '') +
       (short.length ? `<div class="hint" style="color:var(--amber)">Not enough on this rock yet: ${short.map((p) => esc(k.pname(p))).join(', ')}.</div>` : '') +
       (Object.keys(W.mine).length ? `<div class="hint">⛏ Mine into ${esc(k.nm(mat))}: ${Object.keys(W.mine).map((p) => esc(k.pname(+p)) + ' ' + k.amt(+p, W.mine[p])).join(', ')}.</div>` : '') +
       (Object.keys(W.fly).length ? `<div class="hint">✈ Fly or buy into ${esc(k.nm(mat))}: ${Object.keys(W.fly).map((p) => esc(k.pname(+p)) + ' ' + k.amt(+p, W.fly[p])).join(', ')} – the 🚀 Cargo bay can load a ship for it.</div>` : '') + '</div>';
@@ -905,6 +906,20 @@
             // used by BOTH the propellant step and an earlier step (e.g. Hydrogen: propellant + Tungsten Powder) – each store gets
             // only its own share, so 35 kt of Hydrogen isn't gathered in the materials warehouse (Mark, 27 Nov – LIVE 27 Nov, tested on ?beta=1)
             else if (fb && users.some((u) => u.from === fb)) W.split[p] = Math.min(W.stock[p], users.filter((u) => u.from === fb).reduce((t, u) => t + u.r.inp[p] * u.runs, 0)); }); }
+        // 📍 one-input processes take it where it already is (Mark, 30 Nov – LIVE): "If only 1 resource is needed in a
+        // process, I should not need to move it. Unless there is not enough in one storage." A step with a single input,
+        // that input only from storage (not made, mined, flown in or a by-product) and used by no other step, runs from the
+        // store that already holds enough of it – the materials warehouse first – so no move is needed.
+        { const all = ST.wh.concat(ST.tf), matB = byId(ST.mat);
+          W.steps.forEach((s) => {
+            const ins = Object.keys(s.r.inp); if (ins.length !== 1 || !matB || !s.from || s.from.id !== matB.id) return;
+            const p = +ins[0], need = s.r.inp[p] * s.runs;
+            if (W.dest[p] || W.split[p] != null || W.mine[p] || W.fly[p] || (W.byUsed && W.byUsed[p]) || !(W.stock[p] >= need)) return;
+            if (W.steps.filter((u) => u.r.inp[p]).length !== 1 || W.steps.some((u) => u.r.out[p])) return;
+            if (matB && k.holds(matB, p) >= need) return; // already in the materials store – nothing to move anyway
+            const src = all.filter((b) => k.holds(b, p) >= need && (b.Building.buildingType !== k.TANK || k.TANKOK.has(p))).sort((a, b) => k.holds(b, p) - k.holds(a, p))[0];
+            if (src) { s.from = src; W.dest[p] = src; W.inPlace = W.inPlace || []; W.inPlace.push([s, p, src]); }
+          }); }
         if (P.fto && P.fto.p === P.p) { const tb = byId(P.fto.id); if (tb && (tb.Building.buildingType !== k.TANK || fluid(fin.r))) fin.to = tb; }
         // ⛽ into the ship's tank: never more runs than the room left (the refinery won't start if it can't all fit)
         if (fsh && fin.p === 170 && fluid(fin.r)) { fin.to = { ship: true, id: fsh.id, slot: 1, Name: { name: fsh.name + '’s tank' } }; fin.runs = Math.min(fin.runs, Math.floor(fRoom / fin.r.out[170])); }
