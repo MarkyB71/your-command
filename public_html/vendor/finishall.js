@@ -96,7 +96,11 @@
     const all = items();
     const crewNm = (id) => ((d.crewList || []).find((c) => c.id === id) || {}).name || 'Crew #' + id;
     const by = {}; all.forEach((o) => { (by[o.crew] = by[o.crew] || []).push(o); if (F.pick[o.key] == null) F.pick[o.key] = true; });
-    const ids = Object.keys(by).map(Number).sort((a, b) => crewNm(a).localeCompare(crewNm(b)));
+    // Arrivals at the top (Mark, 30 Nov): crews with an arrival first, and arrivals first inside each crew
+    const isArr = (o) => o.sys === 'TransitBetweenFinish';
+    Object.keys(by).forEach((id) => { by[id].sort((a, b) => isArr(b) - isArr(a)); });
+    const hasArr = (id) => by[id].some(isArr);
+    const ids = Object.keys(by).map(Number).sort((a, b) => (hasArr(b) - hasArr(a)) || crewNm(a).localeCompare(crewNm(b)));
     const picked = all.filter((o) => F.pick[o.key]);
     let h = `<div class="card"><h2><span class="n">✅</span>Finish all ready items – every crew</h2>` +
       '<div class="src">The same as the game’s <b>Finish All Ready Items</b>, but for all your crews at once, in one approval: processes, extractions, construction, deliveries, core samples and arrivals.</div>' +
