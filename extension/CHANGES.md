@@ -3,7 +3,7 @@
 The browser extension for https://your-command.adalia.academy and the Influence game.
 Newest first. Get it from the [Chrome Web Store](https://chromewebstore.google.com/detail/pbiobnkpgohjcpednldpopbkedlhgpcd) – updates arrive automatically.
 
-## 0.7.6 – coming soon
+## 0.7.6 – 30 Nov 2026
 - **Game tour for new players** – a quick, guided look round the game screen. It points at each part in turn – your crew (or Start Recruitment if you don't have one yet), objectives, SWAY, the side bar buttons, the clock and more – and takes you from the belt to an asteroid, onto a lot and back again, asking you to click as you go (amber "your turn" steps). Anything not on your screen is skipped. A small "New here?" note offers it once; take it again any time from Options › 🧭 Take the game tour. It never does anything in the game for you.
 
 ## 0.7.5 – 29 Nov 2026
