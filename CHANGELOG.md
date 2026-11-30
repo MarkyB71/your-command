@@ -2,6 +2,12 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 30 Nov 2026 – Logistics Hub › Core samples: new 💾 Saved sets – save the ticked extractors and their resources under a name (say, "Water on TRCS CMS") and pick it next time.
+
+## 30 Nov 2026 – Construction planner: fixed – the rock's own stock was counted twice, so Make it here? could say No and Fly in say Nothing when something was still needed. A ✓ Yes now has a 🏭 Make it in the Hub › link that opens Production filled in.
+
+## 30 Nov 2026 – Logistics Hub › Cargo bay › Load one ship: new 🛰 Send it – once the ship is loaded and launched, it opens Send a fleet with the ship ticked and the destination filled in.
+
 ## 30 Nov 2026 – Logistics Hub: one 🧭 Tour button instead of two – on What needs doing it tours the whole Hub, on any other console it tours that console.
 
 ## 30 Nov 2026 – Logistics Hub › Finish all: arrivals at the top – crews with an arrival come first, and the arrival first in each crew.

@@ -709,8 +709,8 @@
           S.msg = ''; k.render();
         };
       }
-      // 🛰 Send it (Mark, 29 Nov – TEST on ?beta=1): once loaded and launched, Send a fleet flies it to the destination
-      const SENDIT = window.YICFLEETSEND && /[?&]beta=1\b/.test(location.search);
+      // 🛰 Send it (Mark, 29 Nov – LIVE 30 Nov 2026): once loaded and launched, Send a fleet flies it to the destination
+      const SENDIT = !!window.YICFLEETSEND;
       if (SENDIT && qs) {
         Q += `<div class="row" style="margin-top:10px"><button type="button" class="dk-shipbtn" id="pp-qsend" style="cursor:pointer;padding:5px 12px;border:1px solid #8fe3ff;color:#8fe3ff">🛰 Send it to ${esc(dest)} ▸</button>` +
           `<span class="src">when ${esc(qs.name)} is loaded and in orbit – opens Send a fleet with it ticked</span></div>`;
@@ -1206,8 +1206,8 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
         `<button class="approve" id="pp-cgo" style="margin-top:10px"${cl.length && !S.busy ? '' : ' disabled'}>${S.busy ? 'WAITING FOR YOUR WALLET…' : 'APPROVE IN WALLET (load ' + esc(ship.name) + ')'}</button>` +
         `<div class="hint">Your wallet will ask you to approve these moves. Nothing happens in the game until you do.</div>` +
         `<div id="dk-msg" class="hint" style="display:${S.msg ? 'block' : 'none'};margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${S.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${S.msgErr ? '#ffb3ae' : 'var(--ink)'}">${S.msg || ''}</div>`) +
-        ((window.YICFLEETSEND && /[?&]beta=1\b/.test(location.search)) ? (() => { const to = (P.fx && P.fx.r && P.fx.r !== r) ? P.fx.r : '';
-          // 🛰 Send it (Mark, 29 Nov – TEST on ?beta=1): opens Send a fleet with this ship ticked (and the "make it on" rock as the destination)
+        (window.YICFLEETSEND ? (() => { const to = (P.fx && P.fx.r && P.fx.r !== r) ? P.fx.r : '';
+          // 🛰 Send it (Mark, 29 Nov – LIVE 30 Nov 2026): opens Send a fleet with this ship ticked (and the "make it on" rock as the destination)
           return `<div class="row" style="margin-top:10px"><button type="button" class="dk-shipbtn" id="pp-ssend" data-to="${esc(to)}" style="cursor:pointer;padding:5px 12px;border:1px solid #8fe3ff;color:#8fe3ff">🛰 Send it${to ? ' to ' + esc(to) : ''} ▸</button><span class="src">after loading: finish the deliveries and launch it (🚀 Launch a fleet) – then this opens Send a fleet with ${esc(ship.name)} ticked</span></div>`; })() : '') +
         ((STKT && S.calls.length) ? `${stkCss()}<div class="row" style="margin-top:10px"><button type="button" class="yic-stkl" id="pp-sstk">🗒️ Sticky</button><span class="src">puts this load on Skippys Sticky Wall as a to-do</span></div>` : '') +
         `<div class="hint">This only loads the ship. You fly it and unload it in the game yourself.</div></div>`;
