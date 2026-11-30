@@ -74,7 +74,7 @@
       }
       // Tab title: the Logistics Hub covers the page, so name it (Mark, 24 Nov: tab kept the last page, e.g. "Your Crews")
       const dt=d.getElementById('dk-ov')?'Logistics Hub':T.filter(Boolean).join(' ');
-      if(d.title!==dt&&!/[?&]beta=1/.test(location.search))d.title=dt; // test tab keeps "Test Site" (testtitle.js)
+      if(d.title!==dt&&!window.__YICBETA&&!/[?&]beta=1/.test(location.search))d.title=dt; // test tab keeps "Test Site" (testtitle.js) – also once the address has lost ?beta=1, else the two fought and the tab title flashed (Mark, 30 Nov)
     }
     // Banner at the very top with the title in the middle, then the menu (sticky), then the Updated/search strip
     if(hd){const main=d.getElementById('main'),hb=hd.querySelector(':scope > .bar'),tr=hd.querySelector(':scope > .toprow');
