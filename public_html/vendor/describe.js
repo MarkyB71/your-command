@@ -4,7 +4,8 @@
      1. describe.php gets the text's hash from Influence (/v2/annotations/hash)
      2. the player's wallet sends run_system('AnnotateEvent', [tx_hash, log_index, content_hash (span of
         31-char short strings), caller_crew (1, crewId)]) – one approval for every ticked building
-     3. describe.php saves the text on Influence's server (/v2/annotations) once the transaction is through
+     3. the wallet signs Influence's "Login to Influence" message (free) and describe.php saves the text with that
+        sign-in (/v2/annotations) once the transaction is through – the sign-in is used for that save only, never kept
    Only AnnotateEvent is ever sent, only for the wallet's own buildings, caller crew = the building's controlling crew,
    and the connected wallet must be the one the page is showing. Nothing is kept on our server. */
 (function () {
@@ -137,7 +138,7 @@
     if (!picked.length) return say(m, 'Nothing ticked.', true);
     S.busy = true; page(m);
     try {
-      const a = await account(w);
+      const a = await account(w); S.w = w;
       if (!a) throw new Error('The wallet did not share an address.');
       if (!sameAddr(a, d.wallet)) throw new Error('That wallet is not the one this page is showing. Switch account in your wallet and try again.');
       say(m, 'Getting each description’s fingerprint from Influence…');
@@ -159,8 +160,8 @@
       else throw new Error('This wallet cannot send transactions from a web page.');
       const h = res && (res.transaction_hash || res.transactionHash);
       S.pending = { jobs, h };
-      say(m, '✓ Sent to the game' + (h ? ` (<a href="https://voyager.online/tx/${esc(h)}" target="_blank" rel="noopener noreferrer">${esc(String(h).slice(0, 10))}…</a>)` : '') + '. Saving the text on Influence’s server in 30 seconds…');
-      setTimeout(() => saveAll(m), 30000);
+      say(m, '✓ Sent to the game' + (h ? ` (<a href="https://voyager.online/tx/${esc(h)}" target="_blank" rel="noopener noreferrer">${esc(String(h).slice(0, 10))}…</a>)` : '') + '. In 30 seconds your wallet will ask you to sign in to Influence (free) so the text can be saved.');
+      setTimeout(() => saveAll(hubEl || m), 30000);
     } catch (e) {
       const t = String((e && e.message) || e || '');
       say(m, /reject|cancel|abort|denied|User/i.test(t) ? 'Cancelled in the wallet – nothing was changed.' : 'Not sent: ' + esc(t), true);
@@ -169,19 +170,41 @@
       if (isOn()) { page(m); say(m, msg, err); }
     }
   }
+  // Influence only takes the text from the signed-in player (influence-server EventAnnotationService.findOrCreate),
+  // so the wallet signs Influence's own "Login to Influence" message (free, no transaction). describe.php passes
+  // it on, uses the login for these saves only, and keeps nothing.
+  async function sign(w, td) {
+    if (typeof w.request === 'function') return w.request({ type: 'wallet_signTypedData', params: td });
+    if (w.account && typeof w.account.signMessage === 'function') return w.account.signMessage(td);
+    throw new Error('This wallet cannot sign from a web page.');
+  }
   async function saveAll(m) {
     const p = S.pending; if (!p) return;
-    const left = [], errs = [];
-    for (const j of p.jobs) {
-      try {
-        await post({ a: 'save', annotation: { content: j.content }, crewId: j.crew, transactionHash: j.i.tx, logIndex: j.i.log, contentHash: j.hash });
-        delete S.tick[j.b.id]; delete S.info[j.b.id]; delete S.text[j.b.id];
-      } catch (e) { left.push(j); errs.push(esc(nm(j.b)) + ': ' + esc(e.message || e)); }
+    const d = D(), w = S.w || wallets()[0];
+    if (!w || !d || !d.wallet) return say(m, 'No wallet found to sign in with.', true);
+    let r;
+    try {
+      say(m, 'Sign in to Influence to save the text: your wallet will ask you to sign “Login to Influence”. It is free – no transaction.');
+      const a = await account(w);
+      if (!a || !sameAddr(a, d.wallet)) throw new Error('That wallet is not the one this page is showing.');
+      const { message } = await post({ a: 'challenge', address: d.wallet });
+      const signature = await sign(w, message);
+      say(m, 'Saving the text on Influence’s server…');
+      r = await post({ a: 'save', address: d.wallet, signature, jobs: p.jobs.map((j) => ({ content: j.content, transactionHash: j.i.tx, logIndex: j.i.log, crewId: j.crew })) });
+    } catch (e) {
+      const t = String((e && e.message) || e || '');
+      return say(m, (/reject|cancel|abort|denied|User/i.test(t) ? 'Sign-in cancelled' : 'Not saved: ' + esc(t)) + '. Press “Save the text again” to try again.', true);
     }
+    const left = [], errs = [];
+    p.jobs.forEach((j, k) => {
+      const x = (r.results || [])[k] || r.results[String(k)];
+      if (x && x.ok) { delete S.tick[j.b.id]; delete S.info[j.b.id]; delete S.text[j.b.id]; }
+      else { left.push(j); errs.push(esc(nm(j.b)) + ': ' + esc((x && x.err) || 'no answer')); }
+    });
     S.pending = left.length ? { jobs: left, h: p.h } : null;
     if (isOn()) {
       page(hubEl);
-      say(hubEl, left.length ? 'The wallet part went through, but the text was not saved for ' + left.length + ':<br>' + errs.join('<br>') + '<br>Press “Save the text again” in a minute.'
+      say(hubEl, left.length ? 'The wallet part went through, but the text was not saved for ' + left.length + ':<br>' + errs.join('<br>') + '<br>If it says “not found”, the game hasn’t caught up yet – press “Save the text again” in a minute.'
         : '✓ Saved. Check the building in the game – its Description box should show the new text.', !!left.length);
       if (!left.length) load(hubEl);
     }

@@ -7,7 +7,8 @@
 // This file only does the look-ups and steps 1 and 3 for the page. Nothing is kept on our server.
 //   GET  describe.php?b=12,34          -> first event (tx hash + log index) and current description of each building
 //   POST describe.php {a:'hash', content}
-//   POST describe.php {a:'save', annotation, crewId, transactionHash, logIndex, contentHash, callerCrew}
+//   POST describe.php {a:'challenge', address}  -> Influence's "Login to Influence" message for the wallet to sign
+//   POST describe.php {a:'save', address, signature, jobs:[{content, transactionHash, logIndex, crewId}]}
 require __DIR__ . '/_api.php';
 
 const MAXLEN = 750; // influence-client lib/utils.js maxAnnotationLength
@@ -80,19 +81,42 @@ if (($in['a'] ?? '') === 'hash') {
   echo json_encode(['hash' => $j['hash']]);
   exit;
 }
+// Saving the text needs the PLAYER signed in to Influence (influence-server EventAnnotationService.findOrCreate
+// checks the AnnotateEvent was sent by the signed-in wallet). The page asks the wallet to sign Influence's own
+// "Login to Influence" message (free); we pass it on, use the login for these saves only, and keep nothing.
+if (($in['a'] ?? '') === 'challenge') {
+  $addr = std_addr($in['address'] ?? '');
+  if (!$addr) fail(400, 'Bad wallet address.');
+  [$code, $j] = call('GET', '/v2/auth/login/' . $addr);
+  if ($code !== 200 || empty($j['message'])) fail(502, 'Influence did not give a sign-in message (answered ' . $code . ')');
+  echo json_encode(['message' => $j['message']]);
+  exit;
+}
 if (($in['a'] ?? '') === 'save') {
-  $body = [
-    'annotation' => annotation($in['annotation']['content'] ?? ''),
-    'crewId' => (int)($in['crewId'] ?? 0),
-    'transactionHash' => (string)($in['transactionHash'] ?? ''),
-    'logIndex' => (int)($in['logIndex'] ?? 0),
-    'contentHash' => $in['contentHash'] ?? null,
-    'callerCrew' => ['id' => (int)($in['crewId'] ?? 0), 'label' => 1],
-  ];
-  if (!preg_match('/^0x[0-9a-fA-F]{1,64}$/', $body['transactionHash']) || $body['crewId'] <= 0) fail(400, 'Bad request.');
-  [$code, $j] = call('POST', '/v2/annotations', $body);
-  if ($code < 200 || $code >= 300) fail(502, 'Influence did not save it (answered ' . $code . ': ' . substr(json_encode($j), 0, 200) . ')');
-  echo json_encode(['ok' => true, 'res' => $j]);
+  $addr = std_addr($in['address'] ?? '');
+  $sig = $in['signature'] ?? null;
+  if (is_array($sig)) $sig = implode(',', array_map('strval', $sig));
+  if (!$addr || !is_string($sig) || !preg_match('/^[0-9a-fA-Fx,]{1,4000}$/', $sig)) fail(400, 'Bad request.');
+  $jobs = $in['jobs'] ?? [];
+  if (!is_array($jobs) || !$jobs || count($jobs) > 20) fail(400, 'Bad request.');
+  [$code, $j] = http_post(API . '/v2/auth/login/' . $addr, ['signature' => $sig, 'typedDataRevision' => '1']);
+  if ($code !== 200 || empty($j['token'])) fail(401, 'Influence did not accept the sign-in (answered ' . $code . ': ' . substr((string)($j['error'] ?? ''), 0, 150) . ')');
+  $player = $j['token'];
+  $out = [];
+  foreach ($jobs as $k => $job) {
+    $tx = (string)($job['transactionHash'] ?? '');
+    $crew = (int)($job['crewId'] ?? 0);
+    if (!preg_match('/^0x[0-9a-fA-F]{1,64}$/', $tx) || $crew <= 0) { $out[$k] = ['ok' => false, 'err' => 'Bad request']; continue; }
+    [$c, $r] = http_post(API . '/v2/annotations', [
+      'annotation' => annotation($job['content'] ?? ''),
+      'transactionHash' => $tx,
+      'logIndex' => (int)($job['logIndex'] ?? 0),
+      'crewId' => $crew,
+    ], $player);
+    $out[$k] = ($c >= 200 && $c < 300) ? ['ok' => true] : ['ok' => false, 'err' => 'Influence answered ' . $c . (is_array($r) && !empty($r['error']) ? ': ' . substr((string)$r['error'], 0, 150) : '')];
+  }
+  unset($player);
+  echo json_encode(['results' => $out]);
   exit;
 }
 fail(400, 'Bad request.');
