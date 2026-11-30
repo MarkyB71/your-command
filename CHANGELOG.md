@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 30 Nov 2026 – Logistics Hub › Core samples: fixed – a crew aboard a ship in orbit was offered for samples and feeding, so the game refused the whole approval (E4003 in orbit). Those crews now show as in orbit and are left out.
+
 ## 30 Nov 2026 – Logistics Hub › Core samples: new 💾 Saved sets – save the ticked extractors and their resources under a name (say, "Water on TRCS CMS") and pick it next time.
 
 ## 30 Nov 2026 – Construction planner: fixed – the rock's own stock was counted twice, so Make it here? could say No and Fly in say Nothing when something was still needed. A ✓ Yes now has a 🏭 Make it in the Hub › link that opens Production filled in.
