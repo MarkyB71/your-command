@@ -20,12 +20,11 @@
   const DRILL = 175, SAMPLE_SECS = 3600;
   const M = { feed: {}, done: {}, rock: '', res: 0, pick: {}, rsel: {}, drill: {}, crew: {}, fin: {}, busy: false, msg: '', msgErr: false, samp: null, sampAt: 0, err: '', ab: {} };
   const now = () => Date.now() / 1000;
-  // 💾 Remember my picks (Mark, 30 Nov: "save the extractors and resource for use the next time") – TEST, ?beta=1 only.
-  // Which extractors are ticked and each one's resource, kept in this browser (localStorage yicCoreSave).
-  const BETA = /[?&]beta=1/.test(location.search), SAVEKEY = 'yicCoreSave';
-  const saved = (() => { if (!BETA) return null; try { return JSON.parse(localStorage.getItem(SAVEKEY) || 'null') || { pick: {}, rsel: {} }; } catch (e) { return { pick: {}, rsel: {} }; } })();
-  const keep = () => { if (!saved) return; saved.pick = Object.assign(saved.pick, M.pick); saved.rsel = Object.assign(saved.rsel, M.rsel); try { localStorage.setItem(SAVEKEY, JSON.stringify(saved)); } catch (e) { } };
-  if (saved) { Object.assign(M.rsel, saved.rsel); }
+  // 💾 Saved sets (Mark, 30 Nov: "set it up once and just select that when I need water") – TEST, ?beta=1 only.
+  // A named set = the asteroid, the ticked extractors and each one's resource, kept in this browser (localStorage yicCoreSets).
+  const BETA = /[?&]beta=1/.test(location.search), SETKEY = 'yicCoreSets';
+  const sets = () => { try { return JSON.parse(localStorage.getItem(SETKEY) || '[]') || []; } catch (e) { return []; } };
+  const putSets = (a) => { try { localStorage.setItem(SETKEY, JSON.stringify(a)); } catch (e) { } };
   const when = (t) => new Date(t * 1000).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   // (Mark, 29 Nov 08:50 – LIVE 29 Nov, tested on ?beta=1) a crew with a FULL schedule can still finish – he showed it in the game. So the
   // 24 h queue limit is off for finishing (it still applies to taking new samples).
@@ -111,7 +110,11 @@
     let h = `<div class="card"><h2><span class="n">🧪</span>Core samples</h2><div class="src">Finish samples that are ready, and take new ones on your extractors’ lots that have nothing left to mine. Each new sample uses one Core Drill from storage on the same rock and takes about an hour.</div>` +
       (M.err ? `<div class="src" style="color:var(--red);margin-top:8px">${esc(M.err)}</div>` : '') +
       (rl.length > 1 ? `<div class="row" style="margin-top:10px"><span class="src">Asteroid</span><select id="cs-rock"><option value="">All asteroids</option>${rl.map((r) => `<option${r === M.rock ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select></div>` : '') +
-      (rlist.length ? `<div class="row" style="margin-top:10px"><span class="src">Resource</span><select id="cs-res"><option value="0">Each lot’s own pick</option>${rlist.map((p) => `<option value="${p}"${p === M.res ? ' selected' : ''}>${esc(k.pname(p))} · ${rc[p]} lot${rc[p] === 1 ? '' : 's'}</option>`).join('')}</select></div>` : '') + '</div>';
+      (rlist.length ? `<div class="row" style="margin-top:10px"><span class="src">Resource</span><select id="cs-res"><option value="0">Each lot’s own pick</option>${rlist.map((p) => `<option value="${p}"${p === M.res ? ' selected' : ''}>${esc(k.pname(p))} · ${rc[p]} lot${rc[p] === 1 ? '' : 's'}</option>`).join('')}</select></div>` : '') +
+      (BETA ? (() => { const S = sets(); return `<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><span class="src">💾 Saved set</span>` +
+        (S.length ? `<select id="cs-set"><option value="">Pick one…</option>${S.map((x, i) => `<option value="${i}"${x.name === M.setNm ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` + (M.setNm ? '<button type="button" class="dk-shipbtn" id="cs-setdel" style="cursor:pointer">🗑 Delete</button>' : '') : '<span class="src">none yet</span>') +
+        `<input id="cs-setnm" placeholder="Name, e.g. Water on TRCS CMS" value="${esc(M.setNm || '')}" style="min-width:220px"><button type="button" class="dk-shipbtn" id="cs-setsave" style="cursor:pointer">💾 Save the ticked extractors</button></div>` +
+        (M.setMsg ? `<div class="src" style="margin-top:4px">${esc(M.setMsg)}</div>` : ''); })() : '') + '</div>';
 
     // 1. finish the ready ones
     const fcalls = [];
@@ -146,7 +149,7 @@
     const drillsLeft = {}, Q = {}, calls = [], rows = [];
     rows1.forEach((e) => {
       const key = e.ent;
-      if (M.pick[key] == null) M.pick[key] = saved && saved.pick[key] != null ? saved.pick[key] : e.idle && e.free;
+      if (M.pick[key] == null) M.pick[key] = M.setOn ? false : e.idle && e.free;
       const has = (r) => e.res.some(([x]) => x === r);
       const r = (M.res && has(M.res) && M.res) || (has(M.rsel[key]) && M.rsel[key]) || (e.res[0] && e.res[0][0]) || 0; // richest on the lot (Mark, 27 Nov 19:30 – was last-sampled first)
       const ab = (e.res.find(([x]) => x === r) || [0, 0])[1];
@@ -216,8 +219,8 @@
     const re = () => k.render(), q = (s) => host.querySelector(s);
     host.querySelectorAll('[data-cfeed]').forEach((x) => x.addEventListener('change', () => { M.feed[x.dataset.cfeed] = x.checked; re(); }));
     host.querySelectorAll('[data-cfin]').forEach((x) => x.addEventListener('change', () => { M.fin[x.dataset.cfin] = x.checked; re(); }));
-    host.querySelectorAll('[data-cpick]').forEach((x) => x.addEventListener('change', () => { M.pick[x.dataset.cpick] = x.checked; keep(); re(); }));
-    host.querySelectorAll('[data-cres]').forEach((x) => x.addEventListener('change', () => { M.rsel[x.dataset.cres] = +x.value; keep(); re(); }));
+    host.querySelectorAll('[data-cpick]').forEach((x) => x.addEventListener('change', () => { M.pick[x.dataset.cpick] = x.checked; re(); }));
+    host.querySelectorAll('[data-cres]').forEach((x) => x.addEventListener('change', () => { M.rsel[x.dataset.cres] = +x.value; re(); }));
     host.querySelectorAll('[data-cdrill]').forEach((x) => x.addEventListener('change', () => { M.drill[x.dataset.cdrill] = +x.value; re(); }));
     host.querySelectorAll('[data-ccrew]').forEach((x) => x.addEventListener('change', () => { if (x.value) M.crew[x.dataset.ccrew] = +x.value; else delete M.crew[x.dataset.ccrew]; re(); }));
     if (q('#cs-rock')) q('#cs-rock').addEventListener('change', (e) => { M.rock = e.target.value; re(); });
@@ -226,8 +229,21 @@
       if (M.res) rows0.forEach((x) => { if (x.res.some(([r]) => r === M.res)) M.pick[x.ent] = true; });
       re();
     });
-    if (q('#cs-all')) q('#cs-all').addEventListener('click', () => { rows.forEach((r) => { M.pick[r.key] = true; }); keep(); re(); });
-    if (q('#cs-none')) q('#cs-none').addEventListener('click', () => { rows.forEach((r) => { M.pick[r.key] = false; }); keep(); re(); });
+    if (q('#cs-set')) q('#cs-set').addEventListener('change', (e) => {
+      const x = sets()[+e.target.value]; if (!x) return;
+      M.setOn = true; M.setNm = x.name; M.rock = x.rock || ''; M.res = 0; M.pick = {}; M.setMsg = '';
+      x.keys.forEach((kk) => { M.pick[kk] = true; }); Object.assign(M.rsel, x.rsel || {}); re();
+    });
+    if (q('#cs-setsave')) q('#cs-setsave').addEventListener('click', () => {
+      const nm = (q('#cs-setnm').value || '').trim(); if (!nm) { M.setMsg = 'Give it a name first.'; re(); return; }
+      const on = rows.filter((r) => M.pick[r.key]); if (!on.length) { M.setMsg = 'Tick some extractors first.'; re(); return; }
+      const rsel = {}; on.forEach((r) => { rsel[r.key] = r.r; });
+      const S = sets().filter((x) => x.name !== nm); S.push({ name: nm, rock: M.rock || '', keys: on.map((r) => r.key), rsel });
+      S.sort((a, b) => a.name.localeCompare(b.name)); putSets(S); M.setNm = nm; M.setMsg = '✓ Saved “' + nm + '” – ' + on.length + ' extractor' + (on.length === 1 ? '' : 's') + '.'; re();
+    });
+    if (q('#cs-setdel')) q('#cs-setdel').addEventListener('click', () => { putSets(sets().filter((x) => x.name !== M.setNm)); M.setMsg = '🗑 Deleted “' + M.setNm + '”.'; M.setNm = ''; re(); });
+    if (q('#cs-all')) q('#cs-all').addEventListener('click', () => { rows.forEach((r) => { M.pick[r.key] = true; }); re(); });
+    if (q('#cs-none')) q('#cs-none').addEventListener('click', () => { rows.forEach((r) => { M.pick[r.key] = false; }); re(); });
     const go = q('#cs-go'); if (go) go.addEventListener('click', () => { if (!M.busy) send(); });
   }
 
