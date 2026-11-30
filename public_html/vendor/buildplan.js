@@ -83,6 +83,10 @@ export function drawBuildPlan(m){
   const rows=Object.keys(inp).map(id=>{const need=inp[id]*N,have=stk[id]||0,short=Math.max(0,need-have);
     const others=A.filter(a=>a.id!==S.ast&&a.i!==null&&(Y.tot[a.i]||{})[id]>0).map(a=>({a,have:Y.tot[a.i][id]}));
     return{id,need,have,short,others}}).sort((x,y)=>(y.short>0)-(x.short>0)||nm(x.id).localeCompare(nm(y.id)));
+  /* FIX (Mark 30 Nov, TEST ?beta=1): the plan used this rock's stock twice – once in "Still needed", then again to cover it
+     (10 kt Steel on TRCS CMS: 5.8 t Calcium on hand 'covered' the 4.2 t still needed, so Make it here? said No and Fly in said Nothing).
+     stkR = what's left once the table's own materials have taken their share. */
+  const DBLFIX=/[?&]beta=1/.test(location.search),stkR=DBLFIX?{...stk}:stk;if(DBLFIX)rows.forEach(r=>{stkR[r.id]=Math.max(0,(stkR[r.id]||0)-Math.min(r.have,r.need))});
   /* None of your asteroids has it: look one step back in the chain, at what makes it, on the asteroid you're building on */
   
   /* Full chain: make the missing materials on this asteroid as far as possible, down to raw resources */
@@ -119,7 +123,7 @@ export function drawBuildPlan(m){
   const UC1={},AW=AWAY;
   const ucOK=UC1,vis=(o,k)=>isCnt(k)?o[k]>=0.5:kgOf(k,o[k])>=0.5;
   /* LIVE 14 Nov 2026 (Mark): a raw this rock can mine is mined here, not flown in because another rock holds some (SO2 on TRCS Leisure Potato) */
-  const makeOK=r=>{if(+r.id<=22&&canMine(r.id))return true;const E=expand(stk,canMine,[[r.id,r.short]],ucOK,AW);return!!E.USED[r.id]&&!Object.keys(E.fly).some(k=>vis(E.fly,k))&&Object.keys(E.fac).every(t=>myFac(t))};
+  const makeOK=r=>{if(+r.id<=22&&canMine(r.id))return true;const E=expand(stkR,canMine,[[r.id,r.short]],ucOK,AW);return!!E.USED[r.id]&&!Object.keys(E.fly).some(k=>vis(E.fly,k))&&Object.keys(E.fac).every(t=>myFac(t))};
   /* what each building needs for ONE of it on this asteroid */
   const ucB={},canBadge=k=>{const need=BL[k][1],dd=isShip(k)&&!myFac(5);const sh=Object.keys(need).map(id=>[id,Math.max(0,need[id]-(stk[id]||0))]).filter(x=>x[1]>0);
     if(!sh.length&&!dd){const n=Math.min(...Object.keys(need).map(id=>Math.floor((stk[id]||0)/need[id])));return'<em class="bp-cb ok">✓ Stock for '+n.toLocaleString()+'</em>'}
@@ -130,19 +134,17 @@ export function drawBuildPlan(m){
   /* NFC (community idea, Mark 15 Nov 2026 – now live): something none of your rocks has is only followed down to
      raw materials if this rock has the buildings to make it (Habitation Modules on Zolex with no Shipyard were turned into
      raws to fly in). Otherwise it's flagged as missing – buy it, or make it on a rock that can. */
-  const facNeed=r=>{const E=expand(stk,canMine,[[r.id,r.short]],UC1,AW);return E.USED[r.id]?Object.keys(E.fac).filter(t=>!myFac(t)):null};
+  const facNeed=r=>{const E=expand(stkR,canMine,[[r.id,r.short]],UC1,AW);return E.USED[r.id]?Object.keys(E.fac).filter(t=>!myFac(t)):null};
   /* Mark (21:32): keep the option to fly in the raw materials anyway (S.rawAny – a button in the Missing box) */
   const chainRows=rows.filter(r=>r.short&&(!S.rawAny?((!r.others.length&&(facNeed(r)||[1]).length===0)||makeOK(r)):(!r.others.length||makeOK(r))));
   const missRows=rows.filter(r=>r.short&&!r.others.length&&(!chainRows.includes(r)||(S.rawAny&&(facNeed(r)||[1]).length)));
-  const EX=expand(stk,canMine,chainRows.map(r=>[r.id,r.short]),UC1,AW),{USED,pool,fly,mine,fac,made}=EX;if(PM)fac[PR[1]]=1;else if(Object.keys(S.cnt).some(k=>isShip(k)&&S.cnt[k]>0))fac[5]=1;
+  const EX=expand(stkR,canMine,chainRows.map(r=>[r.id,r.short]),UC1,AW),{USED,pool,fly,mine,fac,made}=EX;if(PM)fac[PR[1]]=1;else if(Object.keys(S.cnt).some(k=>isShip(k)&&S.cnt[k]>0))fac[5]=1;
   /* materials your other asteroids hold: fly those in as they are */
   const shortRows=rows.filter(r=>r.short);
-  /* FIX (Mark 30 Nov, TEST ?beta=1): the pool starts with this rock's stock, which r.short already took off – only use what's ON TOP of it (by-products), or 5.8 t Calcium on hand 'covered' the 4.2 t still needed and Fly in said Nothing */
-  const DBLFIX=/[?&]beta=1/.test(location.search);
-  shortRows.filter(r=>r.others.length&&!chainRows.includes(r)).forEach(r=>{const t=DBLFIX?Math.min(Math.max(0,(pool[r.id]||0)-(stk[r.id]||0)),r.short):Math.min(pool[r.id]||0,r.short);pool[r.id]=(pool[r.id]||0)-t;if(r.short-t>0)fly[r.id]=(fly[r.id]||0)+r.short-t});
+    shortRows.filter(r=>r.others.length&&!chainRows.includes(r)).forEach(r=>{const t=Math.min(pool[r.id]||0,r.short);pool[r.id]=(pool[r.id]||0)-t;if(r.short-t>0)fly[r.id]=(fly[r.id]||0)+r.short-t});
   /* Make it here? – can a missing material be made on this asteroid from its own stock + mining (TEST) */
   const ucMH=UC1;
-  const makeHere=r=>{if(!r.short)return'';const E=expand(stk,canMine,[[r.id,r.short]],ucMH,AW),R=E.USED[r.id];
+  const makeHere=r=>{if(!r.short)return'';const E=expand(stkR,canMine,[[r.id,r.short]],ucMH,AW),R=E.USED[r.id];
     if(!R)return'<span class="none">✗ No</span> <span class="a">– no way to make it here</span>';
     const fl=Object.keys(E.fly).filter(k=>isCnt(k)?E.fly[k]>=0.5:kgOf(k,E.fly[k])>=0.5).sort((x,y)=>kgOf(y,E.fly[y])-kgOf(x,E.fly[x]));
     const fc=Object.keys(E.fac).map(t=>'<span class="'+(myFac(t)?'ok':'none')+'">'+(myFac(t)?'✓ ':'✗ ')+esc(PTYPE[t])+'</span>').join(', ');
@@ -234,7 +236,7 @@ export function drawBuildPlan(m){
   const planHTML=Object.keys(fly).length?'<div id="bpPlan" class="bp-plan"><span class="a">Working it out…</span></div>':'';
   const facList=Object.keys(fac).map(t=>{const n=myFac(t);return'<div class="'+(n?'ok':'none')+'">'+(n?'✓ ':'✗ ')+esc(PTYPE[t])+(n?' – you have '+n:' – none on '+esc(here.name))+'</div>'}).join('')||'<span class="a">None needed</span>';
   /* facilities you don't have here that would let you make a fly-in item on site instead (e.g. Bioreactor for Soil) */
-  const could={};Object.keys(fly).forEach(k=>{if(+k<=22||!vis(fly,k))return;const E=expand(stk,canMine,[[k,fly[k]]],ucOK);
+  const could={};Object.keys(fly).forEach(k=>{if(+k<=22||!vis(fly,k))return;const E=expand(stkR,canMine,[[k,fly[k]]],ucOK);
     if(!E.USED[k]||Object.keys(E.fly).some(f=>vis(E.fly,f)))return;Object.keys(E.fac).filter(t=>!myFac(t)).forEach(t=>{(could[t]=could[t]||[]).push(nm(k))})});
   const facAll=facList+(Object.keys(could).length?'<div class="a" style="margin-top:6px">To make more here instead of flying it in:</div>'+Object.keys(could).map(t=>'<div class="part">✗ '+esc(PTYPE[t])+' – none on '+esc(here.name)+' <span class="a">· would let you make '+could[t].map(esc).join(', ')+' here</span></div>').join(''):'');
   const flyInner=Object.keys(fly).length?'<span class="none">Not on '+esc(here.name)+' and can\'t be mined or made there</span>'+flyList(fly):'<span class="ok">✓ Nothing – it can all be mined or made here</span>';
