@@ -71,7 +71,7 @@
             <div class="src" style="text-align:right;${n > MAXLEN ? 'color:var(--red)' : ''}">${n} / ${MAXLEN}${i && i.err ? ' · ' + esc(i.err) : !i ? '' : !can ? ' · can’t be described from here' : ''}</div></div>`;
         }).join('') +
         `<div class="row" style="gap:8px;margin-top:8px"><button type="button" id="ds-go" class="dk-shipbtn"${S.busy ? ' disabled' : ''}>Approve ${Object.keys(S.tick).filter((k) => S.tick[k]).length} description(s)</button>` +
-        (S.pending ? '<button type="button" id="ds-save" class="dk-shipbtn">Save the text again</button>' : '') + '</div>' +
+        (S.pending ? '<button type="button" id="ds-save" class="dk-shipbtn">Save the text again</button>' : '<button type="button" id="ds-only" class="dk-shipbtn" title="For text that is already on the building in the game (your wallet said E6014: not unique) – skips the transaction and only saves the text">Already approved – just save the text</button>') + '</div>' +
         '<div id="ds-wl" class="row" style="gap:6px;margin-top:6px"></div><div id="ds-msg" style="display:none;margin-top:8px"></div></div>';
     }
     m.innerHTML = h;
@@ -87,6 +87,7 @@
     m.querySelectorAll('[data-t]').forEach((cb) => cb.addEventListener('change', () => { S.tick[cb.dataset.t] = cb.checked; page(m); }));
     const go = m.querySelector('#ds-go'); if (go) go.addEventListener('click', () => start(m));
     const sv = m.querySelector('#ds-save'); if (sv) sv.addEventListener('click', () => saveAll(m));
+    const so = m.querySelector('#ds-only'); if (so) so.addEventListener('click', () => saveOnly(m));
     if (S.msg) say(m, S.msg, S.msgErr);
   }
   function say(m, html, err) {
@@ -186,6 +187,13 @@
     if (typeof w.request === 'function') return w.request({ type: 'wallet_signTypedData', params: td });
     if (w.account && typeof w.account.signMessage === 'function') return w.account.signMessage(td);
     throw new Error('This wallet cannot sign from a web page.');
+  }
+  // the text is already on-chain (E6014 not unique – the wallet shows it before you approve), so only save it
+  async function saveOnly(m) {
+    const picked = onRock().filter((b) => S.tick[b.id] && S.info[b.id] && crewOf(b)).slice(0, PERTX);
+    if (!picked.length) return say(m, 'Nothing ticked.', true);
+    S.pending = { jobs: picked.map((b) => ({ b, i: S.info[b.id], content: S.text[b.id] != null ? S.text[b.id] : S.info[b.id].desc, crew: crewOf(b) })), h: null };
+    saveAll(m);
   }
   async function saveAll(m) {
     const p = S.pending; if (!p) return;
