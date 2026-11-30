@@ -13,13 +13,15 @@ require __DIR__ . '/_api.php';
 
 const MAXLEN = 750; // influence-client lib/utils.js maxAnnotationLength
 
-// ---- same fair-use limit as api.php ----
+// ---- fair-use limit: its own count, so writing descriptions doesn't use up the look-ups the rest of the site
+// needs (Mark, 30 Nov: a rock of buildings + hash + sign-in + save hit api.php's 30) ----
+const DESC_MAX = 120; // calls per visitor per RATE_WINDOW (one call = up to 20 buildings)
 $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
-$rf = $CACHE . '/rl_' . sha1($ip) . '.json';
+$rf = $CACHE . '/rld_' . sha1($ip) . '.json';
 $now = time();
 $hits = is_file($rf) ? (json_decode(file_get_contents($rf), true) ?: []) : [];
 $hits = array_values(array_filter($hits, fn($t) => is_int($t) && $t > $now - RATE_WINDOW));
-if (count($hits) >= RATE_MAX) { header('Retry-After: ' . RATE_WINDOW); fail(429, 'Too many look-ups from your connection. Please wait a few minutes and try again.'); }
+if (count($hits) >= DESC_MAX) { header('Retry-After: ' . RATE_WINDOW); fail(429, 'Too many look-ups from your connection. Please wait a few minutes and try again.'); }
 $hits[] = $now;
 @file_put_contents($rf, json_encode($hits), LOCK_EX);
 
