@@ -2,6 +2,10 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 30 Nov 2026 – Logistics Hub › Finish all: arrivals at the top – crews with an arrival come first, and the arrival first in each crew.
+
+## 30 Nov 2026 – Extension 0.7.6 is out: a 🧭 game tour for new players – a guided look round the game screen, from the belt to an asteroid, onto a lot and back. Offered once; take it again from the extension's Options.
+
 ## 29 Nov 2026 – Captain's log › Skippys Sticky Wall (now 🗒️ – 📌 stays for the start page): new 🗒️ Sticky buttons send things to the wall from the Construction planner, The SkippyChain, the Hub's Production and Cargo bay, Galley, Mining, Core samples, Fuel a ship, Send a fleet, Where to buy, Storage tidy, Materials at risk and the Bridge map's rock card; new 🧹 Clear board; note icons fit inside the note.
 
 ## 29 Nov 2026 – New 🧭 tours: a guided tour of the Command Deck (🧭 Tour beside Help, offered once to new visitors), a Logistics Hub tour (🧭 Hub tour), and one for each Hub console – Storage, Galley, What needs doing, Production and Cargo bay (🧭 Tour this console on the viewscreen).
