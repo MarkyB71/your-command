@@ -137,7 +137,9 @@ export function drawBuildPlan(m){
   const EX=expand(stk,canMine,chainRows.map(r=>[r.id,r.short]),UC1,AW),{USED,pool,fly,mine,fac,made}=EX;if(PM)fac[PR[1]]=1;else if(Object.keys(S.cnt).some(k=>isShip(k)&&S.cnt[k]>0))fac[5]=1;
   /* materials your other asteroids hold: fly those in as they are */
   const shortRows=rows.filter(r=>r.short);
-  shortRows.filter(r=>r.others.length&&!chainRows.includes(r)).forEach(r=>{const t=Math.min(pool[r.id]||0,r.short);pool[r.id]=(pool[r.id]||0)-t;if(r.short-t>0)fly[r.id]=(fly[r.id]||0)+r.short-t});
+  /* FIX (Mark 30 Nov, TEST ?beta=1): the pool starts with this rock's stock, which r.short already took off – only use what's ON TOP of it (by-products), or 5.8 t Calcium on hand 'covered' the 4.2 t still needed and Fly in said Nothing */
+  const DBLFIX=/[?&]beta=1/.test(location.search);
+  shortRows.filter(r=>r.others.length&&!chainRows.includes(r)).forEach(r=>{const t=DBLFIX?Math.min(Math.max(0,(pool[r.id]||0)-(stk[r.id]||0)),r.short):Math.min(pool[r.id]||0,r.short);pool[r.id]=(pool[r.id]||0)-t;if(r.short-t>0)fly[r.id]=(fly[r.id]||0)+r.short-t});
   /* Make it here? – can a missing material be made on this asteroid from its own stock + mining (TEST) */
   const ucMH=UC1;
   const makeHere=r=>{if(!r.short)return'';const E=expand(stk,canMine,[[r.id,r.short]],ucMH,AW),R=E.USED[r.id];
