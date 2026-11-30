@@ -23,7 +23,7 @@
     { s: '#cdx', t: 'Command Deck extension', b: 'An optional browser extension that adds things inside the game itself. The site works fine without it.' },
     { s: '#wc-top', t: 'Your wallet', b: 'Connect your wallet here to load your own asteroids, crews and ships. The ✎ lets you give each wallet a name.' },
     { s: '#dkhelp', t: 'Help', b: 'The full guide to every page, if you get stuck.' },
-    { t: 'That’s the tour', b: 'Fly safe, captain. You can take the tour again any time with the Tour button beside Help – and the Logistics Hub has its own Hub tour.' },
+    { t: 'That’s the tour', b: 'Fly safe, captain. You can take the tour again any time with the Tour button beside Help – and the Logistics Hub has its own 🧭 Tour.' },
   ];
 
 
@@ -274,9 +274,9 @@
     t.appendChild(b);
   }
   // 🧭 Hub tour button beside "Check the game again" in the Hub's header
-  // ONE 🧭 Tour button in the Hub (Mark, 30 Nov: "too many tours") – TEST, ?beta=1 only. On the Hub's main screen
+  // ONE 🧭 Tour button in the Hub (Mark, 30 Nov: "too many tours") – LIVE 30 Nov. On the Hub's main screen
   // (What needs doing) it gives the Hub tour then What needs doing; on any other console, that console's tour.
-  const BETA = /[?&]beta=1/.test(location.search);
+  const BETA = true; // live 30 Nov 2026 (was ?beta=1 only)
   const one = (L) => L.map((x) => x.b ? Object.assign({}, x, { b: x.b.replace(/press 🧭 Tour this console/g, 'press 🧭 Tour').replace(/press Tour this console/g, 'press 🧭 Tour') }) : x);
   function oneTour() { const m = hubMode(); start(one(m === 'home' || !CONSOLE[m] ? HUB.slice(0, -1).filter((x) => x.s !== '#dk-ov .lb-chair').concat(CONSOLE.home) : CONSOLE[m])); }
   function hubBtn() {

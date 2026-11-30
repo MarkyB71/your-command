@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 30 Nov 2026 – Logistics Hub: one 🧭 Tour button instead of two – on What needs doing it tours the whole Hub, on any other console it tours that console.
+
 ## 30 Nov 2026 – Logistics Hub › Finish all: arrivals at the top – crews with an arrival come first, and the arrival first in each crew.
 
 ## 30 Nov 2026 – Extension 0.7.6 is out: a 🧭 game tour for new players – a guided look round the game screen, from the belt to an asteroid, onto a lot and back. Offered once; take it again from the extension's Options.
