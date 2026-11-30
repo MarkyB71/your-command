@@ -143,6 +143,7 @@ export function drawBuildPlan(m){
   const shortRows=rows.filter(r=>r.short);
     shortRows.filter(r=>r.others.length&&!chainRows.includes(r)).forEach(r=>{const t=Math.min(pool[r.id]||0,r.short);pool[r.id]=(pool[r.id]||0)-t;if(r.short-t>0)fly[r.id]=(fly[r.id]||0)+r.short-t});
   /* Make it here? – can a missing material be made on this asteroid from its own stock + mining (TEST) */
+  /* 🏭 Make it in the Hub › link on a ✓ Yes (Mark 30 Nov, TEST ?beta=1) – ?dock=1&mk=&q=(kg)&rock= opens Production filled in (dock.js start) */
   const ucMH=UC1;
   const makeHere=r=>{if(!r.short)return'';const E=expand(stkR,canMine,[[r.id,r.short]],ucMH,AW),R=E.USED[r.id];
     if(!R)return'<span class="none">✗ No</span> <span class="a">– no way to make it here</span>';
@@ -151,7 +152,7 @@ export function drawBuildPlan(m){
     const mn=Object.keys(E.mine).sort((x,y)=>kgOf(y,E.mine[y])-kgOf(x,E.mine[x]));
     const how='<div class="a">'+esc(R[0])+' · '+fc+(mn.length?' · mine '+mn.slice(0,3).map(k=>esc(nm(k))).join(', ')+(mn.length>3?' …':''):'')+'</div>';
     return fl.length?'<span class="part">◐ Partly</span> – fly in '+fl.slice(0,3).map(k=>{const t=window.YICSRCTXT?window.YICSRCTXT(k,E.fly[k],S.ast):'';return'<b>'+esc(nm(k))+'</b>'+(t?' <span class="a">('+t+')</span>':'')}).join(', ')+(fl.length>3?' +'+(fl.length-3)+' more':'')+how
-      :'<span class="ok">✓ Yes</span>'+(Object.keys(E.fac).some(t=>!myFac(t))?' <span class="part">– once you have a '+Object.keys(E.fac).filter(t=>!myFac(t)).map(t=>esc(PTYPE[t])).join(' and ')+' here</span>':'')+how};
+      :'<span class="ok">✓ Yes</span>'+(DBLFIX&&!Object.keys(E.fac).some(t=>!myFac(t))?' <a class="bp-hub" href="'+esc(location.pathname+'?beta=1&dock=1&mk='+(+r.id)+'&q='+Math.ceil(isCnt(r.id)?r.short:kgOf(r.id,r.short))+'&rock='+encodeURIComponent(here.name))+'" title="Opens Production in the Logistics Hub with this filled in – nothing is sent to the game until you approve" style="margin-left:6px;color:#ffb547;font-weight:bold;text-decoration:none;white-space:nowrap">🏭 Make it in the Hub ›</a>':'')+(Object.keys(E.fac).some(t=>!myFac(t))?' <span class="part">– once you have a '+Object.keys(E.fac).filter(t=>!myFac(t)).map(t=>esc(PTYPE[t])).join(' and ')+' here</span>':'')+how};
   const mineOn=(a,r)=>{const c=a.Celestial||{},sc=(c.scanStatus||0)>=4&&c.abundances;if(sc&&Y.astAbund)return (Y.astAbund(c.abundances)[r]||0)>0;const sp=(Y.SPEC||{})[c.celestialType];return!!(sp&&sp[1].includes(+r))};
   /* HLP: can rock c make q of k – fully (own stock + mining), or with the missing ingredients flown in from your other rocks? */
   const RK=A.filter(a=>a.id!==S.ast).map(a=>({id:a.id,name:a.name,i:a.i,o:(D.owned||[]).find(x=>x.id===a.id)}));
