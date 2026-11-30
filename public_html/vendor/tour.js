@@ -274,20 +274,25 @@
     t.appendChild(b);
   }
   // 🧭 Hub tour button beside "Check the game again" in the Hub's header
+  // ONE 🧭 Tour button in the Hub (Mark, 30 Nov: "too many tours") – TEST, ?beta=1 only. On the Hub's main screen
+  // (What needs doing) it gives the Hub tour then What needs doing; on any other console, that console's tour.
+  const BETA = /[?&]beta=1/.test(location.search);
+  const one = (L) => L.map((x) => x.b ? Object.assign({}, x, { b: x.b.replace(/press 🧭 Tour this console/g, 'press 🧭 Tour').replace(/press Tour this console/g, 'press 🧭 Tour') }) : x);
+  function oneTour() { const m = hubMode(); start(one(m === 'home' || !CONSOLE[m] ? HUB.slice(0, -1).filter((x) => x.s !== '#dk-ov .lb-chair').concat(CONSOLE.home) : CONSOLE[m])); }
   function hubBtn() {
     const rc = document.getElementById('dk-hrc');
     if (!rc || document.getElementById('yt-hbtn')) return;
     css();
     const b = document.createElement('button');
-    b.id = 'yt-hbtn'; b.type = 'button'; b.className = rc.className; b.textContent = '🧭 Hub tour'; b.title = 'Take a quick tour of the Logistics Hub';
+    b.id = 'yt-hbtn'; b.type = 'button'; b.className = rc.className; b.textContent = BETA ? '🧭 Tour' : '🧭 Hub tour'; b.title = BETA ? 'A quick tour – of the whole Hub here, or of the console you have open' : 'Take a quick tour of the Logistics Hub';
     b.style.marginLeft = '6px';
-    b.addEventListener('click', (e) => { e.stopPropagation(); start(HUB); });
+    b.addEventListener('click', (e) => { e.stopPropagation(); if (BETA) oneTour(); else start(HUB); });
     rc.after(b);
   }
   // 🧭 Tour this console – in the Hub header beside 🧭 Hub tour (Mark, 29 Nov: on the viewscreen it covered the page)
   function conBtn() {
     const hb = document.getElementById('yt-hbtn');
-    if (!hb || document.getElementById('yt-cbtn')) return;
+    if (BETA || !hb || document.getElementById('yt-cbtn')) return;
     const b = document.createElement('button');
     b.id = 'yt-cbtn'; b.type = 'button'; b.className = hb.className; b.textContent = '🧭 Tour this console'; b.title = 'A quick tour of the console on the viewscreen';
     b.style.marginLeft = '6px';
