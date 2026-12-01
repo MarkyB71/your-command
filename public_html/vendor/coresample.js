@@ -95,7 +95,7 @@
     const taking = (M.samp || []).filter((r) => r[6] === 1);
     // samples finished from here this session are left out even if the game's data still says 'being taken' (Mark, 27 Nov
     // 20:58 – E6001 incorrect status: the 2 he'd just finished were offered again)
-    // 📡 (Mark, 1 Dec – TEST ?beta=1) sent but not showing in the game yet: held back, so they can't be sent twice
+    // 📡 (Mark, 1 Dec – LIVE 1 Dec 2026, tested on ?beta=1) sent but not showing in the game yet: held back, so they can't be sent twice
     const SW = window.YICSENT, pend = SW ? SW.pending('core') : new Set();
     const ready = taking.filter((r) => r[7] && r[7] <= now() && mineCrew.has(r[8]) && !M.done[r[0]] && !pend.has('f' + r[0]));
     const going = taking.filter((r) => !(r[7] && r[7] <= now()));
@@ -213,7 +213,7 @@
       const waitChk = !!(M.sentAt && (k.S.dataAt || 0) < M.sentAt);
       const can = k.isOwner() && !M.busy && (calls.length || fcalls.length || feeds.length) && !waitChk;
       const parts = [feeds.length ? 'FEED ' + feeds.length + ' CREW' + (feeds.length === 1 ? '' : 'S') : '', fcalls.length ? 'FINISH ' + fcalls.length : '', calls.length ? 'TAKE ' + calls.length : ''].filter(Boolean).join(' + ');
-      // (Mark, 1 Dec 21:41 – TEST ?beta=1) ticked but not going: say why next to the button (the crew column can be off-screen)
+      // (Mark, 1 Dec 21:41 – LIVE 1 Dec 2026, tested on ?beta=1) ticked but not going: say why next to the button (the crew column can be off-screen)
       const stuck = rows.filter((x) => M.pick[x.key] && !x.on).map((x) => '<b>' + esc(k.nm(x.e.b)) + '</b> – ' + (!x.r ? 'no resource scan for this rock' : !x.st ? 'no Core Drill left on ' + esc(x.e.rock) : x.over ? esc(x.crew.name) + '’s queue would go past 24 h' : !x.cl.length ? 'no crew on ' + esc(x.e.rock) : 'every crew on ' + esc(x.e.rock) + ' is busy for the next 24 h – try later'));
       if (window.YICSENT && stuck.length) h += `<div class="card" style="border:1px solid #ffb02088"><h2 style="margin:0 0 6px;color:var(--amber)">Ticked but can’t be sent yet (${stuck.length})</h2>${stuck.map((t) => '<div class="src" style="margin:2px 0">⚠ ' + t + '</div>').join('')}</div>`;
       h += `<div class="card"><button type="button" id="cs-go" class="approve"${can ? '' : ' disabled style="opacity:.5;cursor:not-allowed"'}>${M.busy ? 'WAITING FOR YOUR WALLET…' : '🧪 APPROVE – ' + (parts || 'NOTHING TICKED') + (fcalls.length + calls.length ? ' SAMPLE' + (fcalls.length + calls.length === 1 ? '' : 'S') : '')}</button>` +
@@ -303,7 +303,7 @@
       else throw new Error('This wallet cannot send transactions from a web page.');
       const hsh = res && (res.transaction_hash || res.transactionHash);
       const had = new Set((M.samp || []).map((r) => r[0]));
-      // (Mark, 1 Dec 21:32 – TEST ?beta=1) untick what was just sent (it stayed ticked and was offered again once the
+      // (Mark, 1 Dec 21:32 – LIVE 1 Dec 2026, tested on ?beta=1) untick what was just sent (it stayed ticked and was offered again once the
       // game showed it), and remember how long each crew is now busy, as the game's crew data can lag behind
       if (window.YICSENT) {
         cs.forEach((c) => { M.pick[c.e.ent] = false; window.YICSENT.busyUntil(c.crew.id, (M.Q && M.Q[c.crew.id]) || now() + SAMPLE_SECS); });
@@ -318,7 +318,7 @@
       clearTimeout(M.autoT);
       const SW = window.YICSENT;
       if (SW && (fs.length || cs.length)) {
-        // 📡 (Mark, 1 Dec – TEST ?beta=1) keep checking the game until each one shows up, instead of one check at 90 s
+        // 📡 (Mark, 1 Dec – LIVE 1 Dec 2026, tested on ?beta=1) keep checking the game until each one shows up, instead of one check at 90 s
         const items = fs.map((f) => ({ key: 'f' + f.dep, label: 'Finish ' + k.pname(f.res) + ' sample on ' + f.rock + ' lot ' + lotIdx(f.lot) }))
           .concat(cs.map((c) => ({ key: 't' + c.e.ent, label: 'New ' + k.pname(c.r) + ' sample on ' + c.e.rock + ' lot ' + c.e.lot + ' (' + c.crew.name + ')' })));
         SW.watch('core', items, async () => {

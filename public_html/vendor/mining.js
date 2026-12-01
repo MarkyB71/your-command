@@ -79,7 +79,7 @@
     const k = K(), esc = k.esc;
     if (!M.samp && !M.err) { host.innerHTML = '<div class="card"><div class="src">Reading your core samples…</div></div>'; loadSamples().then(() => k.render()); return; }
     const all = list();
-    // 📡 (Mark, 1 Dec – TEST ?beta=1) extractors sent but not showing as started in the game yet: held back, so they can't be sent twice
+    // 📡 (Mark, 1 Dec – LIVE 1 Dec 2026, tested on ?beta=1) extractors sent but not showing as started in the game yet: held back, so they can't be sent twice
     const SW = window.YICSENT;
     if (SW) { const pend = SW.pending('mine'); all.out = all.out.filter((e) => !pend.has('m' + e.b.id + '_' + e.slot)); }
     // pick an asteroid (Mark, 26 Nov): only rocks with an idle or finished extractor
@@ -269,7 +269,7 @@
         // 🛌 (Mark, 1 Dec 21:32) remember how long each crew is now busy – the game's crew data can lag behind
         cs.forEach((c) => { M.pick[c.e.b.id + ':' + c.e.slot] = false; SW.busyUntil(c.crew.id, (M.Q && M.Q[c.crew.id]) || now() + 3600); });
         (M.feeds || []).forEach((f) => { SW.busyUntil(f.crew, now() + 60); });
-        // 📡 (Mark, 1 Dec – TEST ?beta=1) keep checking the game until each extractor shows as started
+        // 📡 (Mark, 1 Dec – LIVE 1 Dec 2026, tested on ?beta=1) keep checking the game until each extractor shows as started
         const items = cs.map((c) => ({ key: 'm' + c.e.b.id + '_' + c.e.slot, label: k.nm(c.e.b) + ' on ' + c.e.rock + ' – mine ' + k.tonnes(c.y) + ' ' + k.pname(c.s[1]) }));
         SW.watch('mine', items, async () => {
           await SW.freshGame();

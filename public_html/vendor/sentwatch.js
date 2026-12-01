@@ -1,4 +1,4 @@
-/* 📡 Sent – watching the game (Mark, 1 Dec 2026) – TEST ?beta=1 only
+/* 📡 Sent – watching the game (Mark, 1 Dec 2026) – LIVE 1 Dec 2026 (tested on ?beta=1 – Mark: "a lot better")
    "When I approve one load of mining or core samples, there needs to be a way to check the game data. I'm expecting the
    delay is the game side but it makes the Logistics Hub look like it's not working properly."
    After an approval in ⛏ Mining or 🧪 Core samples, the Hub keeps a list of what was sent and keeps checking the game
@@ -8,8 +8,6 @@
    Used by vendor/mining.js and vendor/coresample.js through window.YICSENT. */
 (function () {
   'use strict';
-  const BETA = /[?&]beta=1\b/.test(location.search);
-  if (!BETA) return;
   const K = () => window.YICDOCK;
   const STEPS = [20, 40, 60, 90, 120, 180, 240, 300]; // seconds after sending
   const jobs = []; // { kind, at, hsh, items: [{ key, label, seen }], test, n, next, t, state: 'wait'|'done'|'late', busy }

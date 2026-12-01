@@ -359,6 +359,7 @@ footer{border-top:1px solid var(--line);color:var(--dim);font-size:14px;padding:
   <dt>Crews</dt><dd>Each start keeps a crew busy for the trip and part of the mining time, and a crew can only queue jobs up to 24 hours ahead – so the starts are spread over your crews on the rock, the way the game counts it. Pick one in the Crew column to choose yourself.</dd>
   <dt>Feed the crews</dt><dd>Any crew doing the mining that is under 95% fed gets a tick box to feed it first – as much as the game allows, from the biggest Food stock on its rock. Ticked by default; untick to skip. The game only feeds a crew that's free, so a working crew shows when it's free instead.</dd>
   <dt>Approve</dt><dd>One approval feeds the ticked crews first, then starts every ticked extractor.</dd>
+  <dt>📡 After you approve</dt><dd>A box at the top lists what you sent. The Hub keeps checking the game by itself for up to 5 minutes, ticking each one ✓ as it shows up in the game (the game's data can take a few minutes to catch up). Until then those rows are held back from the list so they can't be sent twice, and each crew is counted as busy for the work it was just given. If something still isn't showing after 5 minutes it says so, with a link to the transaction.</dd>
 </dl>
 <h3>🧪 Core samples</h3>
 <dl class="pages">
@@ -368,6 +369,8 @@ footer{border-top:1px solid var(--line);color:var(--dim);font-size:14px;padding:
   <dt>Core Drill and crew</dt><dd>Each sample uses one Core Drill from the nearest storage on the same rock that has one. The samples are spread over your crews on the rock within the game's 24-hour queue, allowing for each crew's core-sampling bonus and how well fed it is (a hungry crew is up to 4× slower). Pick a crew yourself in the Crew column.</dd>
   <dt>Feed the crews</dt><dd>Crews taking samples that are under 95% fed and free right now get a tick box to feed them first, from the biggest Food stock on their rock. The game won't feed a working crew.</dd>
   <dt>Approve</dt><dd>One approval feeds the ticked crews, finishes the ready samples, then starts the new ones. Just before your wallet opens, the page checks the game again: if you've finished any of the samples in the game yourself, nothing is sent – the list is updated and you press Approve again. About a minute and a half later the page checks the game again by itself, so the next lot is planned on your crews' real queues.</dd>
+  <dt>📡 After you approve</dt><dd>A box at the top lists what you sent. The Hub keeps checking the game by itself for up to 5 minutes, ticking each one ✓ as it shows up in the game (the game's data can take a few minutes to catch up). Until then those rows are held back from the list so they can't be sent twice, and each crew is counted as busy for the work it was just given. If something still isn't showing after 5 minutes it says so, with a link to the transaction.</dd>
+  <dt>Ticked but can't be sent yet</dt><dd>If a ticked row can't go (no Core Drill left, or every crew on the rock is busy for the next 24 hours), a box above the Approve button says which and why.</dd>
 </dl>
 <h3>✅ Finish all</h3>
 <dl class="pages">
