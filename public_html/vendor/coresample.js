@@ -207,7 +207,7 @@
         (f ? `<label style="margin:0"><input type="checkbox" data-cfeed="${c.id}"${M.feed[c.id] ? ' checked' : ''}> Feed ${esc(c.name)} first: ${k.tonnes(f.give)} Food from ${esc(k.nm(src))}</label>` : `<div class="src">No Food stored on ${esc(u.rock)} to feed it.</div>`) + '</div>';
     });
     if (used.length) h += `<div class="card"><h2><span class="n">🍽</span>Feed the crews</h2>${fl.join('')}<div class="hint">Feeding goes in the same wallet approval, before the samples start. Well-fed crews work faster.</div></div>`;
-    M.feeds = feeds;
+    M.feeds = feeds; M.Q = Q;
     M.calls = calls; M.fcalls = fcalls;
     if (rows.length || ready.length) {
       const waitChk = !!(M.sentAt && (k.S.dataAt || 0) < M.sentAt);
@@ -300,6 +300,12 @@
       else throw new Error('This wallet cannot send transactions from a web page.');
       const hsh = res && (res.transaction_hash || res.transactionHash);
       const had = new Set((M.samp || []).map((r) => r[0]));
+      // (Mark, 1 Dec 21:32 – TEST ?beta=1) untick what was just sent (it stayed ticked and was offered again once the
+      // game showed it), and remember how long each crew is now busy, as the game's crew data can lag behind
+      if (window.YICSENT) {
+        cs.forEach((c) => { M.pick[c.e.ent] = false; window.YICSENT.busyUntil(c.crew.id, (M.Q && M.Q[c.crew.id]) || now() + SAMPLE_SECS); });
+        fd.forEach((f) => { window.YICSENT.busyUntil(f.crew, now() + 60); });
+      }
       fs.forEach((f) => { M.done[f.dep] = 1; });
       M.sentAt = Date.now(); M.busy = false; M.samp = null;
       if (window.YICMINE && window.YICMINE.load) window.YICMINE.load(true);

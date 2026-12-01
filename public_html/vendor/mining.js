@@ -206,7 +206,7 @@
       if (ul.length) h += `<div class="card"><h2><span class="n">3</span>Feed the crews</h2>${fl.join('')}<div class="hint">Feeding goes in the same wallet approval, before the extractors start. Well-fed crews work faster.</div></div>`;
     }
     if (none.length) h += `<details class="card dkp-fold"><summary>Idle with no core sample on their lot (${none.length})</summary><div class="src">${none.map((e) => esc(k.nm(e.b)) + ' (' + esc(e.rock) + ')').join(' · ')}</div><div class="hint">Take a core sample on that lot in the game first.</div></details>`;
-    M.calls = calls;
+    M.Q = Q; M.calls = calls;
     if (rows.length) {
       const lock = SW ? !!(M.sentAt && (k.S.dataAt || 0) < M.sentAt) : !!(M.sentAt && Date.now() - M.sentAt < 180000);
       const can = k.isOwner() && !M.busy && calls.length && !lock;
@@ -266,6 +266,9 @@
       M.sentAt = Date.now(); M.busy = false; M.samp = null;
       const SW = window.YICSENT;
       if (SW) {
+        // 🛌 (Mark, 1 Dec 21:32) remember how long each crew is now busy – the game's crew data can lag behind
+        cs.forEach((c) => { M.pick[c.e.b.id + ':' + c.e.slot] = false; SW.busyUntil(c.crew.id, (M.Q && M.Q[c.crew.id]) || now() + 3600); });
+        (M.feeds || []).forEach((f) => { SW.busyUntil(f.crew, now() + 60); });
         // 📡 (Mark, 1 Dec – TEST ?beta=1) keep checking the game until each extractor shows as started
         const items = cs.map((c) => ({ key: 'm' + c.e.b.id + '_' + c.e.slot, label: k.nm(c.e.b) + ' on ' + c.e.rock + ' – mine ' + k.tonnes(c.y) + ' ' + k.pname(c.s[1]) }));
         SW.watch('mine', items, async () => {

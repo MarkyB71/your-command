@@ -83,5 +83,16 @@
     host.querySelectorAll('[data-swnow^="' + kind + '_"]').forEach((b) => b.addEventListener('click', () => { const j = my()[+b.dataset.swnow.split('_')[1]]; if (j) { clearTimeout(j.t); check(j); } }));
     host.querySelectorAll('[data-swx^="' + kind + '_"]').forEach((b) => b.addEventListener('click', () => { const j = my()[+b.dataset.swx.split('_')[1]]; if (j) { jobs.splice(jobs.indexOf(j), 1); redraw(); } }));
   }
-  window.YICSENT = { watch, pending, card, wire, freshGame };
+  // 🛌 crews just given work (Mark, 1 Dec 21:32 – E6009 crew resting on a second approval): the game's data can take a
+  // few minutes to show a crew as busy, so the Hub remembers when each crew it sent is busy until, and uses whichever is
+  // later – the game's time or this one – for planning and feeding. Kept until that time has passed.
+  const till = {};
+  function busyUntil(crewId, t) { if (t > (till[crewId] || 0)) till[crewId] = t; wrap(); }
+  function wrap() {
+    const k = K(); if (!k || k.__swWrap) return;
+    const orig = k.crewReady;
+    k.crewReady = (c) => Math.max(orig(c), (c && till[c.id]) || 0);
+    k.__swWrap = true;
+  }
+  window.YICSENT = { watch, pending, card, wire, freshGame, busyUntil };
 })();
