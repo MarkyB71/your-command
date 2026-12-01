@@ -95,7 +95,9 @@
     const taking = (M.samp || []).filter((r) => r[6] === 1);
     // samples finished from here this session are left out even if the game's data still says 'being taken' (Mark, 27 Nov
     // 20:58 – E6001 incorrect status: the 2 he'd just finished were offered again)
-    const ready = taking.filter((r) => r[7] && r[7] <= now() && mineCrew.has(r[8]) && !M.done[r[0]]);
+    // 📡 (Mark, 1 Dec – TEST ?beta=1) sent but not showing in the game yet: held back, so they can't be sent twice
+    const SW = window.YICSENT, pend = SW ? SW.pending('core') : new Set();
+    const ready = taking.filter((r) => r[7] && r[7] <= now() && mineCrew.has(r[8]) && !M.done[r[0]] && !pend.has('f' + r[0]));
     const going = taking.filter((r) => !(r[7] && r[7] <= now()));
     const crewNm = (id) => ((((k.D() || {}).crewList) || []).find((c) => c.id === id) || {}).name || 'crew #' + id;
 
@@ -105,9 +107,9 @@
     const rc = {}; rows0.forEach((e) => e.res.forEach(([r]) => { rc[r] = (rc[r] || 0) + 1; }));
     const rlist = Object.keys(rc).map(Number).sort((a, c) => k.pname(a).localeCompare(k.pname(c)));
     if (M.res && !rc[M.res]) M.res = 0;
-    const rows1 = M.res ? rows0.filter((e) => e.res.some(([r]) => r === M.res)) : rows0;
+    const rows1 = (M.res ? rows0.filter((e) => e.res.some(([r]) => r === M.res)) : rows0).filter((e) => !pend.has('t' + e.ent));
 
-    let h = `<div class="card"><h2><span class="n">🧪</span>Core samples</h2><div class="src">Finish samples that are ready, and take new ones on your extractors’ lots that have nothing left to mine. Each new sample uses one Core Drill from storage on the same rock and takes about an hour.</div>` +
+    let h = (SW ? SW.card('core') : '') + `<div class="card"><h2><span class="n">🧪</span>Core samples</h2><div class="src">Finish samples that are ready, and take new ones on your extractors’ lots that have nothing left to mine. Each new sample uses one Core Drill from storage on the same rock and takes about an hour.</div>` +
       (M.err ? `<div class="src" style="color:var(--red);margin-top:8px">${esc(M.err)}</div>` : '') +
       (rl.length > 1 ? `<div class="row" style="margin-top:10px"><span class="src">Asteroid</span><select id="cs-rock"><option value="">All asteroids</option>${rl.map((r) => `<option${r === M.rock ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select></div>` : '') +
       (rlist.length ? `<div class="row" style="margin-top:10px"><span class="src">Resource</span><select id="cs-res"><option value="0">Each lot’s own pick</option>${rlist.map((p) => `<option value="${p}"${p === M.res ? ' selected' : ''}>${esc(k.pname(p))} · ${rc[p]} lot${rc[p] === 1 ? '' : 's'}</option>`).join('')}</select></div>` : '') +
@@ -129,7 +131,7 @@
       h += `<div class="card"><h2><span class="n">1</span>Finish samples (${canFin.length} ready${wait.length ? ', ' + wait.length + ' waiting for their crew' : ''})</h2>` +
         canFin.map((r) => {
           if (M.fin[r[0]] == null) M.fin[r[0]] = true;
-          if (M.fin[r[0]]) fcalls.push({ dep: r[0], crew: r[8], lot: r[3] });
+          if (M.fin[r[0]]) fcalls.push({ dep: r[0], crew: r[8], lot: r[3], res: r[1], rock: r[4] });
           return `<label style="display:block;margin:4px 0"><input type="checkbox" data-cfin="${r[0]}"${M.fin[r[0]] ? ' checked' : ''}> <b>${esc(k.pname(r[1]))}</b> on ${esc(r[4])} lot ${lotIdx(r[3])} · ${esc(crewNm(r[8]))}</label>`;
         }).join('') +
         Object.keys(byCrew).map((id) => `<div class="src" style="margin-top:6px;color:var(--amber)">${esc(crewNm(+id))} ’s queue is over 24 h until about ${when(rdy(+id) - 86400)} – ${byCrew[id].length} sample${byCrew[id].length === 1 ? '' : 's'} to finish then</div>`).join('') +
@@ -216,6 +218,7 @@
         `<div class="hint" style="display:${M.msg ? 'block' : 'none'};margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${M.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${M.msgErr ? '#ffb3ae' : 'var(--ink)'}">${M.msg || ''}</div></div>`;
     }
     host.innerHTML = h;
+    if (SW) SW.wire(host, 'core');
     const re = () => k.render(), q = (s) => host.querySelector(s);
     host.querySelectorAll('[data-cfeed]').forEach((x) => x.addEventListener('change', () => { M.feed[x.dataset.cfeed] = x.checked; re(); }));
     host.querySelectorAll('[data-cfin]').forEach((x) => x.addEventListener('change', () => { M.fin[x.dataset.cfin] = x.checked; re(); }));
@@ -296,6 +299,7 @@
       else if (w.account && typeof w.account.execute === 'function') res = await w.account.execute(calls.map((q) => ({ contractAddress: q.contract_address, entrypoint: q.entry_point, calldata: q.calldata })));
       else throw new Error('This wallet cannot send transactions from a web page.');
       const hsh = res && (res.transaction_hash || res.transactionHash);
+      const had = new Set((M.samp || []).map((r) => r[0]));
       fs.forEach((f) => { M.done[f.dep] = 1; });
       M.sentAt = Date.now(); M.busy = false; M.samp = null;
       if (window.YICMINE && window.YICMINE.load) window.YICMINE.load(true);
@@ -303,12 +307,28 @@
       // game's data takes a moment to catch up), fetch fresh game data and samples, so the next approval is planned on
       // the real crew queues
       clearTimeout(M.autoT);
-      M.autoT = setTimeout(() => {
+      const SW = window.YICSENT;
+      if (SW && (fs.length || cs.length)) {
+        // 📡 (Mark, 1 Dec – TEST ?beta=1) keep checking the game until each one shows up, instead of one check at 90 s
+        const items = fs.map((f) => ({ key: 'f' + f.dep, label: 'Finish ' + k.pname(f.res) + ' sample on ' + f.rock + ' lot ' + lotIdx(f.lot) }))
+          .concat(cs.map((c) => ({ key: 't' + c.e.ent, label: 'New ' + k.pname(c.r) + ' sample on ' + c.e.rock + ' lot ' + c.e.lot + ' (' + c.crew.name + ')' })));
+        SW.watch('core', items, async () => {
+          const j = await fetch('samples.php?core=1&fresh=1&wallet=' + encodeURIComponent(k.D().wallet || ''), { cache: 'no-store' }).then((r) => r.json());
+          if (!j || j.error || !Array.isArray(j.rows)) throw new Error('no data');
+          M.samp = j.rows; M.sampAt = Date.now(); M.err = '';
+          const seen = new Set();
+          fs.forEach((f) => { const r = j.rows.find((x) => x[0] === f.dep); if (!r || r[6] !== 1) seen.add('f' + f.dep); });
+          cs.forEach((c) => { if (j.rows.some((x) => x[3] === c.e.ent && x[1] === c.r && !had.has(x[0]))) seen.add('t' + c.e.ent); });
+          // all there – now fresh game data too, so crew queues are right for the next approval (and Mining sees finished samples)
+          if (seen.size >= items.length) { await SW.freshGame(); if (window.YICMINE && window.YICMINE.load) await window.YICMINE.load(true); }
+          return seen;
+        }, hsh);
+      } else M.autoT = setTimeout(() => {
         loadSamples(true).then(() => { if (window.YICMINE && window.YICMINE.load) window.YICMINE.load(true); });
         const hb = document.getElementById('dk-hrc') || document.getElementById('dk-recheck');
         if (hb) hb.click(); else { const rf = document.getElementById('rf'); if (rf) rf.click(); k.S.dataAt = Date.now(); k.render(); }
       }, 90000);
-      say('✓ Sent to the game – ' + [fd.length ? fd.length + ' crew' + (fd.length > 1 ? 's' : '') + ' fed' : '', fs.length ? fs.length + ' sample' + (fs.length > 1 ? 's' : '') + ' finished' : '', cs.length ? cs.length + ' new sample' + (cs.length > 1 ? 's' : '') + ' started' : ''].filter(Boolean).join(', ') + '. ' + (hsh ? `Transaction <a href="https://voyager.online/tx/${k.esc(hsh)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${k.esc(String(hsh).slice(0, 10))}…</a>. ` : '') + 'It’ll check the game again by itself in about a minute and a half.');
+      say('✓ Sent to the game – ' + [fd.length ? fd.length + ' crew' + (fd.length > 1 ? 's' : '') + ' fed' : '', fs.length ? fs.length + ' sample' + (fs.length > 1 ? 's' : '') + ' finished' : '', cs.length ? cs.length + ' new sample' + (cs.length > 1 ? 's' : '') + ' started' : ''].filter(Boolean).join(', ') + '. ' + (hsh ? `Transaction <a href="https://voyager.online/tx/${k.esc(hsh)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${k.esc(String(hsh).slice(0, 10))}…</a>. ` : '') + (SW ? 'It’ll keep checking the game by itself until each one shows up – see the list at the top.' : 'It’ll check the game again by itself in about a minute and a half.'));
     } catch (e) {
       const t = String((e && e.message) || e || '');
       M.busy = false;

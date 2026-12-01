@@ -79,6 +79,9 @@
     const k = K(), esc = k.esc;
     if (!M.samp && !M.err) { host.innerHTML = '<div class="card"><div class="src">Reading your core samples…</div></div>'; loadSamples().then(() => k.render()); return; }
     const all = list();
+    // 📡 (Mark, 1 Dec – TEST ?beta=1) extractors sent but not showing as started in the game yet: held back, so they can't be sent twice
+    const SW = window.YICSENT;
+    if (SW) { const pend = SW.pending('mine'); all.out = all.out.filter((e) => !pend.has('m' + e.b.id + '_' + e.slot)); }
     // pick an asteroid (Mark, 26 Nov): only rocks with an idle or finished extractor
     const rl = [...new Set(all.out.concat(all.done).map((e) => e.rock))].sort();
     if (M.rock && !rl.includes(M.rock)) M.rock = '';
@@ -91,7 +94,7 @@
     const rlist = Object.keys(rc).map(Number).sort((a, c) => k.pname(a).localeCompare(k.pname(c)));
     if (M.res && !rc[M.res]) M.res = 0;
     const ready = M.res ? ready0.filter((e) => e.samples.some((s) => s[1] === M.res)) : ready0;
-    let h = `<div class="card"><h2><span class="n">⛏</span>Restart mining</h2><div class="src">Idle extractors that have a core sample with yield left on the same lot. Each one mines everything left in its sample, as long as the storage has room – change the amount if you want less.</div>` +
+    let h = (SW ? SW.card('mine') : '') + `<div class="card"><h2><span class="n">⛏</span>Restart mining</h2><div class="src">Idle extractors that have a core sample with yield left on the same lot. Each one mines everything left in its sample, as long as the storage has room – change the amount if you want less.</div>` +
       (M.err ? `<div class="src" style="color:var(--red);margin-top:8px">${esc(M.err)}</div>` : '') +
       (rl.length > 1 ? `<div class="row" style="margin-top:10px"><span class="src">Asteroid</span><select id="mn-rock"><option value="">All asteroids</option>${rl.map((r) => `<option${r === M.rock ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select></div>` : '') +
       (rlist.length ? `<div class="row" style="margin-top:10px"><span class="src">Resource</span><select id="mn-res"><option value="0">All resources</option>${rlist.map((p) => `<option value="${p}"${p === M.res ? ' selected' : ''}>${esc(k.pname(p))} · ${rc[p]} extractor${rc[p] === 1 ? '' : 's'}</option>`).join('')}</select></div>` : '') + '</div>';
@@ -205,12 +208,14 @@
     if (none.length) h += `<details class="card dkp-fold"><summary>Idle with no core sample on their lot (${none.length})</summary><div class="src">${none.map((e) => esc(k.nm(e.b)) + ' (' + esc(e.rock) + ')').join(' · ')}</div><div class="hint">Take a core sample on that lot in the game first.</div></details>`;
     M.calls = calls;
     if (rows.length) {
-      const can = k.isOwner() && !M.busy && calls.length && !(M.sentAt && Date.now() - M.sentAt < 180000);
+      const lock = SW ? !!(M.sentAt && (k.S.dataAt || 0) < M.sentAt) : !!(M.sentAt && Date.now() - M.sentAt < 180000);
+      const can = k.isOwner() && !M.busy && calls.length && !lock;
       h += `<div class="card"><button type="button" id="mn-go" class="approve"${can ? '' : ' disabled style="opacity:.5;cursor:not-allowed"'}>${M.busy ? 'WAITING FOR YOUR WALLET…' : '⛏ APPROVE – ' + (M.feeds.length ? 'FEED ' + M.feeds.length + ' CREW' + (M.feeds.length === 1 ? '' : 'S') + ' + ' : '') + 'START ' + calls.length + ' EXTRACTOR' + (calls.length === 1 ? '' : 'S')}</button>` +
-        `<div class="hint">${M.sentAt && Date.now() - M.sentAt < 180000 ? '<span style="color:var(--amber)">Just sent – wait a moment, then ↻ Check the game again.</span> ' : ''}Nothing is sent until you approve it in your wallet.</div>` +
+        `<div class="hint">${lock ? '<span style="color:var(--amber)">' + (SW ? 'Just sent – waiting for the first check of the game (about 20 seconds).' : 'Just sent – wait a moment, then ↻ Check the game again.') + '</span> ' : ''}Nothing is sent until you approve it in your wallet.</div>` +
         `<div id="mn-msg" class="hint" style="display:${M.msg ? 'block' : 'none'};margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${M.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${M.msgErr ? '#ffb3ae' : 'var(--ink)'}">${M.msg || ''}</div></div>`;
     }
     host.innerHTML = h;
+    if (SW) SW.wire(host, 'mine');
     const re = () => k.render();
     host.querySelectorAll('[data-mpick]').forEach((x) => x.addEventListener('change', () => { M.pick[x.dataset.mpick] = x.checked; M.user[x.dataset.mpick] = true; re(); }));
     host.querySelectorAll('[data-msamp]').forEach((x) => x.addEventListener('change', () => { M.samp_[x.dataset.msamp] = +x.value; delete M.amt[x.dataset.msamp]; re(); }));
@@ -259,7 +264,22 @@
       else throw new Error('This wallet cannot send transactions from a web page.');
       const hsh = res && (res.transaction_hash || res.transactionHash);
       M.sentAt = Date.now(); M.busy = false; M.samp = null;
-      say('✓ Sent to the game – ' + (nf ? nf + ' crew' + (nf > 1 ? 's' : '') + ' fed, ' : '') + cs.length + ' extractor' + (cs.length > 1 ? 's' : '') + ' started. ' + (hsh ? `Transaction <a href="https://voyager.online/tx/${k.esc(hsh)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${k.esc(String(hsh).slice(0, 10))}…</a>. ` : '') + 'Press ↻ Check the game again in a minute or two.');
+      const SW = window.YICSENT;
+      if (SW) {
+        // 📡 (Mark, 1 Dec – TEST ?beta=1) keep checking the game until each extractor shows as started
+        const items = cs.map((c) => ({ key: 'm' + c.e.b.id + '_' + c.e.slot, label: k.nm(c.e.b) + ' on ' + c.e.rock + ' – mine ' + k.tonnes(c.y) + ' ' + k.pname(c.s[1]) }));
+        SW.watch('mine', items, async () => {
+          await SW.freshGame();
+          const seen = new Set();
+          cs.forEach((c) => {
+            const b = k.allB().find((x) => x.id === c.e.b.id), x = b && (b.Extractors || []).find((q) => (q.slot || 1) === c.e.slot);
+            if (x && x.status !== 0) seen.add('m' + c.e.b.id + '_' + c.e.slot);
+          });
+          await loadSamples(true);
+          return seen;
+        }, hsh);
+      }
+      say('✓ Sent to the game – ' + (nf ? nf + ' crew' + (nf > 1 ? 's' : '') + ' fed, ' : '') + cs.length + ' extractor' + (cs.length > 1 ? 's' : '') + ' started. ' + (hsh ? `Transaction <a href="https://voyager.online/tx/${k.esc(hsh)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${k.esc(String(hsh).slice(0, 10))}…</a>. ` : '') + (SW ? 'It’ll keep checking the game by itself until each one shows as started – see the list at the top.' : 'Press ↻ Check the game again in a minute or two.'));
     } catch (e) {
       const t = String((e && e.message) || e || '');
       M.busy = false;
