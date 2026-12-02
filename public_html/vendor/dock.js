@@ -671,7 +671,7 @@ ${R.map(route).join('')}
     const hint = mode === 'ship' ? 'Pick the rock to make it on and what to make – then load a ship on one of your other rocks with what it needs.'
       : mode === 'feed' ? 'Feed your crews from the Food stored on their own rocks – untick any that don’t need it.'
         : 'Move stock around this rock and start the processes.';
-    return `<div class="card"><div class="row" style="gap:8px">${b('make', '🏭 Make on this rock')}${b('ship', '🚀 Load a ship')}${window.YICFEED ? b('feed', '🍽 Feed crews') : ''}</div><div class="hint" style="margin:8px 0 0">${hint}</div></div>`;
+    return `<div class="card"><div class="row" style="gap:8px">${b('make', '🏭 Make on this rock')}${b('ship', '🚀 Load a ship')}${window.YICFEEDBOX ? b('feed', '🍽 Feed crews') : ''}</div><div class="hint" style="margin:8px 0 0">${hint}</div></div>`;
   }
   function render() {
     let m = document.getElementById('dk-main');
@@ -689,10 +689,10 @@ ${R.map(route).join('')}
     if (LB && S.mode === 'core' && window.YICCORE) { window.YICCORE.render(m); return; } // 🧪 Core samples (Mark, 27 Nov – LIVE 27 Nov)
     if (LB && S.mode === 'mine' && window.YICMINE) { window.YICMINE.render(m); return; } // ⛏ Mining (Mark, 26 Nov – LIVE 27 Nov)
     if (LB && window.YICPROD && S.mode !== 'feed') { window.YICPROD.render(m, S.mode === 'ship' ? 'ship' : 'make'); return; } // Cargo bay uses it too (Mark, 9 Nov)
-    if (S.mode === 'feed' && window.YICFEED) {
+    if (S.mode === 'feed' && window.YICFEEDBOX) {
       m.innerHTML = (LB ? '' : modeBar('feed')) + '<div id="dk-feedpg"></div>';
       m.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { S.mode = b.dataset.mode; S.ship = null; render(); }));
-      window.YICFEED.render(document.getElementById('dk-feedpg'));
+      window.YICFEEDBOX.render(document.getElementById('dk-feedpg'));
       return;
     }
     const rl = rocks();
@@ -838,7 +838,7 @@ ${`<details class="dkp-fold"${window.YICplanOpen ? ' open' : ''} ontoggle="windo
         h += `<select id="dk-crew">${cl.map((x) => opt(x.id, x.name + ' – fed ' + Math.round(x.food * 100) + '%' + (x.fm < 1 ? ' (hungry, slower)' : '') + ' · free distance ×' + x.free.toFixed(2) + (bld0 && kmBetween(x.lot, lotOf(bld0)) != null ? ' · ' + kmTxt(kmBetween(x.lot, lotOf(bld0))) + ' to ' + nm(bld0) + ' (' + tripTxt(tripSecs(kmBetween(x.lot, lotOf(bld0)), x)) + ')' : '') + (x.busy ? ' · busy until ' + x.busy : ' · ready now'), S.crew)).join('')}</select>${GLk('/crew/' + S.crew, 'Open this crew in the game')}
 <div class="hint">Must be on this rock. Best fed crew with the best transport bonus is picked for you.</div>`;
         S.feedCall = null;
-        const FB = window.YICFEED && window.YICFEED.on ? window.YICFEED : null; // 🍽 shared feed section (test, ?beta=1)
+        const FB = window.YICFEEDBOX && window.YICFEEDBOX.on ? window.YICFEEDBOX : null; // 🍽 shared feed section (test, ?beta=1)
         if (FB) {
           S.feedSt = S.feedSt || {};
           const r = FB.row({ c, rock: S.rock, food: FB.pool(), state: S.feedSt, key: 'd', attr: 'data-dfeed' });

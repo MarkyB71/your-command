@@ -149,7 +149,7 @@
     const freeNow = (c) => k.crewReady(c) <= now();
     // Feed box ticked by default only at 60% fed or less (test on ?beta=1 – live still ticks under 95%)
     const FEEDAT = /[?&]beta=1\b/.test(location.search) ? 0.6 : 1;
-    const FB = window.YICFEED && window.YICFEED.on ? window.YICFEED : null, fbFood = FB && FB.pool(); // 🍽 shared feed section (test, ?beta=1)
+    const FB = window.YICFEEDBOX && window.YICFEEDBOX.on ? window.YICFEEDBOX : null, fbFood = FB && FB.pool(); // 🍽 shared feed section (test, ?beta=1)
     const willFeed = FB ? (c, rock) => FB.will(c, rock, M.feed, c.id, fbFood) : (c, rock) => c.food < 0.95 && freeNow(c) && (M.feed[c.id] != null ? M.feed[c.id] : c.food <= FEEDAT) && Object.values(foodOn(rock)).some((v) => v > 0);
     const drillsLeft = {}, Q = {}, calls = [], rows = [];
     rows1.forEach((e) => {

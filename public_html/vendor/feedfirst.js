@@ -78,5 +78,5 @@
     host.querySelectorAll('[' + attr + ']').forEach((x) => x.addEventListener('change', () => { state[x.getAttribute(attr)] = x.checked; re(); }));
   }
 
-  window.YICFEED = { on: ON, FULL, AUTO, pool, will, row, rows, card, wire, isOn };
+  window.YICFEEDBOX = { on: ON, FULL, AUTO, pool, will, row, rows, card, wire, isOn };
 })();

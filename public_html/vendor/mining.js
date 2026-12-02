@@ -119,7 +119,7 @@
     const hasFood = (rock) => { if (fOn[rock] == null) fOn[rock] = k.allB().some((b) => k.isStore(b) && b.Building.status === 3 && k.rockOf(b) === rock && ((k.inv(b) || { contents: [] }).contents || []).some((x) => x.product === 129 && x.amount > 0)); return fOn[rock]; };
     // Feed box ticked by default only at 60% fed or less (test on ?beta=1 – live still ticks under 95%)
     const FEEDAT = /[?&]beta=1\b/.test(location.search) ? 0.6 : 1;
-    const FB = window.YICFEED && window.YICFEED.on ? window.YICFEED : null, fbFood = FB && FB.pool(); // 🍽 shared feed section (test, ?beta=1)
+    const FB = window.YICFEEDBOX && window.YICFEEDBOX.on ? window.YICFEEDBOX : null, fbFood = FB && FB.pool(); // 🍽 shared feed section (test, ?beta=1)
     const willFeed = FB ? (c, rock) => FB.will(c, rock, M.feed, c.id, fbFood) : (c, rock) => c.food < 0.95 && k.crewReady(c) <= now() && (M.feed[c.id] != null ? M.feed[c.id] : c.food <= FEEDAT) && hasFood(rock);
     ready.forEach((e) => {
       const key = e.b.id + ':' + e.slot;

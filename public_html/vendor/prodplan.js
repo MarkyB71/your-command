@@ -520,7 +520,7 @@
         (f ? `<label style="margin:0"><input type="checkbox" data-feed="${key}"${P.feed[key] ? ' checked' : ''}> Feed ${esc(c.name)} first: ${k.tonnes(f.give)} Food from ${esc(k.nm(src))}</label>` : '<div class="src">No Food stored on this rock to feed it.</div>') + '</div>';
     };
     const feeds = [];
-    const FB = window.YICFEED && window.YICFEED.on ? window.YICFEED : null; // 🍽 shared feed section (test, ?beta=1)
+    const FB = window.YICFEEDBOX && window.YICFEEDBOX.on ? window.YICFEEDBOX : null; // 🍽 shared feed section (test, ?beta=1)
     const fbFood = FB && FB.pool(), fbOne = (c, key) => { const r = FB.row({ c, rock: S.rock, food: fbFood, state: P.feed, key, attr: 'data-feed' }); if (r.call) feeds.push(r.call); return r.html; };
     const feedM = (FB ? fbOne : feedOne)(crew, 'm'), feedR = runner && runner.id !== (crew && crew.id) ? (FB ? fbOne : feedOne)(runner, 'r') : '';
     S.feedCalls = feeds; S.feed = false;
@@ -1390,7 +1390,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
       // feed the moving crew first (Mark, 21 Nov – now live): same amount and source as Production's feed step –
       // a year's food at most, from the biggest Food stock on this rock; goes first in the same approval (dock.js S.feedCalls)
       S.feedCalls = [];
-      const FBL = window.YICFEED && window.YICFEED.on ? window.YICFEED : null; // 🍽 shared feed section (test, ?beta=1)
+      const FBL = window.YICFEEDBOX && window.YICFEEDBOX.on ? window.YICFEEDBOX : null; // 🍽 shared feed section (test, ?beta=1)
       const mFeed = FBL ? () => { const r = FBL.row({ c: S.moverObj, rock: S.rock, food: FBL.pool(), state: P.feed, key: 'l', attr: 'data-feed' }); if (r.call) S.feedCalls = [r.call]; return r.html; } : () => {
         const c = S.moverObj; if (!c || c.food >= 0.95) return '';
         const food = {}; k.onRock().filter(k.isStore).forEach((b) => { food[b.id] = ((k.inv(b) || { contents: [] }).contents || []).reduce((t, z) => t + (z.product === 129 ? z.amount : 0), 0); });
@@ -1570,9 +1570,9 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
       k.render();
     });
     on('pp-inputs', 'toggle', (e) => { P.inOpen = e.target.open; });
-    on('pp-crew', 'change', (e) => { S.mover = +e.target.value; P.moverSet = true; if (window.YICFEED && window.YICFEED.on) delete P.feed.m; else P.feed.m = false; k.render(); });
+    on('pp-crew', 'change', (e) => { S.mover = +e.target.value; P.moverSet = true; if (window.YICFEEDBOX && window.YICFEEDBOX.on) delete P.feed.m; else P.feed.m = false; k.render(); });
     m.querySelectorAll('[data-feed]').forEach((e) => e.addEventListener('change', () => { P.feed[e.dataset.feed] = e.checked; k.render(); }));
-    on('pp-run', 'change', (e) => { P.runner = +e.target.value; if (window.YICFEED && window.YICFEED.on) delete P.feed.r; else P.feed.r = false; k.render(); });
+    on('pp-run', 'change', (e) => { P.runner = +e.target.value; if (window.YICFEEDBOX && window.YICFEEDBOX.on) delete P.feed.r; else P.feed.r = false; k.render(); });
     on('pp-start', 'change', (e) => { P.start = e.target.checked; k.render(); });
     // step 10: save the plan once its approval is sent (now live)
     const sent = () => !S.msgErr && /Sent to the game/.test(S.msg || '');
