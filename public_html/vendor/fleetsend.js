@@ -125,7 +125,7 @@
     const fresh = P && FS.planKey === key && Date.now() - P.at < 5 * 60000;
     const can = k.isOwner() && !FS.busy && !wait && ok.length && fresh;
     if (window.YICAPPROVE && window.YICAPPROVE.on) {
-      if (P && FS.planKey === key && !P.err) h += '<div style="margin-top:12px">' + window.YICAPPROVE.html({ id: 'fs-go', label: '🛰 Approve – fly ' + ok.length + ' ship' + (ok.length === 1 ? '' : 's') + ' to ' + esc(astName(FS.to)), can: can && fresh, busy: FS.busy, wait, pre: (!fresh ? '<span style="color:var(--amber)">Worked out over 5 minutes ago – work it out again.</span> ' : '') + 'Ships leave about 10 minutes after you work it out. ' }) + '</div>';
+      if (P && FS.planKey === key && !P.err) h += '<div style="margin-top:12px">' + window.YICAPPROVE.html({ hold: window.YICAPPROVE.holdFor ? window.YICAPPROVE.holdFor('send') : '', id: 'fs-go', label: '🛰 Approve – fly ' + ok.length + ' ship' + (ok.length === 1 ? '' : 's') + ' to ' + esc(astName(FS.to)), can: can && fresh, busy: FS.busy, wait, pre: (!fresh ? '<span style="color:var(--amber)">Worked out over 5 minutes ago – work it out again.</span> ' : '') + 'Ships leave about 10 minutes after you work it out. ' }) + '</div>';
       h += `<div id="fs-msg" class="hint" style="display:${FS.msg ? 'block' : 'none'};margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${FS.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${FS.msgErr ? '#ffb3ae' : 'var(--ink)'}">${FS.msg || ''}</div></div>`;
     } else {
     if (P && FS.planKey === key && !P.err) h += `<div style="margin-top:12px"><button id="fs-go" class="dkp-rc" style="border-color:var(--amber);color:#ffd28a"${can ? '' : ' disabled'}>🛰 Approve – fly ${ok.length} ship${ok.length === 1 ? '' : 's'} to ${esc(astName(FS.to))}</button></div>

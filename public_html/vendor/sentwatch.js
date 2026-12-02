@@ -10,6 +10,7 @@
   'use strict';
   const K = () => window.YICDOCK;
   const STEPS = [20, 40, 60, 90, 120, 180, 240, 300]; // seconds after sending
+  const FAST = [10, 20, 30, 45, 60, 90, 120, 180, 240, 300], FASTB = /[?&]beta=1\b/.test(location.search); // first look at 10 s (Mark, 2 Dec – test)
   const jobs = []; // { kind, at, hsh, items: [{ key, label, seen }], test, n, next, t, state: 'wait'|'done'|'late', busy }
   const clock = (ms) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const redraw = () => { try { K().render(); } catch (e) { } };
@@ -25,7 +26,7 @@
 
   function plan(j) {
     clearTimeout(j.t);
-    const left = (j.steps || STEPS).filter((s) => j.at + s * 1000 > Date.now());
+    const left = (j.steps || (FASTB ? FAST : STEPS)).filter((s) => j.at + s * 1000 > Date.now());
     if (!left.length) { j.state = 'late'; j.next = 0; redraw(); return; }
     j.next = j.at + left[0] * 1000;
     j.t = setTimeout(() => check(j), j.next - Date.now());
