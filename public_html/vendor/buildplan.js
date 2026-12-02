@@ -69,6 +69,19 @@ export function drawBuildPlan(m){
   const BORD=[2,1,10,3,5,7,9,6,4,8],bKeys=Object.keys(BL).sort((x,y)=>{const i=BORD.indexOf(+x),j=BORD.indexOf(+y);return(i<0?99:i)-(j<0?99:j)});
   {const sel=bKeys.filter(k=>(S.cnt[k]||0)>0);inp={};sel.forEach(k=>{const c=S.cnt[k];for(const id in BL[k][1])inp[id]=(inp[id]||0)+BL[k][1][id]*c});N=1;
     bName=sel.length===1?BL[sel[0]][0]:(sel.some(isShip)?'things':'buildings');bLab=sel.map(k=>plur(S.cnt[k],BL[k][0])).join(', ')||'nothing yet'}
+  /* 📐 My planned sites (TEST ?beta=1, Mark 2 Dec 2026): every planned site on this rock – what its building needs,
+     less what's already been delivered to the site – added up into one list (then the planner works as normal) */
+  const PSB=/[?&]beta=1\b/.test(location.search);let PSL=null;
+  if(PSB&&S.ps&&S.mode!=="prod"){const now=Date.now()/1000;
+    PSL=(D.allB||[]).filter(b=>{const B=b.Building;return B&&B.status===1&&BLDS[B.buildingType]&&(((b.Location||{}).locations||[]).find(x=>x.label===3)||{}).id===S.ast}).map(b=>{
+      const bt=b.Building.buildingType,req=BLDS[bt][1],got={},left={};let tn=0,td=0;
+      (b.Inventories||[]).forEach(i=>(i.contents||[]).forEach(c=>{if(c.amount)got[c.product]=(got[c.product]||0)+c.amount}));
+      for(const id in req){const l=Math.max(0,req[id]-(got[id]||0));if(l>0)left[id]=l;tn+=kgOf(id,req[id]);td+=kgOf(id,Math.min(req[id],got[id]||0))}
+      const lt=(((b.Location||{}).locations||[]).find(x=>x.label===4)||{}).id,pa=b.Building.plannedAt||0;
+      return{b,bt,name:(b.Name&&b.Name.name)||(BLDS[bt][0]+' #'+b.id),lot:lt?Math.floor(lt/4294967296):0,left,pct:tn?td/tn:1,exp:pa?pa+172800:0,now}})
+      .sort((x,y)=>BLDS[x.bt][0].localeCompare(BLDS[y.bt][0])||x.lot-y.lot);
+    inp={};PSL.forEach(s=>{for(const id in s.left)inp[id]=(inp[id]||0)+s.left[id]});N=1;bName='planned sites';
+    bLab=PSL.length+' planned site'+(PSL.length!==1?'s':'')}
   const PM=S.mode==='prod';let ppHTML='',PR=null;
   if(PM){if(!PTABS.includes(S.ptab))S.ptab=1;const PL=Object.keys(MK).filter(id=>PX[id]&&MK[id].some(r=>r[1]===S.ptab)).sort((a,b)=>nm(a).localeCompare(nm(b)));
     if(!PL.includes(String(S.prod)))S.prod=PL[0];const RS=MK[S.prod].filter(r=>r[1]===S.ptab);if(!(S.rec<RS.length))S.rec=0;PR=RS[S.rec];
@@ -79,7 +92,7 @@ export function drawBuildPlan(m){
       'Make <input id="ppA" type="number" min="0" step="any" value="'+esc(S.amt)+'"> '+(cnt?'×':'<select id="ppU">'+['kg','t','kt'].map(u=>'<option'+(u===S.unit?' selected':'')+'>'+u+'</option>').join('')+'</select> of')+' <select id="ppP">'+PL.map(id=>'<option value="'+id+'"'+(id===String(S.prod)?' selected':'')+'>'+esc(nm(id))+'</option>').join('')+'</select>'+
       (RS.length>1?' using <select id="ppR">'+RS.map((r,i)=>'<option value="'+i+'"'+(i===S.rec?' selected':'')+'>'+esc(r[0])+'</option>').join('')+'</select>':' <span class="a">('+esc(PR[0])+')</span>')+'</div>'}
   const STKB=true;if(window.YICSTKCSS)window.YICSTKCSS(); // 🗒️ Sticky button – LIVE 29 Nov 2026 (tested on ?beta=1 – Mark)
-  const pickHTML=PM?ppHTML:'<div class="bp-pick">'+bKeys.map(k=>{const c=S.cnt[k]||0;return'<label class="bp-pk'+(c?' on':'')+'"><img src="'+(isShip(k)?'shipimg.php?t='+k.slice(1)+'&v=1&s=1':'bimg.php?t='+k)+'" alt="" data-hide><span>'+esc(BL[k][0])+'</span>'+('<!--bpb'+k+'-->')+'<input type="number" min="0" max="999" value="'+c+'" data-b="'+k+'"></label>'}).join('')+'<button id="bpCalc" type="button">Calculate</button>'+'<button id="bpClr" type="button">Clear all</button>'+(STKB?'<button id="bpStk" class="yic-stkl" type="button" title="Put this plan on Skippys Sticky Wall (Captain\'s log on the Bridge)">🗒️ Sticky</button>':'')+'</div>';
+  const pickHTML=PM?ppHTML:'<div class="bp-pick">'+bKeys.map(k=>{const c=S.cnt[k]||0;return'<label class="bp-pk'+(c?' on':'')+'"><img src="'+(isShip(k)?'shipimg.php?t='+k.slice(1)+'&v=1&s=1':'bimg.php?t='+k)+'" alt="" data-hide><span>'+esc(BL[k][0])+'</span>'+('<!--bpb'+k+'-->')+'<input type="number" min="0" max="999" value="'+c+'" data-b="'+k+'"></label>'}).join('')+'<button id="bpCalc" type="button">Calculate</button>'+'<button id="bpClr" type="button">Clear all</button>'+(PSB?'<button id="bpPS" type="button" title="Add up what all your planned sites on this rock still need" style="'+(S.ps?'border:2px solid #ffd24a;color:#ffd24a':'')+'">📐 My planned sites'+(S.ps?' ✓':'')+'</button>':'')+(STKB?'<button id="bpStk" class="yic-stkl" type="button" title="Put this plan on Skippys Sticky Wall (Captain\'s log on the Bridge)">🗒️ Sticky</button>':'')+'</div>';
   const rows=Object.keys(inp).map(id=>{const need=inp[id]*N,have=stk[id]||0,short=Math.max(0,need-have);
     const others=A.filter(a=>a.id!==S.ast&&a.i!==null&&(Y.tot[a.i]||{})[id]>0).map(a=>({a,have:Y.tot[a.i][id]}));
     return{id,need,have,short,others}}).sort((x,y)=>(y.short>0)-(x.short>0)||nm(x.id).localeCompare(nm(y.id)));
@@ -247,8 +260,13 @@ export function drawBuildPlan(m){
     ('<div style="display:flex;flex-wrap:wrap;gap:16px"><div style="flex:1 1 320px;min-width:0">'+'<h2 style="margin-top:14px">🏭 Facilities you\'ll use</h2><div class="bp-plan">'+facAll+'</div>'+'</div><div style="flex:1 1 320px;min-width:0">'+'<h2 style="margin-top:14px">⛏ Mine here</h2><div class="bp-plan">'+(Object.keys(mine).length?lst(mine):'<span class="a">Nothing to mine here</span>')+'</div>'+'</div></div>')+
     ''+
     '<details style="margin:8px 0 6px"><summary class="a" style="cursor:pointer">Things you\'d make along the way ('+Object.keys(made).length+')</summary>'+lst(made,k=>' <span class="a">– '+esc(USED[k][0])+' ('+esc(PTYPE[USED[k][1]])+')</span>')+'</details>';
+  const psHTML=()=>{if(!PSL||!PSL.length)return'';const tl=s=>!s.exp?'–':s.exp<=s.now?'<span class="none">expired</span>':Y.tLeft?esc(Y.tLeft(s.exp,s.now))+' left':'reserved';
+    return'<h2 style="margin-top:4px">📐 Planned sites on '+esc(here.name)+' ('+PSL.length+')</h2><div class="wrap"><table><thead><tr><th>Site</th><th class="num">Lot</th><th class="num">Delivered</th><th>Reservation</th><th>Still to deliver</th></tr></thead><tbody>'+
+    PSL.map(s=>{const L=Object.keys(s.left).sort((x,y)=>kgOf(y,s.left[y])-kgOf(x,s.left[x]));return'<tr><td><img src="bimg.php?t='+s.bt+'" alt="" data-hide>'+esc(s.name)+(s.b.Name&&s.b.Name.name?' <span class="a">'+esc(BLDS[s.bt][0])+'</span>':'')+'</td><td class="num">'+(s.lot||'?')+'</td>'+
+      '<td class="num"><span class="'+(s.pct>=0.9999?'ok':s.pct>0?'part':'none')+'">'+Math.floor(s.pct*100)+'%</span></td><td>'+tl(s)+'</td>'+
+      '<td>'+(L.length?'<details><summary class="a" style="cursor:pointer">'+L.length+' material'+(L.length>1?'s':'')+'</summary>'+L.map(id=>'<div>'+amt(id,s.left[id])+' '+esc(nm(id))+'</div>').join('')+'</details>':'<span class="ok">✓ Ready to build</span>')+'</td></tr>'}).join('')+'</tbody></table></div>'};
   const done=rows.filter(r=>!r.short).length;
-  let h='<style>'+CSS+TALCSS+PPCSS+'</style><div id="bpw">'+(here.i!==null?'':'<div class="bp-bar">'+(PM?'Make on':'Build on')+' <select id="bpA">'+A.map(a=>'<option value="'+a.id+'"'+(a.id===S.ast?' selected':'')+'>'+esc(a.name)+'</option>').join('')+'</select></div>')+pickHTML.replace(/<!--bpb(s?\d+)-->/g,(_,k)=>canBadge(k))+'<div id="bpStale" class="bp-stale" style="display:none">Counts changed – press <b>Calculate</b> to update the plan.</div>'+((!Object.keys(inp).length)?'<div class="note" style="padding:6px 0">'+(PM?'Pick a product and how much you want.':'Set how many of each building you want to plan – everything is added up in one go.')+'</div></div>':
+  let h='<style>'+CSS+TALCSS+PPCSS+'</style><div id="bpw">'+(here.i!==null?'':'<div class="bp-bar">'+(PM?'Make on':'Build on')+' <select id="bpA">'+A.map(a=>'<option value="'+a.id+'"'+(a.id===S.ast?' selected':'')+'>'+esc(a.name)+'</option>').join('')+'</select></div>')+pickHTML.replace(/<!--bpb(s?\d+)-->/g,(_,k)=>canBadge(k))+'<div id="bpStale" class="bp-stale" style="display:none">Counts changed – press <b>Calculate</b> to update the plan.</div>'+(PSL?psHTML():'')+((!Object.keys(inp).length)?'<div class="note" style="padding:6px 0">'+(PSL?(PSL.length?'<span class="ok">✓ All '+PSL.length+' planned site'+(PSL.length>1?'s':'')+' on '+esc(here.name)+' have everything delivered – ready to build.</span>':'No planned sites on '+esc(here.name)+'.'):PM?'Pick a product and how much you want.':'Set how many of each building you want to plan – everything is added up in one go.')+'</div></div>':
     
     '<div class="bp-hd">'+''+'<div class="bp-sum"><b>'+esc(bLab)+'</b> on <b>'+esc(here.name)+'</b>: '+
     (done===rows.length?'<span class="ok">✓ you have everything on this asteroid</span>':'<span class="'+(done?'part':'none')+'">'+done+' of '+rows.length+' materials covered here</span>')+'</div></div>');
@@ -335,13 +353,14 @@ export function drawBuildPlan(m){
     const pu=m.querySelector('#ppU');if(pu)pu.onchange=e=>{S.unit=e.target.value;drawBuildPlan(m)};
     if(pa)pa.onchange=e=>{const v=+e.target.value;if(v>0){S.amt=v;drawBuildPlan(m)}}}
   {const calc=m.querySelector('#bpCalc'),nSel=()=>Object.keys(S.cnt).filter(k=>S.cnt[k]>0).length;
-    m.querySelectorAll('.bp-pick input').forEach(x=>{const set=e=>{const v=Math.max(0,Math.min(999,Math.round(+e.target.value)||0));if(S.cnt[e.target.dataset.b]===v||(!v&&!S.cnt[e.target.dataset.b]))return;S.cnt[e.target.dataset.b]=v;
+    m.querySelectorAll('.bp-pick input').forEach(x=>{const set=e=>{const v=Math.max(0,Math.min(999,Math.round(+e.target.value)||0));if(S.cnt[e.target.dataset.b]===v||(!v&&!S.cnt[e.target.dataset.b]))return;S.cnt[e.target.dataset.b]=v;if(S.ps){S.ps=false;drawBuildPlan(m);return}
         e.target.closest('.bp-pk').classList.toggle('on',v>0);
         if(nSel()<=1){drawBuildPlan(m);return}
         calc.classList.add('due');calc.textContent='Calculate ▸';const w=m.querySelector('#bpStale');if(w)w.style.display=''};
       x.onchange=set});
     if(calc){calc.onclick=()=>drawBuildPlan(m)}
-    const cl=m.querySelector('#bpClr');if(cl)cl.onclick=()=>{S.cnt={};drawBuildPlan(m)}
+    const cl=m.querySelector('#bpClr');if(cl)cl.onclick=()=>{S.cnt={};S.ps=false;drawBuildPlan(m)}
+    const ps=m.querySelector('#bpPS');if(ps)ps.onclick=()=>{S.ps=!S.ps;drawBuildPlan(m)}
     /* 🗒️ Sticky – the plan onto Skippys Sticky Wall: a note for the rock plus a 📦 box per building (shared helper in captainslog.js). LIVE 29 Nov 2026 (tested on ?beta=1 – Mark) */
     const st=m.querySelector('#bpStk');if(st)st.onclick=()=>{const ks=bKeys.filter(k=>(S.cnt[k]||0)>0),say=t=>window.YICSTKSAY&&window.YICSTKSAY(st,t);
       if(!ks.length)return say('Pick a building first');if(!window.YICSTKADD)return say('Couldn’t save');
