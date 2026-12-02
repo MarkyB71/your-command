@@ -19,7 +19,7 @@
   const BETA = true /* saved sets live 2 Dec 2026 */, SETKEY = 'yicMineSets';
   const sets = () => { try { return JSON.parse(localStorage.getItem(SETKEY) || '[]') || []; } catch (e) { return []; } };
   const putSets = (a) => { try { localStorage.setItem(SETKEY, JSON.stringify(a)); } catch (e) { } };
-  // 💾 shared Saved sets section (vendor/savedsets.js) – test on ?beta=1
+  // 💾 shared Saved sets section (vendor/savedsets.js) – LIVE 2 Dec 2026
   let _ss = null; const SS = () => (window.YICSETS && window.YICSETS.on ? (_ss = _ss || window.YICSETS.make({ key: SETKEY, id: 'mn', st: M, save: '💾 Save the ticked extractors', eg: 'Water on TRCS CMS' })) : null);
   const now = () => Date.now() / 1000;
   // busy-until as a date and time (Mark, 27 Nov – LIVE 27 Nov), e.g. "Sat 28 Nov, 21:40"
@@ -119,8 +119,8 @@
     // a crew that will be fed first (free now, under 95%, not unticked, Food on its rock) is planned at full speed
     const fOn = {};
     const hasFood = (rock) => { if (fOn[rock] == null) fOn[rock] = k.allB().some((b) => k.isStore(b) && b.Building.status === 3 && k.rockOf(b) === rock && ((k.inv(b) || { contents: [] }).contents || []).some((x) => x.product === 129 && x.amount > 0)); return fOn[rock]; };
-    // Feed box ticked by default only at 60% fed or less (test on ?beta=1 – live still ticks under 95%)
-    const FEEDAT = /[?&]beta=1\b/.test(location.search) ? 0.6 : 1;
+    // Feed box ticked by default only at 60% fed or less (Mark, 2 Dec 2026 – LIVE)
+    const FEEDAT = 0.6; // LIVE 2 Dec 2026
     const FB = window.YICFEEDBOX && window.YICFEEDBOX.on ? window.YICFEEDBOX : null, fbFood = FB && FB.pool(); // 🍽 shared feed section (test, ?beta=1)
     const willFeed = FB ? (c, rock) => FB.will(c, rock, M.feed, c.id, fbFood) : (c, rock) => c.food < 0.95 && k.crewReady(c) <= now() && (M.feed[c.id] != null ? M.feed[c.id] : c.food <= FEEDAT) && hasFood(rock);
     ready.forEach((e) => {

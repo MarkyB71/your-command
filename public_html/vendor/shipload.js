@@ -177,8 +177,8 @@
     return h;
   }
 
-  // 📡 shared 'Sent – watching the game' (vendor/sentwatch.js) – test on ?beta=1
-  const SWB = () => (/[?&]beta=1\b/.test(location.search) && window.YICSENT ? window.YICSENT : null);
+  // 📡 shared 'Sent – watching the game' (vendor/sentwatch.js) – LIVE 2 Dec 2026 (tested on ?beta=1)
+  const SWB = () => window.YICSENT || null;
   function render(el, pick) {
     keepCss();
     host = el; cur = pick;
@@ -303,14 +303,14 @@ ${F.moves.length > 30 ? '<div class="hint">The first 30 moves go in this approva
       const errs = checks(list);
       if (errs.length) throw new Error('Checked just before sending – nothing was sent:<br>• ' + errs.map(k.esc).join('<br>• '));
       const cs = calls(list);
-      const swBefore = SWB() ? await SWB().snap() : null; // 📡 delivery ids before sending (test)
+      const swBefore = SWB() ? await SWB().snap() : null; // 📡 delivery ids before sending
       say('Waiting for your wallet… check the wallet window and approve (or reject) it there.');
       let res;
       if (typeof w.request === 'function') res = await w.request({ type: 'wallet_addInvokeTransaction', params: { calls: cs } });
       else if (w.account && typeof w.account.execute === 'function') res = await w.account.execute(cs.map((c) => ({ contractAddress: c.contract_address, entrypoint: c.entry_point, calldata: c.calldata })));
       else throw new Error('This wallet cannot send transactions from a web page.');
       const hsh = res && (res.transaction_hash || res.transactionHash);
-      if (SWB()) SWB().watchDeliveries('load', cs, swBefore, hsh); // 📡 keep checking the game (test)
+      if (SWB()) SWB().watchDeliveries('load', cs, swBefore, hsh); // 📡 keep checking the game (LIVE 2 Dec 2026)
       SS.sentAt = Date.now(); SS.busy = false;
       SS.msg = '✓ Sent to the game. ' + (hsh ? `Transaction <a href="https://voyager.online/tx/${k.esc(hsh)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${k.esc(String(hsh).slice(0, 10))}…</a>. ` : '') + 'Finish the moves in the game with Finish All Ready Items – then the ship is yours to fly to ' + k.esc(k.S.rock) + '.' +
         crewLink(k.crews(SS.src).find((c) => c.id === SS.crew), k.esc); // Mark, 9 Nov: which crew to finish with

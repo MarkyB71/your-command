@@ -3,7 +3,7 @@
    Used by ⛏ Mining, 🧪 Core samples, 🏭 Production (moves crew + process crew), Cargo bay › Load (moving crew) and
    the Hub's own make/move steps (dock.js). Change it here and it changes everywhere.
 
-   TEST on ?beta=1 – `on` is false on the live site, where each page still uses its own old code.
+   LIVE 2 Dec 2026 (tested on ?beta=1). The old per-page code is still there behind `on` – to be removed in a tidy.
    Rules (same everywhere):
    - A crew at 95% fed or more needs nothing (✓ line).
    - The game only feeds a crew that's FREE (E6009 crew resting) – a busy crew shows when it's free, no tick box.
@@ -14,7 +14,7 @@
 (function () {
   'use strict';
   const K = () => window.YICDOCK;
-  const ON = /[?&]beta=1\b/.test(location.search);
+  const ON = true; // LIVE 2 Dec 2026 (tested on ?beta=1 – Mark approved)
   const FULL = 0.95, AUTO = 0.6, FOOD = 129;
   const pct = (c) => Math.round(c.food * 100) + '%';
   const freeNow = (c) => K().crewReady(c) <= Date.now() / 1000;

@@ -67,8 +67,8 @@
     return out;
   }
 
-  // 📡 shared 'Sent – watching the game' (vendor/sentwatch.js) – test on ?beta=1
-  const SWB = () => (/[?&]beta=1\b/.test(location.search) && window.YICSENT ? window.YICSENT : null);
+  // 📡 shared 'Sent – watching the game' (vendor/sentwatch.js) – LIVE 2 Dec 2026 (tested on ?beta=1)
+  const SWB = () => window.YICSENT || null;
   function render(el) {
     const k = K();
     host = el;
@@ -181,7 +181,7 @@
       const errs = checks(c);
       if (errs.length) throw new Error('Checked just before sending – nothing was sent:<br>• ' + errs.map(k.esc).join('<br>• '));
       const cs = calls(c);
-      const swBefore = SWB() ? await SWB().snap() : null; // 📡 delivery ids before sending (test)
+      const swBefore = SWB() ? await SWB().snap() : null; // 📡 delivery ids before sending
       say('Waiting for your wallet… check the wallet window and approve (or reject) it there.');
       let res;
       if (typeof w.request === 'function') res = await w.request({ type: 'wallet_addInvokeTransaction', params: { calls: cs } });
@@ -190,7 +190,7 @@
       const hsh = res && (res.transaction_hash || res.transactionHash);
       const crew = k.crews(c.rock).find((x) => x.id === FF.crew);
       const link = crew ? ' Finish it with <b>' + k.esc(crew.name) + '</b>' + (window.GL && window.GL.on() ? window.GL('/crew/' + crew.id, 'Open this crew in the game') : ' <a href="https://game.influenceth.io/crew/' + crew.id + '" target="influencegame" rel="noopener" style="color:var(--cyan)">in game ↗</a>') + '.' : '';
-      if (SWB()) SWB().watchDeliveries('fuelfleet', cs, swBefore, hsh); // 📡 keep checking the game (test)
+      if (SWB()) SWB().watchDeliveries('fuelfleet', cs, swBefore, hsh); // 📡 keep checking the game (LIVE 2 Dec 2026)
       FF.sentAt = Date.now(); FF.busy = false;
       FF.msg = '✓ Sent to the game. ' + (hsh ? `Transaction <a href="https://voyager.online/tx/${k.esc(hsh)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${k.esc(String(hsh).slice(0, 10))}…</a>. ` : '') + 'When the deliveries arrive, use Finish All Ready Items – then the propellant is in the tanks.' + link;
       FF.msgErr = false; render(host);

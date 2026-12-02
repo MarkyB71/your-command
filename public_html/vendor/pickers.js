@@ -4,14 +4,14 @@
    Rock: the same list in the same order everywhere, with an "All asteroids" choice where the tool allows it.
    The select keeps the tool's own id, so the tool's own change handler still works.
 
-   TEST on ?beta=1 – `on` is false on the live site, where each tool still draws its own drop-down.
+   LIVE 2 Dec 2026 (tested on ?beta=1). The old per-tool code is still there behind `on` – to be removed in a tidy.
 
    YICPICK.crew({ id: 'sl-crew', list: cl, sel: SS.crew, info: (c) => 'free distance ×1.20' })
    YICPICK.rock({ id: 'mn-rock', list: rl, sel: M.rock, all: 'All asteroids' })
 */
 (function () {
   'use strict';
-  const ON = /[?&]beta=1\b/.test(location.search);
+  const ON = true; // LIVE 2 Dec 2026 (tested on ?beta=1 – Mark approved)
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function crewLine(c, info) {

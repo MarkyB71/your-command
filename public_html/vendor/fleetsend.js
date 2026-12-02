@@ -83,8 +83,8 @@
     return { rows, to: FS.to, at: Date.now() };
   }
 
-  // 📡 shared 'Sent – watching the game' (vendor/sentwatch.js) – test on ?beta=1
-  const SWB = () => (/[?&]beta=1\b/.test(location.search) && window.YICSENT ? window.YICSENT : null);
+  // 📡 shared 'Sent – watching the game' (vendor/sentwatch.js) – LIVE 2 Dec 2026 (tested on ?beta=1)
+  const SWB = () => window.YICSENT || null;
   function render(el) {
     const k = K();
     host = el;
@@ -193,7 +193,7 @@
       const hsh = res && (res.transaction_hash || res.transactionHash);
       const sentRows = P.rows.filter((r) => r.f);
       FS.sentAt = Date.now(); FS.busy = false; FS.plan = null;
-      if (SWB()) { // 📡 keep checking the game until each ship shows as on its way (test, ?beta=1)
+      if (SWB()) { // 📡 keep checking the game until each ship shows as on its way (LIVE 2 Dec 2026)
         const SW = SWB();
         SW.watch('send', sentRows.map((r) => ({ key: 's' + r.x.s.id, label: r.x.s.name + ' – fly to ' + astName(P.to) })), async () => {
           await SW.freshGame();

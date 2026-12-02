@@ -29,8 +29,8 @@
     return (d.ships || []).filter((s) => s.sst === 'd' && s.dId && !pend.has('s' + s.id)).map((s) => ({ s, rock: astName(s.dId), c: crewOn(s.id) }));
   }
 
-  // 📡 shared 'Sent – watching the game' (vendor/sentwatch.js) – test on ?beta=1
-  const SWB = () => (/[?&]beta=1\b/.test(location.search) && window.YICSENT ? window.YICSENT : null);
+  // 📡 shared 'Sent – watching the game' (vendor/sentwatch.js) – LIVE 2 Dec 2026 (tested on ?beta=1)
+  const SWB = () => window.YICSENT || null;
   function render(el) {
     const k = K();
     host = el;
@@ -124,7 +124,7 @@
       else throw new Error('This wallet cannot send transactions from a web page.');
       const hsh = res && (res.transaction_hash || res.transactionHash);
       FL.sentAt = Date.now(); FL.busy = false;
-      if (SWB()) { // 📡 keep checking the game until each ship shows as launched (test, ?beta=1)
+      if (SWB()) { // 📡 keep checking the game until each ship shows as launched (LIVE 2 Dec 2026)
         const SW = SWB();
         SW.watch('launch', c.L.map((x) => ({ key: 's' + x.s.id, label: x.s.name + ' – up into orbit' })), async () => {
           await SW.freshGame();

@@ -48,8 +48,8 @@
     return { out, short: Math.max(0, left) };
   }
 
-  // 📡 shared 'Sent – watching the game' (vendor/sentwatch.js) – test on ?beta=1
-  const SWB = () => (/[?&]beta=1\b/.test(location.search) && window.YICSENT ? window.YICSENT : null);
+  // 📡 shared 'Sent – watching the game' (vendor/sentwatch.js) – LIVE 2 Dec 2026 (tested on ?beta=1)
+  const SWB = () => window.YICSENT || null;
   function render(el) {
     const k = K();
     host = el;
@@ -317,7 +317,7 @@ ${c.runs > 0 ? `<div class="hint">${step === 'moves' ? 'The refinery can only st
       const errs = c.make ? makeChecks(c) : checks(c);
       if (errs.length) throw new Error('Checked just before sending – nothing was sent:<br>• ' + errs.map(k.esc).join('<br>• '));
       const cs = c.make ? makeCalls(c) : calls(c);
-      const swBefore = SWB() ? await SWB().snap() : null; // 📡 delivery ids before sending (test)
+      const swBefore = SWB() ? await SWB().snap() : null; // 📡 delivery ids before sending
       say('Waiting for your wallet… check the wallet window and approve (or reject) it there.');
       let res;
       if (typeof w.request === 'function') res = await w.request({ type: 'wallet_addInvokeTransaction', params: { calls: cs } });
@@ -326,7 +326,7 @@ ${c.runs > 0 ? `<div class="hint">${step === 'moves' ? 'The refinery can only st
       const hsh = res && (res.transaction_hash || res.transactionHash);
       const crew = k.crews(c.rock).find((x) => x.id === SF.crew);
       const link = crew ? ' Finish it with <b>' + k.esc(crew.name) + '</b>' + (window.GL && window.GL.on() ? window.GL('/crew/' + crew.id, 'Open this crew in the game') : ' <a href="https://game.influenceth.io/crew/' + crew.id + '" target="influencegame" rel="noopener" style="color:var(--cyan)">in game ↗</a>') + '.' : '';
-      if (SWB()) SWB().watchDeliveries('fuelship', cs, swBefore, hsh); // 📡 keep checking the game (test)
+      if (SWB()) SWB().watchDeliveries('fuelship', cs, swBefore, hsh); // 📡 keep checking the game (LIVE 2 Dec 2026)
       SF.sentAt = Date.now(); SF.busy = false;
       SF.msg = '✓ Sent to the game. ' + (hsh ? `Transaction <a href="https://voyager.online/tx/${k.esc(hsh)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${k.esc(String(hsh).slice(0, 10))}…</a>. ` : '') + (c.make && c.step === 'moves' ? 'When the moves arrive, use Finish All Ready Items in the game – then come back here and the same button starts the refinery.' : c.make ? 'The refinery has started. When it’s done, use Finish All Ready Items – then the propellant is in the tank.' : 'When it arrives, use Finish All Ready Items – then the propellant is in the tank.') + link;
       SF.msgErr = false; render(host);

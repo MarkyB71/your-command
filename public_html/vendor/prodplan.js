@@ -37,7 +37,7 @@
   const SBETA = true /* saved sets live 2 Dec 2026 */, MSKEY = 'yicMakeSets';
   const msets = () => { try { return JSON.parse(localStorage.getItem(MSKEY) || '[]') || []; } catch (e) { return []; } };
   const putMsets = (a) => { try { localStorage.setItem(MSKEY, JSON.stringify(a)); } catch (e) { } };
-  // 💾 shared Saved sets section (vendor/savedsets.js) – test on ?beta=1
+  // 💾 shared Saved sets section (vendor/savedsets.js) – LIVE 2 Dec 2026
   let _ss = null; const SS = () => (window.YICSETS && window.YICSETS.on ? (_ss = _ss || window.YICSETS.make({ key: MSKEY, id: 'pp', st: P, save: '💾 Save this', eg: 'Steel on Newark', hint: 'Saves the rock, what to make, how much and what it’s for – pick it next time to fill them in.' })) : null);
   function msetHTML() {
     if (SS()) return SS().card();

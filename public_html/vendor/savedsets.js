@@ -3,7 +3,7 @@
    Each tool keeps its own list in this browser (same localStorage keys as before, so nothing saved is lost) and says
    what goes in a set and what happens when one is picked; the drop-down, name box, Save, Delete and messages are here.
 
-   TEST on ?beta=1 – `on` is false on the live site, where each tool still uses its own old code.
+   LIVE 2 Dec 2026 (tested on ?beta=1). The old per-tool code is still there behind `on` – to be removed in a tidy.
 
    const SS = YICSETS.make({ key: 'yicMineSets', id: 'mn', st: M, save: '💾 Save the ticked extractors',
                              eg: 'Water on TRCS CMS', hint: '…' });
@@ -12,7 +12,7 @@
 */
 (function () {
   'use strict';
-  const ON = /[?&]beta=1\b/.test(location.search);
+  const ON = true; // LIVE 2 Dec 2026 (tested on ?beta=1 – Mark approved)
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function make(o) {
