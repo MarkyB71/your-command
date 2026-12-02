@@ -92,5 +92,36 @@
     k.crewReady = (c) => Math.max(orig(c), (c && till[c.id]) || 0);
     k.__swWrap = true;
   }
-  window.YICSENT = { watch, pending, card, wire, freshGame, busyUntil };
+  // 🚚 deliveries (Load a ship, Fuel a ship, Fuel a fleet – test on ?beta=1, 2 Dec 2026): take a snapshot of the
+  // delivery ids BEFORE sending, then watch for a new delivery from each origin to each destination in the approval.
+  async function snap() {
+    const d = K().D() || {};
+    try {
+      const j = await fetch('deliveries.php?wallet=' + encodeURIComponent(d.wallet || '') + '&t=' + Date.now(), { cache: 'no-store' }).then((r) => r.json());
+      return new Set([].concat(j.pending || [], j.transit || [], j.done || []).map((r) => r[0]));
+    } catch (e) { return null; }
+  }
+  function watchDeliveries(kind, cs, before, hsh) {
+    const k = K(), d = k.D() || {};
+    const num = (x) => Number(BigInt(x));
+    const pairs = [];
+    cs.forEach((c) => {
+      if (!c || !c.calldata || c.calldata[0] !== k.short('SendDelivery')) return;
+      const v = c.calldata.slice(2).map(num), n = v[3], to = v[4 + 2 * n + 1];
+      pairs.push({ from: v[1], to });
+    });
+    if (!pairs.length || !before) return;
+    const nmOf = (id) => { const b = k.allB().find((x) => x.id === id); if (b) return k.nm(b); const s = (d.ships || []).find((x) => x.id === id); return s ? s.name : '#' + id; };
+    const key = (p, i) => 'd' + i + '_' + p.from + '_' + p.to;
+    watch(kind, pairs.map((p, i) => ({ key: key(p, i), label: 'Delivery ' + nmOf(p.from) + ' → ' + nmOf(p.to) })), async () => {
+      await freshGame();
+      const j = await fetch('deliveries.php?wallet=' + encodeURIComponent(d.wallet || '') + '&t=' + Date.now(), { cache: 'no-store' }).then((r) => r.json());
+      const fresh = [].concat(j.pending || [], j.transit || [], j.done || []).filter((r) => !before.has(r[0]));
+      const seen = new Set(), used = new Set();
+      pairs.forEach((p, i) => { const r = fresh.find((x) => !used.has(x[0]) && x[3] && x[4] && x[3][1] === p.from && x[4][1] === p.to); if (r) { used.add(r[0]); seen.add(key(p, i)); } });
+      try { await k.loadDeliveries(); } catch (e) { }
+      return seen;
+    }, hsh);
+  }
+  window.YICSENT = { watch, pending, card, wire, freshGame, busyUntil, snap, watchDeliveries };
 })();

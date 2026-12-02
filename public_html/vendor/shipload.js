@@ -177,6 +177,8 @@
     return h;
   }
 
+  // 📡 shared 'Sent – watching the game' (vendor/sentwatch.js) – test on ?beta=1
+  const SWB = () => (/[?&]beta=1\b/.test(location.search) && window.YICSENT ? window.YICSENT : null);
   function render(el, pick) {
     keepCss();
     host = el; cur = pick;
@@ -192,7 +194,7 @@
     }
     if (SS.opt >= opts.length) SS.opt = 0;
     const destTypes = new Set(k.allB().filter((b) => k.rockOf(b) === k.S.rock).map((b) => b.Building.buildingType));
-    let h = `<div class="card"><h2><span class="n">🚀</span>Load a ship ${pick.label ? 'for ' + esc(pick.label) + ' on ' + esc(k.S.rock) : pick.items ? 'for ' + esc(pick.what) + ' × ' + (+pick.runs).toLocaleString('en-GB') + (+pick.runs === 1 ? ' run' : ' runs') + ' on ' + esc(k.S.rock) : 'with ' + esc(k.pname(pick.p)) + ' for ' + esc(k.S.rock)}</h2>
+    let h = (SWB() ? SWB().card('load') : '') + `<div class="card"><h2><span class="n">🚀</span>Load a ship ${pick.label ? 'for ' + esc(pick.label) + ' on ' + esc(k.S.rock) : pick.items ? 'for ' + esc(pick.what) + ' × ' + (+pick.runs).toLocaleString('en-GB') + (+pick.runs === 1 ? ' run' : ' runs') + ' on ' + esc(k.S.rock) : 'with ' + esc(k.pname(pick.p)) + ' for ' + esc(k.S.rock)}</h2>
 <div class="hint" style="margin:0 0 8px">This only <b>loads</b> the ship. You fly it to ${esc(k.S.rock)} and unload it yourself in the game.</div>
 <div class="src" style="margin-bottom:4px"><b>1 · What to send</b></div>`;
     // Mark (9 Nov): too much on screen – one drop-down, the item list only for the one picked
@@ -232,14 +234,14 @@
     if (!cl.find((c) => c.id === SS.crew)) SS.crew = (cl.find((c) => !c.busy) || cl[0] || {}).id || 0;
     const crew = cl.find((c) => c.id === SS.crew);
     h += `<div class="src" style="margin:12px 0 4px"><b>4 · Moved by</b></div>`;
-    h += cl.length ? `<select id="sl-crew">${cl.map((c) => `<option value="${c.id}"${c.id === SS.crew ? ' selected' : ''}>${esc(c.name)}${c.busy ? ' – busy' : ' – ready'}</option>`).join('')}</select>` : `<div class="src" style="color:var(--amber)">No crew on ${esc(SS.src)} – a crew there has to send the moves.</div>`;
+    h += cl.length ? `${window.YICPICK && window.YICPICK.on ? window.YICPICK.crew({ id: 'sl-crew', list: cl, sel: SS.crew }) : `<select id="sl-crew">${cl.map((c) => `<option value="${c.id}"${c.id === SS.crew ? ' selected' : ''}>${esc(c.name)}${c.busy ? ' – busy' : ' – ready'}</option>`).join('')}</select>`}` : `<div class="src" style="color:var(--amber)">No crew on ${esc(SS.src)} – a crew there has to send the moves.</div>`;
     if (F.moves.length) h += `<table style="margin-top:8px"><thead><tr><th>From</th><th>Goods</th><th>To ship</th></tr></thead><tbody>${F.moves.map((mv) => `<tr><td class="src">${esc(k.nm(mv.b))}</td><td>${Object.keys(mv.items).map((p) => esc(k.pname(+p)) + ' ' + k.amt(+p, mv.items[p])).join('<br>')}</td><td class="src">${esc(mv.ship.name)}</td></tr>`).join('')}</tbody></table>`;
 
     // approve
     const wait = SS.sentAt && Date.now() - SS.sentAt < 180000;
     const n = Math.min(F.moves.length, 30);
     const can = k.isOwner() && !SS.busy && !wait && F.moves.length && crew;
-    h += `<div style="margin-top:12px"><button id="sl-go" class="dkp-rc" style="border-color:var(--amber);color:#ffd28a"${can ? '' : ' disabled'}>🚀 Approve – load ${n} move${n === 1 ? '' : 's'} into ${F.loads.length > 1 ? F.loads.length + ' ships' : 'the ship'}</button></div>
+    h += (window.YICAPPROVE && window.YICAPPROVE.on) ? '<div style="margin-top:12px">' + window.YICAPPROVE.html({ id: 'sl-go', label: '🚀 Approve – load ' + n + ' move' + (n === 1 ? '' : 's') + ' into ' + (F.loads.length > 1 ? F.loads.length + ' ships' : 'the ship'), can, busy: SS.busy, wait, notes: F.moves.length > 30 ? '<div class="hint">The first 30 moves go in this approval – press again for the rest.</div>' : '', msgId: 'sl-msg', msg: SS.msg, msgErr: SS.msgErr }) + '</div>' + '</div>' : `<div style="margin-top:12px"><button id="sl-go" class="dkp-rc" style="border-color:var(--amber);color:#ffd28a"${can ? '' : ' disabled'}>🚀 Approve – load ${n} move${n === 1 ? '' : 's'} into ${F.loads.length > 1 ? F.loads.length + ' ships' : 'the ship'}</button></div>
 ${F.moves.length > 30 ? '<div class="hint">The first 30 moves go in this approval – press again for the rest.</div>' : ''}
 <div class="hint">${wait ? '<span style="color:var(--amber)">Just sent – wait a moment, then ↻ Check the game again.</span> ' : ''}Nothing is sent until you approve it in your wallet.</div>
 <div id="sl-msg" class="hint" style="display:${SS.msg ? 'block' : 'none'};margin-top:8px;padding:10px 12px;border-radius:8px;border:1px solid ${SS.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${SS.msgErr ? '#ffb3ae' : 'var(--ink)'}">${SS.msg || ''}</div></div>`;
@@ -248,6 +250,7 @@ ${F.moves.length > 30 ? '<div class="hint">The first 30 moves go in this approva
   }
 
   function wire(el) {
+    if (SWB()) SWB().wire(el, 'load');
     const again = () => render(host, cur);
     const o = el.querySelector('#sl-opt'); if (o) o.addEventListener('change', () => { SS.opt = +o.value; SS.src = ''; SS.msg = ''; again(); });
     const s = el.querySelector('#sl-src'); if (s) s.addEventListener('change', () => { SS.src = s.value; SS.picked = null; SS.crew = 0; SS.msg = ''; again(); });
@@ -300,12 +303,14 @@ ${F.moves.length > 30 ? '<div class="hint">The first 30 moves go in this approva
       const errs = checks(list);
       if (errs.length) throw new Error('Checked just before sending – nothing was sent:<br>• ' + errs.map(k.esc).join('<br>• '));
       const cs = calls(list);
+      const swBefore = SWB() ? await SWB().snap() : null; // 📡 delivery ids before sending (test)
       say('Waiting for your wallet… check the wallet window and approve (or reject) it there.');
       let res;
       if (typeof w.request === 'function') res = await w.request({ type: 'wallet_addInvokeTransaction', params: { calls: cs } });
       else if (w.account && typeof w.account.execute === 'function') res = await w.account.execute(cs.map((c) => ({ contractAddress: c.contract_address, entrypoint: c.entry_point, calldata: c.calldata })));
       else throw new Error('This wallet cannot send transactions from a web page.');
       const hsh = res && (res.transaction_hash || res.transactionHash);
+      if (SWB()) SWB().watchDeliveries('load', cs, swBefore, hsh); // 📡 keep checking the game (test)
       SS.sentAt = Date.now(); SS.busy = false;
       SS.msg = '✓ Sent to the game. ' + (hsh ? `Transaction <a href="https://voyager.online/tx/${k.esc(hsh)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${k.esc(String(hsh).slice(0, 10))}…</a>. ` : '') + 'Finish the moves in the game with Finish All Ready Items – then the ship is yours to fly to ' + k.esc(k.S.rock) + '.' +
         crewLink(k.crews(SS.src).find((c) => c.id === SS.crew), k.esc); // Mark, 9 Nov: which crew to finish with

@@ -90,6 +90,8 @@
 
   function count() { if (!F.samp) return null; return items().length; }
 
+  // 📡 shared 'Sent – watching the game' (vendor/sentwatch.js) – test on ?beta=1
+  const SWB = () => (/[?&]beta=1\b/.test(location.search) && window.YICSENT ? window.YICSENT : null);
   function render(host) {
     const k = K(), esc = k.esc, d = k.D() || {};
     if (!F.samp) { host.innerHTML = '<div class="card"><div class="src">Looking for everything ready to finish…</div></div>'; loadSamples().then(() => k.render()); return; }
@@ -102,7 +104,7 @@
     const hasArr = (id) => by[id].some(isArr);
     const ids = Object.keys(by).map(Number).sort((a, b) => (hasArr(b) - hasArr(a)) || crewNm(a).localeCompare(crewNm(b)));
     const picked = all.filter((o) => F.pick[o.key]);
-    let h = `<div class="card"><h2><span class="n">✅</span>Finish all ready items – every crew</h2>` +
+    let h = (SWB() ? SWB().card('finish') : '') + `<div class="card"><h2><span class="n">✅</span>Finish all ready items – every crew</h2>` +
       '<div class="src">The same as the game’s <b>Finish All Ready Items</b>, but for all your crews at once, in one approval: processes, extractions, construction, deliveries, core samples and arrivals.</div>' +
       (F.err ? `<div class="src" style="color:var(--red);margin-top:8px">${esc(F.err)}</div>` : '') + '</div>';
     if (!all.length) h += '<div class="card"><div class="src"><span class="ok">✓ Nothing ready to finish.</span> Press ↻ Check the game again if you think there should be.</div></div>';
@@ -119,7 +121,7 @@
       const old = Date.now() - (k.S.dataAt || 0) > 30 * 60000, waitChk = !!(F.sentAt && (k.S.dataAt || 0) < F.sentAt);
       const n = Math.min(picked.length, MAXCALLS);
       const can = k.isOwner() && !F.busy && n && !waitChk;
-      h += `<div class="card"><button type="button" id="fa-go" class="approve"${can ? '' : ' disabled style="opacity:.5;cursor:not-allowed"'}>${F.busy ? 'WAITING FOR YOUR WALLET…' : '✅ APPROVE – FINISH ' + n + ' ITEM' + (n === 1 ? '' : 'S')}</button>` +
+      h += (window.YICAPPROVE && window.YICAPPROVE.on) ? '<div class="card">' + window.YICAPPROVE.html({ id: 'fa-go', label: '✅ APPROVE – FINISH ' + n + ' ITEM' + (n === 1 ? '' : 'S'), can, busy: F.busy, wait: waitChk, waitTxt: SWB() ? 'Just sent – waiting for the first check of the game (about 20 seconds).' : 'Just sent – checking the game again by itself in about a minute and a half.', pre: 'This sends actions to the game. ', notes: (picked.length > MAXCALLS ? `<div class="hint" style="color:var(--amber)">${picked.length} ticked – the first ${MAXCALLS} go in this approval, the rest in the next one.</div>` : '') + (old ? '<div class="hint" style="color:var(--amber)">The game data is over 30 minutes old – press ↻ Check the game again first.</div>' : ''), msgId: 'fa-msg', msg: F.msg, msgErr: F.msgErr }) + '</div>' : `<div class="card"><button type="button" id="fa-go" class="approve"${can ? '' : ' disabled style="opacity:.5;cursor:not-allowed"'}>${F.busy ? 'WAITING FOR YOUR WALLET…' : '✅ APPROVE – FINISH ' + n + ' ITEM' + (n === 1 ? '' : 'S')}</button>` +
         (picked.length > MAXCALLS ? `<div class="hint" style="color:var(--amber)">${picked.length} ticked – the first ${MAXCALLS} go in this approval, the rest in the next one.</div>` : '') +
         (old ? '<div class="hint" style="color:var(--amber)">The game data is over 30 minutes old – press ↻ Check the game again first.</div>' : '') +
         `<div class="hint">${waitChk ? '<span style="color:var(--amber)">Just sent – checking the game again by itself in about a minute and a half.</span> ' : ''}This sends actions to the game. Nothing is sent until you approve it in your wallet.</div>` +
@@ -133,7 +135,7 @@
           g[id].map((o) => `<div style="margin:2px 0 2px 16px"><span class="ok">✓</span> ${esc(o.what)} <span class="src">· ${esc(o.where)}</span></div>`).join('')).join('') +
         '<div class="hint">Sent in one approval. The game’s data can take a minute or two to catch up.</div></div>';
     }
-    host.innerHTML = h;
+    host.innerHTML = h; if (SWB()) SWB().wire(host, 'finish');
     const re = () => k.render(), q = (s) => host.querySelector(s);
     host.querySelectorAll('[data-fa]').forEach((x) => x.addEventListener('change', () => { F.pick[x.dataset.fa] = x.checked; re(); }));
     host.querySelectorAll('[data-facrew]').forEach((x) => x.addEventListener('change', () => { (by[x.dataset.facrew] || []).forEach((o) => { F.pick[o.key] = x.checked; }); re(); }));
@@ -183,7 +185,15 @@
       F.sentAt = Date.now(); F.busy = false; F.samp = null;
       // check the game again by itself once its data has caught up (same as 🧪 Core samples)
       clearTimeout(F.autoT);
-      F.autoT = setTimeout(() => {
+      if (SWB()) { // 📡 keep checking the game until each item shows as finished (test, ?beta=1) – instead of the one check at 90 s
+        const SW = SWB(), sent = list.slice();
+        SW.watch('finish', sent.map((o) => ({ key: o.key, label: o.what + ' – ' + o.where })), async () => {
+          await SW.freshGame(); await loadSamples(true);
+          const keep = F.done; F.done = {}; let still;
+          try { still = new Set(items().map((o) => o.key)); } finally { F.done = keep; }
+          return new Set(sent.filter((o) => !still.has(o.key)).map((o) => o.key));
+        }, hsh);
+      } else F.autoT = setTimeout(() => {
         loadSamples(true);
         const hb = document.getElementById('dk-hrc') || document.getElementById('dk-recheck');
         if (hb) hb.click(); else { k.S.dataAt = Date.now(); k.render(); }

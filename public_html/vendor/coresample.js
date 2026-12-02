@@ -25,6 +25,8 @@
   const BETA = true, SETKEY = 'yicCoreSets';
   const sets = () => { try { return JSON.parse(localStorage.getItem(SETKEY) || '[]') || []; } catch (e) { return []; } };
   const putSets = (a) => { try { localStorage.setItem(SETKEY, JSON.stringify(a)); } catch (e) { } };
+  // 💾 shared Saved sets section (vendor/savedsets.js) – test on ?beta=1
+  let _ss = null; const SS = () => (window.YICSETS && window.YICSETS.on ? (_ss = _ss || window.YICSETS.make({ key: SETKEY, id: 'cs', st: M, save: '💾 Save the ticked extractors', eg: 'Water on TRCS CMS' })) : null);
   const when = (t) => new Date(t * 1000).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   // (Mark, 29 Nov 08:50 – LIVE 29 Nov, tested on ?beta=1) a crew with a FULL schedule can still finish – he showed it in the game. So the
   // 24 h queue limit is off for finishing (it still applies to taking new samples).
@@ -111,9 +113,9 @@
 
     let h = (SW ? SW.card('core') : '') + `<div class="card"><h2><span class="n">🧪</span>Core samples</h2><div class="src">Finish samples that are ready, and take new ones on your extractors’ lots that have nothing left to mine. Each new sample uses one Core Drill from storage on the same rock and takes about an hour.</div>` +
       (M.err ? `<div class="src" style="color:var(--red);margin-top:8px">${esc(M.err)}</div>` : '') +
-      (rl.length > 1 ? `<div class="row" style="margin-top:10px"><span class="src">Asteroid</span><select id="cs-rock"><option value="">All asteroids</option>${rl.map((r) => `<option${r === M.rock ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select></div>` : '') +
+      (rl.length > 1 ? `<div class="row" style="margin-top:10px"><span class="src">Asteroid</span>${window.YICPICK && window.YICPICK.on ? window.YICPICK.rock({ id: 'cs-rock', list: rl, sel: M.rock, all: 'All asteroids' }) : `<select id="cs-rock"><option value="">All asteroids</option>${rl.map((r) => `<option${r === M.rock ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>`}</div>` : '') +
       (rlist.length ? `<div class="row" style="margin-top:10px"><span class="src">Resource</span><select id="cs-res"><option value="0">Each lot’s own pick</option>${rlist.map((p) => `<option value="${p}"${p === M.res ? ' selected' : ''}>${esc(k.pname(p))} · ${rc[p]} lot${rc[p] === 1 ? '' : 's'}</option>`).join('')}</select></div>` : '') +
-      (BETA ? (() => { const S = sets(); return `<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><span class="src">💾 Saved set</span>` +
+      (SS() ? SS().html() : BETA ? (() => { const S = sets(); return `<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><span class="src">💾 Saved set</span>` +
         (S.length ? `<select id="cs-set"><option value="">Pick a set…</option>${S.map((x, i) => `<option value="${i}"${x.name === M.setNm ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` + (M.setNm ? '<button type="button" class="dk-shipbtn" id="cs-setdel" style="cursor:pointer">🗑 Delete</button>' : '') : '<span class="src">none yet</span>') +
         `<input id="cs-setnm" placeholder="New set name, e.g. Water on TRCS CMS" value="${esc(M.setTyped || '')}" style="min-width:220px"><button type="button" class="dk-shipbtn" id="cs-setsave" style="cursor:pointer">💾 Save the ticked extractors</button></div>` +
         (M.setMsg ? `<div class="src" style="margin-top:4px">${esc(M.setMsg)}</div>` : ''); })() : '') + '</div>';
@@ -223,7 +225,7 @@
       // (Mark, 1 Dec 21:41 – LIVE 1 Dec 2026, tested on ?beta=1) ticked but not going: say why next to the button (the crew column can be off-screen)
       const stuck = rows.filter((x) => M.pick[x.key] && !x.on).map((x) => '<b>' + esc(k.nm(x.e.b)) + '</b> – ' + (!x.r ? 'no resource scan for this rock' : !x.st ? 'no Core Drill left on ' + esc(x.e.rock) : x.over ? esc(x.crew.name) + '’s queue would go past 24 h' : !x.cl.length ? 'no crew on ' + esc(x.e.rock) : 'every crew on ' + esc(x.e.rock) + ' is busy for the next 24 h – try later'));
       if (window.YICSENT && stuck.length) h += `<div class="card" style="border:1px solid #ffb02088"><h2 style="margin:0 0 6px;color:var(--amber)">Ticked but can’t be sent yet (${stuck.length})</h2>${stuck.map((t) => '<div class="src" style="margin:2px 0">⚠ ' + t + '</div>').join('')}</div>`;
-      h += `<div class="card"><button type="button" id="cs-go" class="approve"${can ? '' : ' disabled style="opacity:.5;cursor:not-allowed"'}>${M.busy ? 'WAITING FOR YOUR WALLET…' : '🧪 APPROVE – ' + (parts || 'NOTHING TICKED') + (fcalls.length + calls.length ? ' SAMPLE' + (fcalls.length + calls.length === 1 ? '' : 'S') : '')}</button>` +
+      h += (window.YICAPPROVE && window.YICAPPROVE.on) ? '<div class="card">' + window.YICAPPROVE.html({ id: 'cs-go', label: '🧪 APPROVE – ' + (parts || 'NOTHING TICKED') + (fcalls.length + calls.length ? ' SAMPLE' + (fcalls.length + calls.length === 1 ? '' : 'S') : ''), can, busy: M.busy, wait: waitChk, waitTxt: 'Just sent – checking the game again by itself in about a minute and a half.', msgId: 'cs-msg', msg: M.msg, msgErr: M.msgErr }) + '</div>' : `<div class="card"><button type="button" id="cs-go" class="approve"${can ? '' : ' disabled style="opacity:.5;cursor:not-allowed"'}>${M.busy ? 'WAITING FOR YOUR WALLET…' : '🧪 APPROVE – ' + (parts || 'NOTHING TICKED') + (fcalls.length + calls.length ? ' SAMPLE' + (fcalls.length + calls.length === 1 ? '' : 'S') : '')}</button>` +
         `<div class="hint">${waitChk ? '<span style="color:var(--amber)">Just sent – checking the game again by itself in about a minute and a half.</span> ' : ''}Nothing is sent until you approve it in your wallet.</div>` +
         `<div class="hint" style="display:${M.msg ? 'block' : 'none'};margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${M.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${M.msgErr ? '#ffb3ae' : 'var(--ink)'}">${M.msg || ''}</div></div>`;
     }
@@ -242,6 +244,16 @@
       if (M.res) rows0.forEach((x) => { if (x.res.some(([r]) => r === M.res)) M.pick[x.ent] = true; });
       re();
     });
+    if (SS()) SS().wire(host, {
+      re,
+      pick: (x) => { M.setOn = true; M.rock = x.rock || ''; M.res = 0; M.pick = {}; x.keys.forEach((kk) => { M.pick[kk] = true; }); Object.assign(M.rsel, x.rsel || {}); },
+      build: () => {
+        const on = rows.filter((r) => M.pick[r.key]); if (!on.length) return 'Tick some extractors first.';
+        const rsel = {}; on.forEach((r) => { rsel[r.key] = r.r; });
+        return { set: { rock: M.rock || '', keys: on.map((r) => r.key), rsel }, what: on.length + ' extractor' + (on.length === 1 ? '' : 's') };
+      }
+    });
+    else {
     if (q('#cs-set')) q('#cs-set').addEventListener('change', (e) => {
       const x = sets()[+e.target.value]; if (!x) return;
       M.setOn = true; M.setNm = x.name; M.rock = x.rock || ''; M.res = 0; M.pick = {}; M.setMsg = '';
@@ -256,6 +268,7 @@
       S.sort((a, b) => a.name.localeCompare(b.name)); putSets(S); M.setNm = nm; M.setTyped = ''; M.setMsg = '✓ Saved “' + nm + '” – ' + on.length + ' extractor' + (on.length === 1 ? '' : 's') + '.'; re();
     });
     if (q('#cs-setdel')) q('#cs-setdel').addEventListener('click', () => { putSets(sets().filter((x) => x.name !== M.setNm)); M.setMsg = '🗑 Deleted “' + M.setNm + '”.'; M.setNm = ''; re(); });
+    }
     if (q('#cs-all')) q('#cs-all').addEventListener('click', () => { rows.forEach((r) => { M.pick[r.key] = true; }); re(); });
     if (q('#cs-none')) q('#cs-none').addEventListener('click', () => { rows.forEach((r) => { M.pick[r.key] = false; }); re(); });
     const go = q('#cs-go'); if (go) go.addEventListener('click', () => { if (!M.busy) send(); });

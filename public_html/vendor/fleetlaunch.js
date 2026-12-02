@@ -25,32 +25,35 @@
   // ships docked on a rock (not in flight, not in orbit)
   function docked() {
     const d = K().D() || {};
-    return (d.ships || []).filter((s) => s.sst === 'd' && s.dId).map((s) => ({ s, rock: astName(s.dId), c: crewOn(s.id) }));
+    const pend = SWB() ? SWB().pending('launch') : new Set();
+    return (d.ships || []).filter((s) => s.sst === 'd' && s.dId && !pend.has('s' + s.id)).map((s) => ({ s, rock: astName(s.dId), c: crewOn(s.id) }));
   }
 
+  // 📡 shared 'Sent – watching the game' (vendor/sentwatch.js) – test on ?beta=1
+  const SWB = () => (/[?&]beta=1\b/.test(location.search) && window.YICSENT ? window.YICSENT : null);
   function render(el) {
     const k = K();
     host = el;
     if (!k) { el.innerHTML = ''; return; }
     const esc = k.esc, all = docked();
-    let h = `<div class="card"><h2><span class="n">🚀</span>Launch a fleet</h2>
+    let h = (SWB() ? SWB().card('launch') : '') + `<div class="card"><h2><span class="n">🚀</span>Launch a fleet</h2>
 <div class="hint" style="margin:0 0 8px">Sends several ships on the same rock up into orbit, in one approval. Each ship needs its commanding crew on board – that crew flies it.</div>
 <style>#dk-ov .fl-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}#dk-ov .fl-card{display:flex;flex-direction:column;gap:3px;text-align:left;padding:8px 10px;border-radius:8px;border:1px solid #ffb03b55;background:#ffffff08;color:var(--ink);cursor:pointer;font:inherit;position:relative}#dk-ov .fl-card.on{border-color:#ffb03b;box-shadow:0 0 0 1px #ffb03b inset,0 0 10px #ffb03b55;background:#2a1d08}#dk-ov .fl-card:disabled{opacity:.5;cursor:default}#dk-ov .fl-card .fl-img{width:100%;height:80px;object-fit:contain;background:#000;border-radius:6px;margin-bottom:4px}#dk-ov .fl-card .fl-n{position:absolute;top:6px;right:8px;background:#ffb03b;color:#1a1206;border-radius:10px;padding:0 7px;font-weight:700}</style>`;
     const rocks = [...new Set(all.map((x) => x.rock))].sort();
-    if (!rocks.length) { el.innerHTML = h + '<div class="src">None of your ships is docked on a rock right now.</div></div>'; return; }
+    if (!rocks.length) { (el.innerHTML = h + '<div class="src">None of your ships is docked on a rock right now.</div></div>'); if (SWB()) SWB().wire(el, 'launch'); return; }
     if (!rocks.includes(FL.rock)) { FL.rock = rocks[0]; FL.fl = []; }
     const rock = FL.rock, sl = all.filter((x) => x.rock === rock).sort((a, b) => a.s.name.localeCompare(b.s.name));
     if (FL.init !== rock) { FL.init = rock; FL.fl = sl.filter((x) => x.c).map((x) => x.s.id); }
     FL.fl = FL.fl.filter((id) => sl.some((x) => x.s.id === id && x.c));
     // 1 rock
-    h += `<div class="src" style="margin-bottom:6px"><b>1 · Rock</b></div><select id="fl-rock">${rocks.map((r) => `<option${r === rock ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>`;
+    h += `<div class="src" style="margin-bottom:6px"><b>1 · Rock</b></div>${window.YICPICK && window.YICPICK.on ? window.YICPICK.rock({ id: 'fl-rock', list: rocks, sel: rock }) : `<select id="fl-rock">${rocks.map((r) => `<option${r === rock ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>`}`;
     // 2 ships
     h += `<div class="src" style="margin:12px 0 6px"><b>2 · Ships</b> <span class="src">– tick the ships to launch</span></div>
 <div class="row" style="gap:8px;margin-bottom:6px"><button type="button" class="dk-shipbtn" data-flall="1" style="cursor:pointer">Tick all</button><button type="button" class="dk-shipbtn" data-flall="0" style="cursor:pointer">Untick all</button></div>
 <div class="fl-cards">${sl.map((x) => { const s = x.s, i = FL.fl.indexOf(s.id), b = busyFor(x.c);
       return `<button type="button" class="fl-card${i >= 0 ? ' on' : ''}" data-flship="${s.id}"${x.c ? '' : ' disabled'}>${i >= 0 ? `<span class="fl-n">✓</span>` : ''}<img src="shipimg.php?t=${s.st}&v=${s.sv || 1}&s=1" alt="" loading="lazy" class="fl-img" data-hide><b>${esc(s.name)}</b><span class="src">${esc(s.type)} · ${esc(s.place || '')}</span><span class="src">${x.c ? '👥 ' + esc(crewName(x.c)) + (b > 0 ? ' <span style="color:var(--amber)">– busy for ' + Math.ceil(b / 60) + ' min</span>' : '') : '<span style="color:var(--amber)">Commanding crew ' + esc(cmdName(s)) + ' not on board</span>'}</span><span class="src">⛽ ${(s.prop || 0).toLocaleString(undefined, { maximumFractionDigits: 1 })} t</span></button>`; }).join('')}</div>`;
     const ships = FL.fl.map((id) => sl.find((x) => x.s.id === id));
-    if (!ships.length) { el.innerHTML = h + '<div class="hint" style="margin-top:10px">Tick at least one ship with its commanding crew on board.</div></div>'; wire(el); return; }
+    if (!ships.length) { (el.innerHTML = h + '<div class="hint" style="margin-top:10px">Tick at least one ship with its commanding crew on board.</div></div>'); if (SWB()) SWB().wire(el, 'launch'); wire(el); return; }
     // 3 how
     const anyPort = ships.some((x) => !onLot(x.s)), anyLot = ships.some((x) => onLot(x.s));
     h += `<div class="src" style="margin:12px 0 6px"><b>3 · How</b></div>` +
@@ -60,10 +63,10 @@
     h += `<table style="margin-top:8px"><thead><tr><th>Ship</th><th>Crew</th><th>Launch</th></tr></thead><tbody>${L.map((x) => `<tr><td>${esc(x.s.name)}</td><td class="src">${esc(crewName(x.c))}</td><td class="src">${x.powered ? '🔥 powered' : '🛫 spaceport'}</td></tr>`).join('')}</tbody></table>`;
     const wait = FL.sentAt && Date.now() - FL.sentAt < 180000;
     const can = k.isOwner() && !FL.busy && !wait && L.length;
-    h += `<div style="margin-top:12px"><button id="fl-go" class="dkp-rc" style="border-color:var(--amber);color:#ffd28a"${can ? '' : ' disabled'}>🚀 Approve – launch ${L.length} ship${L.length > 1 ? 's' : ''}</button></div>
+    h += (window.YICAPPROVE && window.YICAPPROVE.on) ? '<div style="margin-top:12px">' + window.YICAPPROVE.html({ id: 'fl-go', label: '🚀 Approve – launch ' + L.length + ' ship' + (L.length > 1 ? 's' : ''), can, busy: FL.busy, wait, msgId: 'fl-msg', msg: FL.msg, msgErr: FL.msgErr }) + '</div>' + '</div>' : `<div style="margin-top:12px"><button id="fl-go" class="dkp-rc" style="border-color:var(--amber);color:#ffd28a"${can ? '' : ' disabled'}>🚀 Approve – launch ${L.length} ship${L.length > 1 ? 's' : ''}</button></div>
 <div class="hint">${wait ? '<span style="color:var(--amber)">Just sent – wait a moment, then ↻ Check the game again.</span> ' : ''}Nothing is sent until you approve it in your wallet.</div>
 <div id="fl-msg" class="hint" style="display:${FL.msg ? 'block' : 'none'};margin-top:8px;padding:10px 12px;border-radius:8px;border:1px solid ${FL.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${FL.msgErr ? '#ffb3ae' : 'var(--ink)'}">${FL.msg || ''}</div></div>`;
-    el.innerHTML = h;
+    el.innerHTML = h; if (SWB()) SWB().wire(el, 'launch');
     FL.cur = { rock, L };
     wire(el);
   }
@@ -121,6 +124,15 @@
       else throw new Error('This wallet cannot send transactions from a web page.');
       const hsh = res && (res.transaction_hash || res.transactionHash);
       FL.sentAt = Date.now(); FL.busy = false;
+      if (SWB()) { // 📡 keep checking the game until each ship shows as launched (test, ?beta=1)
+        const SW = SWB();
+        SW.watch('launch', c.L.map((x) => ({ key: 's' + x.s.id, label: x.s.name + ' – up into orbit' })), async () => {
+          await SW.freshGame();
+          const d = K().D() || {}, seen = new Set();
+          c.L.forEach((x) => { const s = (d.ships || []).find((q) => q.id === x.s.id); if (s && s.sst !== 'd') seen.add('s' + x.s.id); });
+          return seen;
+        }, hsh);
+      }
       FL.msg = '✓ Sent to the game. ' + (hsh ? `Transaction <a href="https://voyager.online/tx/${k.esc(hsh)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${k.esc(String(hsh).slice(0, 10))}…</a>. ` : '') + 'Spaceport launches may wait in the spaceport queue first. Press ↻ Check the game again in a minute to see them in orbit.';
       FL.msgErr = false; FL.fl = []; render(host);
     } catch (e) {

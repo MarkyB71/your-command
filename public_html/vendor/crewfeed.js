@@ -118,10 +118,10 @@
 <div class="cf-g">${rows.map(card).join('') || '<div class="src">No crews found.</div>'}</div>
 <div class="hint">Click a crew to tick or untick it. Each crew is fed from the biggest Food stock on its own rock, up to a year's food. Busy crews start unticked.</div></div>
 <div class="card"><h2><span class="n">2</span>Approve</h2>
-<button class="approve" id="cf-go"${pick.length && !S.busy ? '' : ' disabled style="opacity:.5;cursor:not-allowed"'}>${S.busy ? 'WAITING FOR YOUR WALLET…' : 'APPROVE IN WALLET (feed ' + pick.length + ' crew' + (pick.length === 1 ? '' : 's') + ')'}</button>
+${window.YICAPPROVE && window.YICAPPROVE.on ? window.YICAPPROVE.html({ id: 'cf-go', label: 'APPROVE IN WALLET (feed ' + pick.length + ' crew' + (pick.length === 1 ? '' : 's') + ')', can: pick.length, busy: S.busy, pre: 'If the game can’t feed one of them, it cancels the whole approval – nothing is changed. ', notes: '<div id="cf-wl" class="row" style="margin-top:8px"></div>', msgId: 'cf-msg', msg: S.msg, msgErr: S.err }) : (`<button class="approve" id="cf-go"${pick.length && !S.busy ? '' : ' disabled style="opacity:.5;cursor:not-allowed"'}>${S.busy ? 'WAITING FOR YOUR WALLET…' : 'APPROVE IN WALLET (feed ' + pick.length + ' crew' + (pick.length === 1 ? '' : 's') + ')'}</button>
 <div class="hint">If the game can't feed one of them, it cancels the whole approval – nothing is changed.</div>
 <div id="cf-wl" class="row" style="margin-top:8px"></div>
-<div class="hint" style="display:${S.msg ? 'block' : 'none'};margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${S.err ? '#ff4d4d88' : '#8fe3ff55'};color:${S.err ? '#ffb3ae' : 'var(--ink)'}">${S.msg}</div></div>`;
+<div class="hint" style="display:${S.msg ? 'block' : 'none'};margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${S.err ? '#ff4d4d88' : '#8fe3ff55'};color:${S.err ? '#ffb3ae' : 'var(--ink)'}">${S.msg}</div>`)}</div>`;
     el.querySelectorAll('[data-cf]').forEach((b) => b.addEventListener('click', () => {
       const r = rows.find((x) => x.id === b.dataset.cf);
       if (r && r.give && !S.sent[r.id] && !S.busy) { S.pick[r.id] = !ticked(r); render(el); }

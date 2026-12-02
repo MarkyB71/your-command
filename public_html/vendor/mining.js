@@ -19,6 +19,8 @@
   const BETA = true /* saved sets live 2 Dec 2026 */, SETKEY = 'yicMineSets';
   const sets = () => { try { return JSON.parse(localStorage.getItem(SETKEY) || '[]') || []; } catch (e) { return []; } };
   const putSets = (a) => { try { localStorage.setItem(SETKEY, JSON.stringify(a)); } catch (e) { } };
+  // 💾 shared Saved sets section (vendor/savedsets.js) – test on ?beta=1
+  let _ss = null; const SS = () => (window.YICSETS && window.YICSETS.on ? (_ss = _ss || window.YICSETS.make({ key: SETKEY, id: 'mn', st: M, save: '💾 Save the ticked extractors', eg: 'Water on TRCS CMS' })) : null);
   const now = () => Date.now() / 1000;
   // busy-until as a date and time (Mark, 27 Nov – LIVE 27 Nov), e.g. "Sat 28 Nov, 21:40"
   const when = (t) => new Date(t * 1000).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -101,9 +103,9 @@
     const ready = M.res ? ready0.filter((e) => e.samples.some((s) => s[1] === M.res)) : ready0;
     let h = (SW ? SW.card('mine') : '') + `<div class="card"><h2><span class="n">⛏</span>Restart mining</h2><div class="src">Idle extractors that have a core sample with yield left on the same lot. Each one mines everything left in its sample, as long as the storage has room – change the amount if you want less.</div>` +
       (M.err ? `<div class="src" style="color:var(--red);margin-top:8px">${esc(M.err)}</div>` : '') +
-      (rl.length > 1 ? `<div class="row" style="margin-top:10px"><span class="src">Asteroid</span><select id="mn-rock"><option value="">All asteroids</option>${rl.map((r) => `<option${r === M.rock ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select></div>` : '') +
+      (rl.length > 1 ? `<div class="row" style="margin-top:10px"><span class="src">Asteroid</span>${window.YICPICK && window.YICPICK.on ? window.YICPICK.rock({ id: 'mn-rock', list: rl, sel: M.rock, all: 'All asteroids' }) : `<select id="mn-rock"><option value="">All asteroids</option>${rl.map((r) => `<option${r === M.rock ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>`}</div>` : '') +
       (rlist.length ? `<div class="row" style="margin-top:10px"><span class="src">Resource</span><select id="mn-res"><option value="0">All resources</option>${rlist.map((p) => `<option value="${p}"${p === M.res ? ' selected' : ''}>${esc(k.pname(p))} · ${rc[p]} extractor${rc[p] === 1 ? '' : 's'}</option>`).join('')}</select></div>` : '') +
-      (BETA ? (() => { const S = sets(); return `<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><span class="src">💾 Saved set</span>` +
+      (SS() ? SS().html() : BETA ? (() => { const S = sets(); return `<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><span class="src">💾 Saved set</span>` +
         (S.length ? `<select id="mn-set"><option value="">Pick a set…</option>${S.map((x, i) => `<option value="${i}"${x.name === M.setNm ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` + (M.setNm ? '<button type="button" class="dk-shipbtn" id="mn-setdel" style="cursor:pointer">🗑 Delete</button>' : '') : '<span class="src">none yet</span>') +
         `<input id="mn-setnm" placeholder="New set name, e.g. Water on TRCS CMS" value="${esc(M.setTyped || '')}" style="min-width:220px"><button type="button" class="dk-shipbtn" id="mn-setsave" style="cursor:pointer">💾 Save the ticked extractors</button></div>` +
         (M.setMsg ? `<div class="src" style="margin-top:4px">${esc(M.setMsg)}</div>` : ''); })() : '') + '</div>';
@@ -235,7 +237,7 @@
     if (rows.length) {
       const lock = SW ? !!(M.sentAt && (k.S.dataAt || 0) < M.sentAt) : !!(M.sentAt && Date.now() - M.sentAt < 180000);
       const can = k.isOwner() && !M.busy && calls.length && !lock;
-      h += `<div class="card"><button type="button" id="mn-go" class="approve"${can ? '' : ' disabled style="opacity:.5;cursor:not-allowed"'}>${M.busy ? 'WAITING FOR YOUR WALLET…' : '⛏ APPROVE – ' + (M.feeds.length ? 'FEED ' + M.feeds.length + ' CREW' + (M.feeds.length === 1 ? '' : 'S') + ' + ' : '') + 'START ' + calls.length + ' EXTRACTOR' + (calls.length === 1 ? '' : 'S')}</button>` +
+      h += (window.YICAPPROVE && window.YICAPPROVE.on) ? '<div class="card">' + window.YICAPPROVE.html({ id: 'mn-go', label: '⛏ APPROVE – ' + (M.feeds.length ? 'FEED ' + M.feeds.length + ' CREW' + (M.feeds.length === 1 ? '' : 'S') + ' + ' : '') + 'START ' + calls.length + ' EXTRACTOR' + (calls.length === 1 ? '' : 'S'), can, busy: M.busy, wait: lock, waitTxt: SW ? 'Just sent – waiting for the first check of the game (about 20 seconds).' : '', msgId: 'mn-msg', msg: M.msg, msgErr: M.msgErr }) + '</div>' : `<div class="card"><button type="button" id="mn-go" class="approve"${can ? '' : ' disabled style="opacity:.5;cursor:not-allowed"'}>${M.busy ? 'WAITING FOR YOUR WALLET…' : '⛏ APPROVE – ' + (M.feeds.length ? 'FEED ' + M.feeds.length + ' CREW' + (M.feeds.length === 1 ? '' : 'S') + ' + ' : '') + 'START ' + calls.length + ' EXTRACTOR' + (calls.length === 1 ? '' : 'S')}</button>` +
         `<div class="hint">${lock ? '<span style="color:var(--amber)">' + (SW ? 'Just sent – waiting for the first check of the game (about 20 seconds).' : 'Just sent – wait a moment, then ↻ Check the game again.') + '</span> ' : ''}Nothing is sent until you approve it in your wallet.</div>` +
         `<div id="mn-msg" class="hint" style="display:${M.msg ? 'block' : 'none'};margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${M.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${M.msgErr ? '#ffb3ae' : 'var(--ink)'}">${M.msg || ''}</div></div>`;
     }
@@ -255,6 +257,16 @@
       if (M.res) ready0.forEach((x) => { if (x.samples.some((s) => s[1] === M.res)) delete M.user[x.b.id + ':' + x.slot]; });
       re();
     });
+    if (SS()) SS().wire(host, {
+      re,
+      pick: (x) => { M.rock = x.rock || ''; M.res = 0; M.applySet = x; },
+      build: () => {
+        const on = rows.filter((r) => M.pick[r.key]); if (!on.length) return 'Tick some extractors first.';
+        const res = {}, store = {}; on.forEach((r) => { res[r.key] = r.p; if (r.st) store[r.key] = r.st.id; });
+        return { set: { rock: M.rock || '', keys: on.map((r) => r.key), res, store }, what: on.length + ' extractor' + (on.length === 1 ? '' : 's') };
+      }
+    });
+    else {
     if (q('#mn-set')) q('#mn-set').addEventListener('change', (e) => {
       const x = sets()[+e.target.value]; if (!x) return;
       M.setNm = x.name; M.rock = x.rock || ''; M.res = 0; M.setMsg = ''; M.applySet = x; re();
@@ -268,6 +280,7 @@
       S.sort((a, b) => a.name.localeCompare(b.name)); putSets(S); M.setNm = nm; M.setTyped = ''; M.setMsg = '✓ Saved “' + nm + '” – ' + on.length + ' extractor' + (on.length === 1 ? '' : 's') + '.'; re();
     });
     if (q('#mn-setdel')) q('#mn-setdel').addEventListener('click', () => { putSets(sets().filter((x) => x.name !== M.setNm)); M.setMsg = '🗑 Deleted “' + M.setNm + '”.'; M.setNm = ''; re(); });
+    }
     if (q('#mn-all')) q('#mn-all').addEventListener('click', () => { rows.forEach((r) => { M.pick[r.key] = true; M.user[r.key] = true; }); re(); });
     if (q('#mn-none')) q('#mn-none').addEventListener('click', () => { rows.forEach((r) => { M.pick[r.key] = false; M.user[r.key] = true; }); re(); });
     const go = host.querySelector('#mn-go'); if (go) go.addEventListener('click', () => { if (!M.busy) send(); });

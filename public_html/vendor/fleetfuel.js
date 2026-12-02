@@ -67,12 +67,14 @@
     return out;
   }
 
+  // 📡 shared 'Sent – watching the game' (vendor/sentwatch.js) – test on ?beta=1
+  const SWB = () => (/[?&]beta=1\b/.test(location.search) && window.YICSENT ? window.YICSENT : null);
   function render(el) {
     const k = K();
     host = el;
     if (!k) { el.innerHTML = ''; return; }
     const esc = k.esc, all = parked();
-    let h = `<div class="card"><h2><span class="n">⛽</span>Fuel a fleet</h2>
+    let h = (SWB() ? SWB().card('fuelfleet') : '') + `<div class="card"><h2><span class="n">⛽</span>Fuel a fleet</h2>
 <div class="hint" style="margin:0 0 8px">Fills the tanks of several ships parked on the same rock, from propellant already in storage there.</div>
 <style>#dk-ov .ff-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}#dk-ov .ff-card{display:flex;flex-direction:column;gap:3px;text-align:left;padding:8px 10px;border-radius:8px;border:1px solid #ffb03b55;background:#ffffff08;color:var(--ink);cursor:pointer;font:inherit;position:relative}#dk-ov .ff-card.on{border-color:#ffb03b;box-shadow:0 0 0 1px #ffb03b inset,0 0 10px #ffb03b55;background:#2a1d08}#dk-ov .ff-card.full{opacity:.55}#dk-ov .ff-card .sl-bar{display:block}#dk-ov .ff-card .ff-img{width:100%;height:80px;object-fit:contain;background:#000;border-radius:6px;margin-bottom:4px}#dk-ov .ff-card .ff-n{position:absolute;top:6px;right:8px;background:#ffb03b;color:#1a1206;border-radius:10px;padding:0 7px;font-weight:700}#dk-ov .ff-arr{background:none;border:1px solid #ffb03b55;color:var(--amber);border-radius:4px;cursor:pointer;padding:0 6px;font:inherit}#dk-ov .ff-arr:disabled{opacity:.3;cursor:default}</style>`;
     const rocks = [...new Set(all.map((x) => x.rock))].sort();
@@ -82,7 +84,7 @@
     if (FF.init !== rock) { FF.init = rock; FF.fl = sl.filter((x) => roomU(x.s) > 0).map((x) => x.s.id); } // all ticked to start with (Mark, 27 Nov)
     FF.fl = FF.fl.filter((id) => sl.some((x) => x.s.id === id && roomU(x.s) > 0));
     // 1 rock
-    h += `<div class="src" style="margin-bottom:6px"><b>1 · Rock</b></div><select id="ff-rock">${rocks.map((r) => `<option${r === rock ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>`;
+    h += `<div class="src" style="margin-bottom:6px"><b>1 · Rock</b></div>${window.YICPICK && window.YICPICK.on ? window.YICPICK.rock({ id: 'ff-rock', list: rocks, sel: rock }) : `<select id="ff-rock">${rocks.map((r) => `<option${r === rock ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>`}`;
     // 2 ships – tick order is kept (it's the fill order)
     h += `<div class="src" style="margin:12px 0 6px"><b>2 · Ships</b> <span class="src">– tick the ships to fuel; the number is the order they're filled in</span></div>
 <div class="row" style="gap:8px;margin-bottom:6px"><button type="button" class="dk-shipbtn" data-ffall="1" style="cursor:pointer">Tick all</button><button type="button" class="dk-shipbtn" data-ffall="0" style="cursor:pointer">Untick all</button></div>
@@ -108,13 +110,13 @@
     const cl = k.crews(rock);
     if (!cl.find((c) => c.id === FF.crew)) FF.crew = (cl.find((c) => !c.busy) || cl[0] || {}).id || 0;
     const crew = cl.find((c) => c.id === FF.crew);
-    h += `<div class="src" style="margin:12px 0 4px"><b>${short ? 5 : 4} · Crew</b></div>` + (cl.length ? `<select id="ff-crew">${cl.map((q) => `<option value="${q.id}"${q.id === FF.crew ? ' selected' : ''}>${esc(q.name)}${q.busy ? ' – busy' : ' – ready'}</option>`).join('')}</select>` : `<div class="src" style="color:var(--amber)">No crew on ${esc(rock)} – a crew there has to do it.</div>`);
+    h += `<div class="src" style="margin:12px 0 4px"><b>${short ? 5 : 4} · Crew</b></div>` + (cl.length ? `${window.YICPICK && window.YICPICK.on ? window.YICPICK.crew({ id: 'ff-crew', list: cl, sel: FF.crew }) : `<select id="ff-crew">${cl.map((q) => `<option value="${q.id}"${q.id === FF.crew ? ' selected' : ''}>${esc(q.name)}${q.busy ? ' – busy' : ' – ready'}</option>`).join('')}</select>`}` : `<div class="src" style="color:var(--amber)">No crew on ${esc(rock)} – a crew there has to do it.</div>`);
     // moves + approve
     if (M.length) h += `<details style="margin-top:8px"><summary class="src" style="cursor:pointer">${M.length} move${M.length > 1 ? 's' : ''} in one approval</summary><table><thead><tr><th>From</th><th>Propellant</th><th>To</th></tr></thead><tbody>${M.map((m) => `<tr><td class="src">${esc(k.nm(m.b))}</td><td class="num">${kgTxt(uKg(m.n))}</td><td class="src">${esc(m.x.name)} – tank</td></tr>`).join('')}</tbody></table></details>`;
     const wait = FF.sentAt && Date.now() - FF.sentAt < 180000;
     const sendU = M.reduce((t, m) => t + m.n, 0);
     const can = k.isOwner() && !FF.busy && !wait && M.length && crew;
-    h += `<div style="margin-top:12px"><button id="ff-go" class="dkp-rc" style="border-color:var(--amber);color:#ffd28a"${can ? '' : ' disabled'}>⛽ Approve – fuel ${ships.length} ship${ships.length > 1 ? 's' : ''} (${kgTxt(uKg(sendU))})</button></div>
+    h += (window.YICAPPROVE && window.YICAPPROVE.on) ? '<div style="margin-top:12px">' + window.YICAPPROVE.html({ id: 'ff-go', label: '⛽ Approve – fuel ' + ships.length + ' ship' + (ships.length > 1 ? 's' : '') + ' (' + kgTxt(uKg(sendU)) + ')', can, busy: FF.busy, wait, msgId: 'ff-msg', msg: FF.msg, msgErr: FF.msgErr }) + '</div>' + '</div>' : `<div style="margin-top:12px"><button id="ff-go" class="dkp-rc" style="border-color:var(--amber);color:#ffd28a"${can ? '' : ' disabled'}>⛽ Approve – fuel ${ships.length} ship${ships.length > 1 ? 's' : ''} (${kgTxt(uKg(sendU))})</button></div>
 <div class="hint">${wait ? '<span style="color:var(--amber)">Just sent – wait a moment, then ↻ Check the game again.</span> ' : ''}Nothing is sent until you approve it in your wallet.</div>
 <div id="ff-msg" class="hint" style="display:${FF.msg ? 'block' : 'none'};margin-top:8px;padding:10px 12px;border-radius:8px;border:1px solid ${FF.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${FF.msgErr ? '#ffb3ae' : 'var(--ink)'}">${FF.msg || ''}</div></div>`;
     el.innerHTML = h;
@@ -123,6 +125,7 @@
   }
 
   function wire(el) {
+    if (SWB()) SWB().wire(el, 'fuelfleet');
     const again = () => render(host);
     const on = (id, ev, f) => { const e = el.querySelector(id); if (e) e.addEventListener(ev, () => f(e)); };
     on('#ff-rock', 'change', (e) => { FF.rock = e.value; FF.fl = []; FF.ord = []; FF.off = {}; FF.crew = 0; FF.msg = ''; again(); });
@@ -178,6 +181,7 @@
       const errs = checks(c);
       if (errs.length) throw new Error('Checked just before sending – nothing was sent:<br>• ' + errs.map(k.esc).join('<br>• '));
       const cs = calls(c);
+      const swBefore = SWB() ? await SWB().snap() : null; // 📡 delivery ids before sending (test)
       say('Waiting for your wallet… check the wallet window and approve (or reject) it there.');
       let res;
       if (typeof w.request === 'function') res = await w.request({ type: 'wallet_addInvokeTransaction', params: { calls: cs } });
@@ -186,6 +190,7 @@
       const hsh = res && (res.transaction_hash || res.transactionHash);
       const crew = k.crews(c.rock).find((x) => x.id === FF.crew);
       const link = crew ? ' Finish it with <b>' + k.esc(crew.name) + '</b>' + (window.GL && window.GL.on() ? window.GL('/crew/' + crew.id, 'Open this crew in the game') : ' <a href="https://game.influenceth.io/crew/' + crew.id + '" target="influencegame" rel="noopener" style="color:var(--cyan)">in game ↗</a>') + '.' : '';
+      if (SWB()) SWB().watchDeliveries('fuelfleet', cs, swBefore, hsh); // 📡 keep checking the game (test)
       FF.sentAt = Date.now(); FF.busy = false;
       FF.msg = '✓ Sent to the game. ' + (hsh ? `Transaction <a href="https://voyager.online/tx/${k.esc(hsh)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${k.esc(String(hsh).slice(0, 10))}…</a>. ` : '') + 'When the deliveries arrive, use Finish All Ready Items – then the propellant is in the tanks.' + link;
       FF.msgErr = false; render(host);

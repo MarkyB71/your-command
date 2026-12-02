@@ -30,7 +30,8 @@
 
   function inOrbit() {
     const d = K().D() || {};
-    return (d.ships || []).filter((s) => s.sst === 'o' && s.dId).map((s) => ({ s, rock: astName(s.dId), c: crewOn(s.id) }));
+    const pend = SWB() ? SWB().pending('send') : new Set();
+    return (d.ships || []).filter((s) => s.sst === 'o' && s.dId && !pend.has('s' + s.id)).map((s) => ({ s, rock: astName(s.dId), c: crewOn(s.id) }));
   }
   function dests() {
     const Y = window.YIC || {}, D = Y.D || {}, m = new Map([[AP, 'Adalia Prime']]);
@@ -82,15 +83,17 @@
     return { rows, to: FS.to, at: Date.now() };
   }
 
+  // 📡 shared 'Sent – watching the game' (vendor/sentwatch.js) – test on ?beta=1
+  const SWB = () => (/[?&]beta=1\b/.test(location.search) && window.YICSENT ? window.YICSENT : null);
   function render(el) {
     const k = K();
     host = el;
     if (!k) { el.innerHTML = ''; return; }
     const esc = k.esc, all = inOrbit(), D = dests();
-    let h = `<div class="card"><h2><span class="n">🛰</span>Send a fleet</h2>
+    let h = (SWB() ? SWB().card('send') : '') + `<div class="card"><h2><span class="n">🛰</span>Send a fleet</h2>
 <div class="hint" style="margin:0 0 8px">Flies several ships in orbit to one asteroid, in one approval – each as soon as it can, or all arriving at a time you pick. Each ship needs its commanding crew on board.</div>
 <style>#dk-ov .fs-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}#dk-ov .fs-card{display:flex;flex-direction:column;gap:3px;text-align:left;padding:8px 10px;border-radius:8px;border:1px solid #ffb03b55;background:#ffffff08;color:var(--ink);cursor:pointer;font:inherit;position:relative}#dk-ov .fs-card.on{border-color:#ffb03b;box-shadow:0 0 0 1px #ffb03b inset,0 0 10px #ffb03b55;background:#2a1d08}#dk-ov .fs-card:disabled{opacity:.5;cursor:default}#dk-ov .fs-card .fs-img{width:100%;height:80px;object-fit:contain;background:#000;border-radius:6px;margin-bottom:4px}#dk-ov .fs-card .fs-n{position:absolute;top:6px;right:8px;background:#ffb03b;color:#1a1206;border-radius:10px;padding:0 7px;font-weight:700}#dk-ov input[type=datetime-local]{background:#0b0e14;color:var(--ink);border:1px solid #3a4356;border-radius:6px;padding:7px 10px;font:600 1em Rajdhani,sans-serif}</style>`;
-    if (!all.length) { el.innerHTML = h + '<div class="src">None of your ships is in orbit right now. Launch them first with <b>🚀 Launch a fleet</b>.</div></div>'; return; }
+    if (!all.length) { (el.innerHTML = h + '<div class="src">None of your ships is in orbit right now. Launch them first with <b>🚀 Launch a fleet</b>.</div></div>'); if (SWB()) SWB().wire(el, 'send'); return; }
     FS.fl = FS.fl.filter((id) => all.some((x) => x.s.id === id && x.c));
     // 1 ships
     h += `<div class="src" style="margin-bottom:6px"><b>1 · Ships in orbit</b> <span class="src">– tick the ships to send</span></div>
@@ -121,10 +124,15 @@
     const wait = FS.sentAt && Date.now() - FS.sentAt < 180000;
     const fresh = P && FS.planKey === key && Date.now() - P.at < 5 * 60000;
     const can = k.isOwner() && !FS.busy && !wait && ok.length && fresh;
+    if (window.YICAPPROVE && window.YICAPPROVE.on) {
+      if (P && FS.planKey === key && !P.err) h += '<div style="margin-top:12px">' + window.YICAPPROVE.html({ id: 'fs-go', label: '🛰 Approve – fly ' + ok.length + ' ship' + (ok.length === 1 ? '' : 's') + ' to ' + esc(astName(FS.to)), can: can && fresh, busy: FS.busy, wait, pre: (!fresh ? '<span style="color:var(--amber)">Worked out over 5 minutes ago – work it out again.</span> ' : '') + 'Ships leave about 10 minutes after you work it out. ' }) + '</div>';
+      h += `<div id="fs-msg" class="hint" style="display:${FS.msg ? 'block' : 'none'};margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${FS.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${FS.msgErr ? '#ffb3ae' : 'var(--ink)'}">${FS.msg || ''}</div></div>`;
+    } else {
     if (P && FS.planKey === key && !P.err) h += `<div style="margin-top:12px"><button id="fs-go" class="dkp-rc" style="border-color:var(--amber);color:#ffd28a"${can ? '' : ' disabled'}>🛰 Approve – fly ${ok.length} ship${ok.length === 1 ? '' : 's'} to ${esc(astName(FS.to))}</button></div>
 <div class="hint">${!fresh ? '<span style="color:var(--amber)">Worked out over 5 minutes ago – work it out again.</span> ' : ''}${wait ? '<span style="color:var(--amber)">Just sent – wait a moment, then ↻ Check the game again.</span> ' : ''}Ships leave about 10 minutes after you work it out. Nothing is sent until you approve it in your wallet.</div>`;
     h += `<div id="fs-msg" class="hint" style="display:${FS.msg ? 'block' : 'none'};margin-top:8px;padding:10px 12px;border-radius:8px;border:1px solid ${FS.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${FS.msgErr ? '#ffb3ae' : 'var(--ink)'}">${FS.msg || ''}</div></div>`;
-    el.innerHTML = h;
+    }
+    el.innerHTML = h; if (SWB()) SWB().wire(el, 'send');
     wire(el);
   }
 
@@ -183,7 +191,17 @@
       else if (w.account && typeof w.account.execute === 'function') res = await w.account.execute(cs.map((q) => ({ contractAddress: q.contract_address, entrypoint: q.entry_point, calldata: q.calldata })));
       else throw new Error('This wallet cannot send transactions from a web page.');
       const hsh = res && (res.transaction_hash || res.transactionHash);
+      const sentRows = P.rows.filter((r) => r.f);
       FS.sentAt = Date.now(); FS.busy = false; FS.plan = null;
+      if (SWB()) { // 📡 keep checking the game until each ship shows as on its way (test, ?beta=1)
+        const SW = SWB();
+        SW.watch('send', sentRows.map((r) => ({ key: 's' + r.x.s.id, label: r.x.s.name + ' – fly to ' + astName(P.to) })), async () => {
+          await SW.freshGame();
+          const d = K().D() || {}, seen = new Set();
+          sentRows.forEach((r) => { const s = (d.ships || []).find((q) => q.id === r.x.s.id); if (s && (s.sst !== 'o' || s.dId !== r.x.s.dId)) seen.add('s' + r.x.s.id); });
+          return seen;
+        }, hsh);
+      }
       FS.msg = '✓ Sent to the game. ' + (hsh ? `Transaction <a href="https://voyager.online/tx/${k.esc(hsh)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${k.esc(String(hsh).slice(0, 10))}…</a>. ` : '') + 'When they land, use Finish All Ready Items (or ✅ Finish all) to arrive.';
       FS.msgErr = false; FS.fl = []; render(host);
     } catch (e) {

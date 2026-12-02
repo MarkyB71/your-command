@@ -48,12 +48,14 @@
     return { out, short: Math.max(0, left) };
   }
 
+  // 📡 shared 'Sent – watching the game' (vendor/sentwatch.js) – test on ?beta=1
+  const SWB = () => (/[?&]beta=1\b/.test(location.search) && window.YICSENT ? window.YICSENT : null);
   function render(el) {
     const k = K();
     host = el;
     if (!k) { el.innerHTML = ''; return; }
     const esc = k.esc, sl = ships();
-    let h = `<div class="card"><h2><span class="n">⛽</span>Fuel a ship <span class="sl-tag" style="background:#2a1d08;color:#ffd28a">TEST</span></h2>
+    let h = (SWB() ? SWB().card('fuelship') : '') + `<div class="card"><h2><span class="n">⛽</span>Fuel a ship <span class="sl-tag" style="background:#2a1d08;color:#ffd28a">TEST</span></h2>
 <div class="hint" style="margin:0 0 8px">Fills the ship's tank with propellant from storage on the rock it's parked on.</div>`;
     if (!sl.length) { el.innerHTML = h + '<div class="src">No ships found for this wallet.</div></div>'; return; }
     if (!sl.find((x) => x.s.id === SF.ship)) SF.ship = (sl.find((x) => x.ok) || sl[0]).s.id;
@@ -101,7 +103,7 @@
     const wait = SF.sentAt && Date.now() - SF.sentAt < 180000;
     const can = k.isOwner() && !SF.busy && !wait && units > 0 && M.out.length && crew;
     const sendKg = (units - M.short) * uG() / 1000;
-    h += `<div style="margin-top:12px"><button id="sf-go" class="dkp-rc" style="border-color:var(--amber);color:#ffd28a"${can ? '' : ' disabled'}>⛽ Approve – put ${kgTxt(Math.max(0, sendKg))} in the tank</button></div>
+    h += (window.YICAPPROVE && window.YICAPPROVE.on) ? '<div style="margin-top:12px">' + window.YICAPPROVE.html({ id: 'sf-go', label: '⛽ Approve – put ' + kgTxt(Math.max(0, sendKg)) + ' in the tank', can, busy: SF.busy, wait, notes: M.short > 0 && M.out.length ? '<div class="hint">Only what is in storage now can be sent.</div>' : '', msgId: 'sf-msg', msg: SF.msg, msgErr: SF.msgErr }) + '</div>' + '</div>' : `<div style="margin-top:12px"><button id="sf-go" class="dkp-rc" style="border-color:var(--amber);color:#ffd28a"${can ? '' : ' disabled'}>⛽ Approve – put ${kgTxt(Math.max(0, sendKg))} in the tank</button></div>
 ${M.short > 0 && M.out.length ? '<div class="hint">Only what is in storage now can be sent.</div>' : ''}
 <div class="hint">${wait ? '<span style="color:var(--amber)">Just sent – wait a moment, then ↻ Check the game again.</span> ' : ''}Nothing is sent until you approve it in your wallet.</div>
 <div id="sf-msg" class="hint" style="display:${SF.msg ? 'block' : 'none'};margin-top:8px;padding:10px 12px;border-radius:8px;border:1px solid ${SF.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${SF.msgErr ? '#ffb3ae' : 'var(--ink)'}">${SF.msg || ''}</div></div>`;
@@ -117,7 +119,7 @@ ${M.short > 0 && M.out.length ? '<div class="hint">Only what is in storage now c
     if (!cl.length) return `<div class="src" style="color:var(--amber)">No crew on ${esc(rock)} – a crew there has to do it.</div>`;
     if (ready.length) { if (!ready.find((q) => q.id === SF.crew)) SF.crew = ready[0].id; return `<div class="src">By <b>${esc(ready.find((q) => q.id === SF.crew).name)}</b> (ready)</div>`; }
     if (!cl.find((q) => q.id === SF.crew)) SF.crew = cl[0].id;
-    return `<div class="src" style="color:var(--amber)">No crew on ${esc(rock)} is ready – pick one to queue it:</div><select id="sf-crew">${cl.map((q) => `<option value="${q.id}"${q.id === SF.crew ? ' selected' : ''}>${esc(q.name)} – busy</option>`).join('')}</select>`;
+    return `<div class="src" style="color:var(--amber)">No crew on ${esc(rock)} is ready – pick one to queue it:</div>${window.YICPICK && window.YICPICK.on ? window.YICPICK.crew({ id: 'sf-crew', list: cl, sel: SF.crew }) : `<select id="sf-crew">${cl.map((q) => `<option value="${q.id}"${q.id === SF.crew ? ' selected' : ''}>${esc(q.name)} – busy</option>`).join('')}</select>`}`;
   }
   // ---------- 🏭 make it at a refinery ----------
   const SKEY = 'sk_fuel_store'; // inputs store per rock, remembered in this browser
@@ -226,10 +228,12 @@ ${M.short > 0 && M.out.length ? '<div class="hint">Only what is in storage now c
     const can = k.isOwner() && !SF.busy && !wait && ok;
     // nothing to make (0 runs) → no Approve button at all (Mark, 26 Nov)
     if (!(c.runs > 0)) h += `<div class="hint" style="margin-top:12px">Nothing to approve yet – there isn’t enough on ${esc(rock)} to make any.</div>`;
-    else h += `<div style="margin-top:12px"><button id="sf-go" class="dkp-rc" style="border-color:var(--amber);color:#ffd28a${can ? '' : ';opacity:.5;cursor:not-allowed'}"${can ? '' : ' disabled'}>${step === 'moves' ? '🚚 Approve – move the inputs (' + c.moves.length + ')' : '⛽ Approve – start making ' + kgTxt(outKg) + ' into the tank'}</button></div>
+    else {
+    h += (window.YICAPPROVE && window.YICAPPROVE.on) ? '<div style="margin-top:12px">' + window.YICAPPROVE.html({ id: 'sf-go', label: step === 'moves' ? '🚚 Approve – move the inputs (' + c.moves.length + ')' : '⛽ Approve – start making ' + kgTxt(outKg) + ' into the tank', can, busy: SF.busy, wait, notes: `<div class="hint">${step === 'moves' ? 'The refinery can only start once the inputs are in ' + esc(k.nm(c.store)) + ' – when the moves have arrived, come back here and the button starts it.' : c.ref && !k.freeSlot(c.ref) ? '<span style="color:var(--amber)">Waiting for a free refinery.</span>' : 'Everything is in ' + esc(k.nm(c.store)) + ' – this starts the refinery.'}</div>`, msgId: 'sf-msg', msg: SF.msg, msgErr: SF.msgErr }) + '</div>' + '' : `<div style="margin-top:12px"><button id="sf-go" class="dkp-rc" style="border-color:var(--amber);color:#ffd28a${can ? '' : ';opacity:.5;cursor:not-allowed'}"${can ? '' : ' disabled'}>${step === 'moves' ? '🚚 Approve – move the inputs (' + c.moves.length + ')' : '⛽ Approve – start making ' + kgTxt(outKg) + ' into the tank'}</button></div>
 ${c.runs > 0 ? `<div class="hint">${step === 'moves' ? 'The refinery can only start once the inputs are in ' + esc(k.nm(c.store)) + ' – when the moves have arrived, come back here and the button starts it.' : c.ref && !k.freeSlot(c.ref) ? '<span style="color:var(--amber)">Waiting for a free refinery.</span>' : 'Everything is in ' + esc(k.nm(c.store)) + ' – this starts the refinery.'}</div>` : ''}
 <div class="hint">${wait ? '<span style="color:var(--amber)">Just sent – wait a moment, then ↻ Check the game again.</span> ' : ''}Nothing is sent until you approve it in your wallet.</div>
 <div id="sf-msg" class="hint" style="display:${SF.msg ? 'block' : 'none'};margin-top:8px;padding:10px 12px;border-radius:8px;border:1px solid ${SF.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${SF.msgErr ? '#ffb3ae' : 'var(--ink)'}">${SF.msg || ''}</div>`;
+    }
     SF.cur.step = step; SF.cur.crewObj = crew;
     return h;
   }
@@ -258,6 +262,7 @@ ${c.runs > 0 ? `<div class="hint">${step === 'moves' ? 'The refinery can only st
   }
 
   function wire(el) {
+    if (SWB()) SWB().wire(el, 'fuelship');
     const again = () => render(host);
     const on = (id, ev, f) => { const e = el.querySelector(id); if (e) e.addEventListener(ev, () => f(e)); };
     el.querySelectorAll('[data-sfship]').forEach((b) => b.addEventListener('click', () => { SF.ship = +b.dataset.sfship; SF.crew = 0; SF.key = ''; SF.how = ''; again(); }));
@@ -312,6 +317,7 @@ ${c.runs > 0 ? `<div class="hint">${step === 'moves' ? 'The refinery can only st
       const errs = c.make ? makeChecks(c) : checks(c);
       if (errs.length) throw new Error('Checked just before sending – nothing was sent:<br>• ' + errs.map(k.esc).join('<br>• '));
       const cs = c.make ? makeCalls(c) : calls(c);
+      const swBefore = SWB() ? await SWB().snap() : null; // 📡 delivery ids before sending (test)
       say('Waiting for your wallet… check the wallet window and approve (or reject) it there.');
       let res;
       if (typeof w.request === 'function') res = await w.request({ type: 'wallet_addInvokeTransaction', params: { calls: cs } });
@@ -320,6 +326,7 @@ ${c.runs > 0 ? `<div class="hint">${step === 'moves' ? 'The refinery can only st
       const hsh = res && (res.transaction_hash || res.transactionHash);
       const crew = k.crews(c.rock).find((x) => x.id === SF.crew);
       const link = crew ? ' Finish it with <b>' + k.esc(crew.name) + '</b>' + (window.GL && window.GL.on() ? window.GL('/crew/' + crew.id, 'Open this crew in the game') : ' <a href="https://game.influenceth.io/crew/' + crew.id + '" target="influencegame" rel="noopener" style="color:var(--cyan)">in game ↗</a>') + '.' : '';
+      if (SWB()) SWB().watchDeliveries('fuelship', cs, swBefore, hsh); // 📡 keep checking the game (test)
       SF.sentAt = Date.now(); SF.busy = false;
       SF.msg = '✓ Sent to the game. ' + (hsh ? `Transaction <a href="https://voyager.online/tx/${k.esc(hsh)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${k.esc(String(hsh).slice(0, 10))}…</a>. ` : '') + (c.make && c.step === 'moves' ? 'When the moves arrive, use Finish All Ready Items in the game – then come back here and the same button starts the refinery.' : c.make ? 'The refinery has started. When it’s done, use Finish All Ready Items – then the propellant is in the tank.' : 'When it arrives, use Finish All Ready Items – then the propellant is in the tank.') + link;
       SF.msgErr = false; render(host);
