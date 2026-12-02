@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 2 Dec 2026 – Logistics Hub › Production: new 💾 Saved sets in ⛏ Mining (save the ticked extractors under a name) and in Make on this rock (save the rock, product and amount) – pick one next time and it's all filled in.
+
 ## 30 Nov 2026 – Logistics Hub › Core samples: fixed – a crew aboard a ship in orbit was offered for samples and feeding, so the game refused the whole approval (E4003 in orbit). Those crews now show as in orbit and are left out.
 
 ## 30 Nov 2026 – Logistics Hub › Core samples: new 💾 Saved sets – save the ticked extractors and their resources under a name (say, "Water on TRCS CMS") and pick it next time.

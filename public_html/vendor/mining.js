@@ -16,7 +16,7 @@
   const MAXY = 10000e6, YEAR = 365 * 86400;
   // 💾 Saved sets (Mark, 2 Dec 2026: "same as Core samples, so I can save common processes") – TEST on ?beta=1.
   // A named set = the asteroid, the ticked extractors, each one's resource and storage, kept in this browser (localStorage yicMineSets).
-  const BETA = /[?&]beta=1\b/.test(location.search), SETKEY = 'yicMineSets';
+  const BETA = true /* saved sets live 2 Dec 2026 */, SETKEY = 'yicMineSets';
   const sets = () => { try { return JSON.parse(localStorage.getItem(SETKEY) || '[]') || []; } catch (e) { return []; } };
   const putSets = (a) => { try { localStorage.setItem(SETKEY, JSON.stringify(a)); } catch (e) { } };
   const now = () => Date.now() / 1000;

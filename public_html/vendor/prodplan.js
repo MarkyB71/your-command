@@ -34,7 +34,7 @@
   // 💾 Saved sets (Mark, 2 Dec 2026: "same as Core samples, so I can save common processes") – TEST on ?beta=1.
   // A named set = the rock, what to make, how much and what it's for, kept in this browser (localStorage yicMakeSets).
   // Recipe swaps and storage choices are already remembered per product / per rock, so they come back by themselves.
-  const SBETA = /[?&]beta=1\b/.test(location.search), MSKEY = 'yicMakeSets';
+  const SBETA = true /* saved sets live 2 Dec 2026 */, MSKEY = 'yicMakeSets';
   const msets = () => { try { return JSON.parse(localStorage.getItem(MSKEY) || '[]') || []; } catch (e) { return []; } };
   const putMsets = (a) => { try { localStorage.setItem(MSKEY, JSON.stringify(a)); } catch (e) { } };
   function msetHTML() {
