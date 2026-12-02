@@ -147,7 +147,9 @@
     const foodOn = (rock) => { if (!food[rock]) { food[rock] = {}; k.allB().filter((b) => k.isStore(b) && b.Building.status === 3 && k.rockOf(b) === rock).forEach((b) => { food[rock][b.id] = k.holds(b, 129); }); } return food[rock]; };
     // E6009 on ResupplyFood (Mark, 27 Nov 21:15, Skippys Stars Team working 9h 42m): the game only feeds a crew that's FREE
     const freeNow = (c) => k.crewReady(c) <= now();
-    const willFeed = (c, rock) => c.food < 0.95 && freeNow(c) && M.feed[c.id] !== false && Object.values(foodOn(rock)).some((v) => v > 0);
+    // Feed box ticked by default only at 60% fed or less (test on ?beta=1 – live still ticks under 95%)
+    const FEEDAT = /[?&]beta=1\b/.test(location.search) ? 0.6 : 1;
+    const willFeed = (c, rock) => c.food < 0.95 && freeNow(c) && (M.feed[c.id] != null ? M.feed[c.id] : c.food <= FEEDAT) && Object.values(foodOn(rock)).some((v) => v > 0);
     const drillsLeft = {}, Q = {}, calls = [], rows = [];
     rows1.forEach((e) => {
       const key = e.ent;
@@ -201,7 +203,7 @@
       const sid = Object.keys(fr).filter((id) => fr[id] > 0).sort((a, b) => fr[b] - fr[a])[0];
       const src = sid && k.allB().find((b) => b.id === +sid);
       const f = src && need > 0 ? { src: src.id, give: Math.min(need, fr[sid]), crew: c.id } : null;
-      if (M.feed[c.id] == null) M.feed[c.id] = true;
+      if (M.feed[c.id] == null) M.feed[c.id] = c.food <= FEEDAT;
       if (f) { fr[sid] -= f.give; if (M.feed[c.id]) feeds.push(f); }
       return `<div style="margin:6px 0;padding:8px 12px;border-radius:8px;background:#3fd68a12;border:1px solid #3fd68a55"><div style="color:var(--amber);margin-bottom:4px">${c.fm < 1 ? '⚠ ' + esc(c.name) + ' is hungry – slower.' : esc(c.name) + ' is ' + Math.round(c.food * 100) + '% fed.'} ${u.n} sample${u.n === 1 ? '' : 's'}</div>` +
         (f ? `<label style="margin:0"><input type="checkbox" data-cfeed="${c.id}"${M.feed[c.id] ? ' checked' : ''}> Feed ${esc(c.name)} first: ${k.tonnes(f.give)} Food from ${esc(k.nm(src))}</label>` : `<div class="src">No Food stored on ${esc(u.rock)} to feed it.</div>`) + '</div>';
