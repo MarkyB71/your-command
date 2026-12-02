@@ -10,7 +10,7 @@
   'use strict';
   const K = () => window.YICDOCK;
   const STEPS = [20, 40, 60, 90, 120, 180, 240, 300]; // seconds after sending
-  const FAST = [10, 20, 30, 45, 60, 90, 120, 180, 240, 300], FASTB = /[?&]beta=1\b/.test(location.search); // first look at 10 s (Mark, 2 Dec – test)
+  const FAST = [10, 20, 30, 45, 60, 90, 120, 180, 240, 300], FASTB = true; // first look at 10 s (Mark, 2 Dec – LIVE 2 Dec 2026)
   const jobs = []; // { kind, at, hsh, items: [{ key, label, seen }], test, n, next, t, state: 'wait'|'done'|'late', busy }
   const clock = (ms) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const redraw = () => { try { K().render(); } catch (e) { } };

@@ -22,9 +22,9 @@
       (o.msgId ? `<div id="${o.msgId}" class="hint" style="display:${o.msg ? 'block' : 'none'};margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${o.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${o.msgErr ? '#ffb3ae' : 'var(--ink)'}">${o.msg || ''}</div>` : '');
   }
 
-  // ⏳ (Mark, 2 Dec 20:02 – TEST on ?beta=1) hold the button while the last approval isn't all showing in the game yet –
+  // ⏳ (Mark, 2 Dec 20:02 – LIVE 2 Dec 2026) hold the button while the last approval isn't all showing in the game yet –
   // the 📡 Sent list stays too, so the player can see what was just sent. Finish all has its own (live).
-  const HOLD = /[?&]beta=1\b/.test(location.search);
+  const HOLD = true; // LIVE 2 Dec 2026 (tested on ?beta=1)
   function holdFor(kind) {
     if (!HOLD || !window.YICSENT || !window.YICSENT.state) return '';
     const h = window.YICSENT.state(kind);
