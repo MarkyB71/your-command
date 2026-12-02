@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 2 Dec 2026 – Crew Quarters: new Crewmates console – every crewmate as a card, with class buttons and an Arvad button (class counts then show Arvad only). Click one for their class, collection, title, traits, personality and what they add to each job.
+
 ## 2 Dec 2026 – Logistics Hub › Finish all: after you approve, the button waits (⏳ Waiting for the game to show your last approval) until the game shows them all, checking from 10 seconds – then it's free again.
 
 ## 2 Dec 2026 – Logistics Hub: one shared Feed the crews box, Approve button, Saved sets and crew / rock drop-downs across the Hub tools – the same everywhere. Feed boxes are ticked for you only at 60% fed or less, and never for a busy crew. Cargo bay tools get the big orange Approve button and the 📡 "Sent – waiting for the game" box (Load, Fuel, Launch and Send).

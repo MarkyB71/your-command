@@ -1,11 +1,10 @@
-/* Crewmates page – Skippy's Awesome Command Deck (Mark, 2 Dec 2026 – TEST only, ?beta=1)
+/* Crewmates page – Skippy's Awesome Command Deck (Mark, 2 Dec 2026 – LIVE 2 Dec, tested on ?beta=1)
    Every crewmate in your crews as a card. Click one to see their statistics:
    class, collection, title (department + tier), traits, personality, and what they add
    to each job – next to their crew's total. Nothing here changes the game.
    Bonus maths = the site's own crewMult / CBA tables in app.js (same as Crew planner). */
 (function () {
   'use strict';
-  const BETA = () => !!window.__YICBETA || /[?&]beta=1/.test(location.search);
 
   const CLASS_COL = { 1: '#884fff', 2: '#e0282e', 3: '#ff8c1a', 4: '#ffd94f', 5: '#4f90ff' };
   const COLL = { 0: 'Adalian', 1: 'Arvad Specialist', 2: 'Arvad Citizen', 3: 'Arvad Leadership', 4: 'Adalian' };
@@ -217,8 +216,7 @@
   window.PAGES = window.PAGES || {};
   window.PAGES.CM = drawCrewmates;
 
-  // Crew Quarters console "Crewmates" – TEST only for now (?beta=1). Added like Trade deliveries (pages/deliveries.js).
-  if (!BETA()) return;
+  // Crew Quarters console "Crewmates" – LIVE 2 Dec 2026 (tested on ?beta=1). Added like Trade deliveries (pages/deliveries.js).
   {
     const hook = () => {
       const main = document.getElementById('main'), after = document.getElementById('vQ') || document.getElementById('vC');
