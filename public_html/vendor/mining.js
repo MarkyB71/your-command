@@ -117,7 +117,9 @@
     // a crew that will be fed first (free now, under 95%, not unticked, Food on its rock) is planned at full speed
     const fOn = {};
     const hasFood = (rock) => { if (fOn[rock] == null) fOn[rock] = k.allB().some((b) => k.isStore(b) && b.Building.status === 3 && k.rockOf(b) === rock && ((k.inv(b) || { contents: [] }).contents || []).some((x) => x.product === 129 && x.amount > 0)); return fOn[rock]; };
-    const willFeed = (c, rock) => c.food < 0.95 && k.crewReady(c) <= now() && M.feed[c.id] !== false && hasFood(rock);
+    // Feed box ticked by default only at 60% fed or less (test on ?beta=1 – live still ticks under 95%)
+    const FEEDAT = /[?&]beta=1\b/.test(location.search) ? 0.6 : 1;
+    const willFeed = (c, rock) => c.food < 0.95 && k.crewReady(c) <= now() && (M.feed[c.id] != null ? M.feed[c.id] : c.food <= FEEDAT) && hasFood(rock);
     ready.forEach((e) => {
       const key = e.b.id + ':' + e.slot;
       if (M.applySet) { // 💾 a saved set was just picked: tick only its extractors, with its resource and storage
@@ -213,7 +215,7 @@
         const sid = Object.keys(fr).filter((id) => fr[id] > 0).sort((a, b) => fr[b] - fr[a])[0];
         const src = sid && k.allB().find((b) => b.id === +sid);
         const f = src && need > 0 ? { src: src.id, give: Math.min(need, fr[sid]), crew: c.id } : null;
-        if (M.feed[c.id] == null) M.feed[c.id] = true;
+        if (M.feed[c.id] == null) M.feed[c.id] = c.food <= FEEDAT;
         if (f) { fr[sid] -= f.give; if (M.feed[c.id]) feeds.push(f); }
         return `<div style="margin:6px 0;padding:8px 12px;border-radius:8px;background:#3fd68a12;border:1px solid #3fd68a55"><div style="color:var(--amber);margin-bottom:4px">${c.fm < 1 ? '⚠ ' + esc(c.name) + ' is hungry – slower.' : esc(c.name) + ' is ' + Math.round(c.food * 100) + '% fed.'}</div>` +
           (f ? `<label style="margin:0"><input type="checkbox" data-mfeed="${c.id}"${M.feed[c.id] ? ' checked' : ''}> Feed ${esc(c.name)} first: ${k.tonnes(f.give)} Food from ${esc(k.nm(src))}</label>` : `<div class="src">No Food stored on ${esc(rock)} to feed it.</div>`) + '</div>';
