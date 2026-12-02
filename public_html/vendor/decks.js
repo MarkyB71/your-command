@@ -77,6 +77,8 @@ function wNameBox(pen) {
       { id: 'trade', name: 'Trade Deck', ico: '💰', col: '#57ff65', bld: 'Marketplace', pages: ['K', 'Y', 'M', 'W', 'O', 'MS'] });
   // Trade deliveries console (Fristy, community request – LIVE 28 Nov 2026; page in pages/deliveries.js)
   { const td = DECKS.find((d) => d.id === 'trade'); if (td) td.pages.push('TD'); }
+  // Crewmates console (Mark, 2 Dec 2026 – TEST only, ?beta=1; page in pages/crewmates.js – its button only exists on the test site)
+  { const cq = DECKS.find((d) => d.id === 'crew'); if (cq && (window.__YICBETA || /[?&]beta=1/.test(location.search))) cq.pages.splice(cq.pages.indexOf('Q') + 1, 0, 'CM'); }
   window.YICDECKLIST = DECKS;
   // TOP BAR LAYOUT (Mark, 11 Nov – built 13 Nov, now live): left = Play Influence; middle = SWAY, Deck controls,
   // Refresh Game Data; right (personal corner) = Search, Command Deck, wallet + ✎, Help. Done with CSS order + auto margins
@@ -247,7 +249,7 @@ body:has(#deckbar .dk-hubtab) #dkhub{display:none!important}
   function CQBETA0() { return true; } // crew cards LIVE 9 Nov 2026
   const DESC = {
     S: 'Your fleet', R: 'Trip times · launch windows', V: 'In · out · on the way', J: 'What your crews did',
-    C: CQBETA0() ? 'All your crews' : 'Who is on duty', Q: 'Swap crewmates around', A: 'Your rocks', X: 'Untouched samples', F: 'Richest lots',
+    C: CQBETA0() ? 'All your crews' : 'Who is on duty', Q: 'Swap crewmates around', CM: 'Each crewmate · their stats', A: 'Your rocks', X: 'Untouched samples', F: 'Richest lots',
     E: 'Who can mine what', LL: 'Who leases which lots', RT: 'Raw materials by type', I: 'Lot levels for each resource', H: 'How things are made', P: 'Stock by product', U: 'What to build where', D: 'What it takes to make it', G: 'Samples ready for fuel', XS: 'Working · idle · time left', BS: 'Food and more · time left', MS: 'Your listings', TD: 'Sent · waiting · last 7 days', SS: 'Ships docked', HS: 'Crews stationed',
     B: "What's in storage", T: 'Jobs running', L: 'Lease end dates', K: 'Listings on the belt',
     Y: 'Buy low · sell high', M: 'Recent trades', W: 'Orders · watch · calculator', O: 'Nearest seller · flight · fuel', ST: 'Rename · tidy storage (test)',
