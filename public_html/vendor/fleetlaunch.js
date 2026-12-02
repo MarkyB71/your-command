@@ -46,7 +46,7 @@
     if (FL.init !== rock) { FL.init = rock; FL.fl = sl.filter((x) => x.c).map((x) => x.s.id); }
     FL.fl = FL.fl.filter((id) => sl.some((x) => x.s.id === id && x.c));
     // 1 rock
-    h += `<div class="src" style="margin-bottom:6px"><b>1 · Rock</b></div>${window.YICPICK && window.YICPICK.on ? window.YICPICK.rock({ id: 'fl-rock', list: rocks, sel: rock }) : `<select id="fl-rock">${rocks.map((r) => `<option${r === rock ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>`}`;
+    h += `<div class="src" style="margin-bottom:6px"><b>1 · Rock</b></div>${window.YICPICK.rock({ id: 'fl-rock', list: rocks, sel: rock })}`;
     // 2 ships
     h += `<div class="src" style="margin:12px 0 6px"><b>2 · Ships</b> <span class="src">– tick the ships to launch</span></div>
 <div class="row" style="gap:8px;margin-bottom:6px"><button type="button" class="dk-shipbtn" data-flall="1" style="cursor:pointer">Tick all</button><button type="button" class="dk-shipbtn" data-flall="0" style="cursor:pointer">Untick all</button></div>
@@ -63,9 +63,7 @@
     h += `<table style="margin-top:8px"><thead><tr><th>Ship</th><th>Crew</th><th>Launch</th></tr></thead><tbody>${L.map((x) => `<tr><td>${esc(x.s.name)}</td><td class="src">${esc(crewName(x.c))}</td><td class="src">${x.powered ? '🔥 powered' : '🛫 spaceport'}</td></tr>`).join('')}</tbody></table>`;
     const wait = FL.sentAt && Date.now() - FL.sentAt < 180000;
     const can = k.isOwner() && !FL.busy && !wait && L.length;
-    h += (window.YICAPPROVE && window.YICAPPROVE.on) ? '<div style="margin-top:12px">' + window.YICAPPROVE.html({ hold: window.YICAPPROVE.holdFor ? window.YICAPPROVE.holdFor('launch') : '', id: 'fl-go', label: '🚀 Approve – launch ' + L.length + ' ship' + (L.length > 1 ? 's' : ''), can, busy: FL.busy, wait, msgId: 'fl-msg', msg: FL.msg, msgErr: FL.msgErr }) + '</div>' + '</div>' : `<div style="margin-top:12px"><button id="fl-go" class="dkp-rc" style="border-color:var(--amber);color:#ffd28a"${can ? '' : ' disabled'}>🚀 Approve – launch ${L.length} ship${L.length > 1 ? 's' : ''}</button></div>
-<div class="hint">${wait ? '<span style="color:var(--amber)">Just sent – wait a moment, then ↻ Check the game again.</span> ' : ''}Nothing is sent until you approve it in your wallet.</div>
-<div id="fl-msg" class="hint" style="display:${FL.msg ? 'block' : 'none'};margin-top:8px;padding:10px 12px;border-radius:8px;border:1px solid ${FL.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${FL.msgErr ? '#ffb3ae' : 'var(--ink)'}">${FL.msg || ''}</div></div>`;
+    h += '<div style="margin-top:12px">' + window.YICAPPROVE.html({ hold: window.YICAPPROVE.holdFor('launch'), id: 'fl-go', label: '🚀 Approve – launch ' + L.length + ' ship' + (L.length > 1 ? 's' : ''), can, busy: FL.busy, wait, msgId: 'fl-msg', msg: FL.msg, msgErr: FL.msgErr }) + '</div>' + '</div>';
     el.innerHTML = h; if (SWB()) SWB().wire(el, 'launch');
     FL.cur = { rock, L };
     wire(el);

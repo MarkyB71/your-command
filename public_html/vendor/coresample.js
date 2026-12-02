@@ -26,7 +26,7 @@
   const sets = () => { try { return JSON.parse(localStorage.getItem(SETKEY) || '[]') || []; } catch (e) { return []; } };
   const putSets = (a) => { try { localStorage.setItem(SETKEY, JSON.stringify(a)); } catch (e) { } };
   // 💾 shared Saved sets section (vendor/savedsets.js) – LIVE 2 Dec 2026
-  let _ss = null; const SS = () => (window.YICSETS && window.YICSETS.on ? (_ss = _ss || window.YICSETS.make({ key: SETKEY, id: 'cs', st: M, save: '💾 Save the ticked extractors', eg: 'Water on TRCS CMS' })) : null);
+  let _ss = null; const SS = () => (_ss = _ss || window.YICSETS.make({ key: SETKEY, id: 'cs', st: M, save: '💾 Save the ticked extractors', eg: 'Water on TRCS CMS' }));
   const when = (t) => new Date(t * 1000).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   // (Mark, 29 Nov 08:50 – LIVE 29 Nov, tested on ?beta=1) a crew with a FULL schedule can still finish – he showed it in the game. So the
   // 24 h queue limit is off for finishing (it still applies to taking new samples).
@@ -113,7 +113,7 @@
 
     let h = (SW ? SW.card('core') : '') + `<div class="card"><h2><span class="n">🧪</span>Core samples</h2><div class="src">Finish samples that are ready, and take new ones on your extractors’ lots that have nothing left to mine. Each new sample uses one Core Drill from storage on the same rock and takes about an hour.</div>` +
       (M.err ? `<div class="src" style="color:var(--red);margin-top:8px">${esc(M.err)}</div>` : '') +
-      (rl.length > 1 ? `<div class="row" style="margin-top:10px"><span class="src">Asteroid</span>${window.YICPICK && window.YICPICK.on ? window.YICPICK.rock({ id: 'cs-rock', list: rl, sel: M.rock, all: 'All asteroids' }) : `<select id="cs-rock"><option value="">All asteroids</option>${rl.map((r) => `<option${r === M.rock ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>`}</div>` : '') +
+      (rl.length > 1 ? `<div class="row" style="margin-top:10px"><span class="src">Asteroid</span>${window.YICPICK.rock({ id: 'cs-rock', list: rl, sel: M.rock, all: 'All asteroids' })}</div>` : '') +
       (rlist.length ? `<div class="row" style="margin-top:10px"><span class="src">Resource</span><select id="cs-res"><option value="0">Each lot’s own pick</option>${rlist.map((p) => `<option value="${p}"${p === M.res ? ' selected' : ''}>${esc(k.pname(p))} · ${rc[p]} lot${rc[p] === 1 ? '' : 's'}</option>`).join('')}</select></div>` : '') +
       (SS() ? SS().html() : BETA ? (() => { const S = sets(); return `<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><span class="src">💾 Saved set</span>` +
         (S.length ? `<select id="cs-set"><option value="">Pick a set…</option>${S.map((x, i) => `<option value="${i}"${x.name === M.setNm ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` + (M.setNm ? '<button type="button" class="dk-shipbtn" id="cs-setdel" style="cursor:pointer">🗑 Delete</button>' : '') : '<span class="src">none yet</span>') +
@@ -145,14 +145,10 @@
     // 🍽 feed the crews first (Mark, 27 Nov 21:11 "can I have a feed crews first?") – same as ⛏ Mining: max food − current
     // food, from the biggest Food stock (product 129) on the crew's rock, shared out; first in the same approval. A crew
     // that will be fed is planned at full speed.
-    const food = {};
-    const foodOn = (rock) => { if (!food[rock]) { food[rock] = {}; k.allB().filter((b) => k.isStore(b) && b.Building.status === 3 && k.rockOf(b) === rock).forEach((b) => { food[rock][b.id] = k.holds(b, 129); }); } return food[rock]; };
     // E6009 on ResupplyFood (Mark, 27 Nov 21:15, Skippys Stars Team working 9h 42m): the game only feeds a crew that's FREE
-    const freeNow = (c) => k.crewReady(c) <= now();
     // Feed box ticked by default only at 60% fed or less (Mark, 2 Dec 2026 – LIVE)
-    const FEEDAT = 0.6; // LIVE 2 Dec 2026
-    const FB = window.YICFEEDBOX && window.YICFEEDBOX.on ? window.YICFEEDBOX : null, fbFood = FB && FB.pool(); // 🍽 shared feed section (test, ?beta=1)
-    const willFeed = FB ? (c, rock) => FB.will(c, rock, M.feed, c.id, fbFood) : (c, rock) => c.food < 0.95 && freeNow(c) && (M.feed[c.id] != null ? M.feed[c.id] : c.food <= FEEDAT) && Object.values(foodOn(rock)).some((v) => v > 0);
+    const FB = window.YICFEEDBOX, fbFood = FB.pool(); // 🍽 shared feed section
+    const willFeed = (c, rock) => FB.will(c, rock, M.feed, c.id, fbFood);
     const drillsLeft = {}, Q = {}, calls = [], rows = [];
     rows1.forEach((e) => {
       const key = e.ent;
@@ -198,24 +194,12 @@
     }
     const used = []; calls.forEach((c) => { if (!used.some((u) => u.c.id === c.crew.id)) used.push({ c: c.crew, rock: c.e.rock, n: 0 }); used.find((u) => u.c.id === c.crew.id).n++; });
     let feeds = [], fl = [];
-    if (FB) {
+    {
       const fr = FB.rows(used.map((u) => ({ c: u.c, rock: u.rock, key: u.c.id, note: ' · ' + u.n + ' sample' + (u.n === 1 ? '' : 's') })), { state: M.feed, attr: 'data-cfeed' });
       feeds = fr.calls;
       if (used.length) h += FB.card(fr.html, 'the samples start');
-    } else fl = used.map((u) => {
-      const c = u.c;
-      if (c.food >= 0.95) return `<div class="src" style="margin:3px 0">✓ <b>${esc(c.name)}</b> is ${Math.round(c.food * 100)}% fed · ${u.n} sample${u.n === 1 ? '' : 's'}</div>`;
-      if (!freeNow(c)) return `<div class="src" style="margin:3px 0">${c.fm < 1 ? '⚠ ' : ''}<b>${esc(c.name)}</b> is ${Math.round(c.food * 100)}% fed · ${u.n} sample${u.n === 1 ? '' : 's'} · busy until about ${when(k.crewReady(c))} – the game only lets a free crew be fed</div>`;
-      const fr = foodOn(u.rock), need = Math.max(0, c.mates * 1000 - Math.ceil(c.mates * 1000 * c.food));
-      const sid = Object.keys(fr).filter((id) => fr[id] > 0).sort((a, b) => fr[b] - fr[a])[0];
-      const src = sid && k.allB().find((b) => b.id === +sid);
-      const f = src && need > 0 ? { src: src.id, give: Math.min(need, fr[sid]), crew: c.id } : null;
-      if (M.feed[c.id] == null) M.feed[c.id] = c.food <= FEEDAT;
-      if (f) { fr[sid] -= f.give; if (M.feed[c.id]) feeds.push(f); }
-      return `<div style="margin:6px 0;padding:8px 12px;border-radius:8px;background:#3fd68a12;border:1px solid #3fd68a55"><div style="color:var(--amber);margin-bottom:4px">${c.fm < 1 ? '⚠ ' + esc(c.name) + ' is hungry – slower.' : esc(c.name) + ' is ' + Math.round(c.food * 100) + '% fed.'} ${u.n} sample${u.n === 1 ? '' : 's'}</div>` +
-        (f ? `<label style="margin:0"><input type="checkbox" data-cfeed="${c.id}"${M.feed[c.id] ? ' checked' : ''}> Feed ${esc(c.name)} first: ${k.tonnes(f.give)} Food from ${esc(k.nm(src))}</label>` : `<div class="src">No Food stored on ${esc(u.rock)} to feed it.</div>`) + '</div>';
-    });
-    if (!FB && used.length) h += `<div class="card"><h2><span class="n">🍽</span>Feed the crews</h2>${fl.join('')}<div class="hint">Feeding goes in the same wallet approval, before the samples start. Well-fed crews work faster.</div></div>`;
+    }
+    if (false && used.length) h += `<div class="card"><h2><span class="n">🍽</span>Feed the crews</h2>${fl.join('')}<div class="hint">Feeding goes in the same wallet approval, before the samples start. Well-fed crews work faster.</div></div>`;
     M.feeds = feeds; M.Q = Q;
     M.calls = calls; M.fcalls = fcalls;
     if (rows.length || ready.length) {
@@ -225,9 +209,7 @@
       // (Mark, 1 Dec 21:41 – LIVE 1 Dec 2026, tested on ?beta=1) ticked but not going: say why next to the button (the crew column can be off-screen)
       const stuck = rows.filter((x) => M.pick[x.key] && !x.on).map((x) => '<b>' + esc(k.nm(x.e.b)) + '</b> – ' + (!x.r ? 'no resource scan for this rock' : !x.st ? 'no Core Drill left on ' + esc(x.e.rock) : x.over ? esc(x.crew.name) + '’s queue would go past 24 h' : !x.cl.length ? 'no crew on ' + esc(x.e.rock) : 'every crew on ' + esc(x.e.rock) + ' is busy for the next 24 h – try later'));
       if (window.YICSENT && stuck.length) h += `<div class="card" style="border:1px solid #ffb02088"><h2 style="margin:0 0 6px;color:var(--amber)">Ticked but can’t be sent yet (${stuck.length})</h2>${stuck.map((t) => '<div class="src" style="margin:2px 0">⚠ ' + t + '</div>').join('')}</div>`;
-      h += (window.YICAPPROVE && window.YICAPPROVE.on) ? '<div class="card">' + window.YICAPPROVE.html({ hold: window.YICAPPROVE.holdFor ? window.YICAPPROVE.holdFor('core') : '', id: 'cs-go', label: '🧪 APPROVE – ' + (parts || 'NOTHING TICKED') + (fcalls.length + calls.length ? ' SAMPLE' + (fcalls.length + calls.length === 1 ? '' : 'S') : ''), can, busy: M.busy, wait: waitChk, waitTxt: 'Just sent – checking the game again by itself in about a minute and a half.', msgId: 'cs-msg', msg: M.msg, msgErr: M.msgErr }) + '</div>' : `<div class="card"><button type="button" id="cs-go" class="approve"${can ? '' : ' disabled style="opacity:.5;cursor:not-allowed"'}>${M.busy ? 'WAITING FOR YOUR WALLET…' : '🧪 APPROVE – ' + (parts || 'NOTHING TICKED') + (fcalls.length + calls.length ? ' SAMPLE' + (fcalls.length + calls.length === 1 ? '' : 'S') : '')}</button>` +
-        `<div class="hint">${waitChk ? '<span style="color:var(--amber)">Just sent – checking the game again by itself in about a minute and a half.</span> ' : ''}Nothing is sent until you approve it in your wallet.</div>` +
-        `<div class="hint" style="display:${M.msg ? 'block' : 'none'};margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${M.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${M.msgErr ? '#ffb3ae' : 'var(--ink)'}">${M.msg || ''}</div></div>`;
+      h += '<div class="card">' + window.YICAPPROVE.html({ hold: window.YICAPPROVE.holdFor('core'), id: 'cs-go', label: '🧪 APPROVE – ' + (parts || 'NOTHING TICKED') + (fcalls.length + calls.length ? ' SAMPLE' + (fcalls.length + calls.length === 1 ? '' : 'S') : ''), can, busy: M.busy, wait: waitChk, waitTxt: 'Just sent – checking the game again by itself in about a minute and a half.', msgId: 'cs-msg', msg: M.msg, msgErr: M.msgErr }) + '</div>';
     }
     host.innerHTML = h;
     if (SW) SW.wire(host, 'core');

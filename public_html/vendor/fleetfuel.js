@@ -84,7 +84,7 @@
     if (FF.init !== rock) { FF.init = rock; FF.fl = sl.filter((x) => roomU(x.s) > 0).map((x) => x.s.id); } // all ticked to start with (Mark, 27 Nov)
     FF.fl = FF.fl.filter((id) => sl.some((x) => x.s.id === id && roomU(x.s) > 0));
     // 1 rock
-    h += `<div class="src" style="margin-bottom:6px"><b>1 · Rock</b></div>${window.YICPICK && window.YICPICK.on ? window.YICPICK.rock({ id: 'ff-rock', list: rocks, sel: rock }) : `<select id="ff-rock">${rocks.map((r) => `<option${r === rock ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>`}`;
+    h += `<div class="src" style="margin-bottom:6px"><b>1 · Rock</b></div>${window.YICPICK.rock({ id: 'ff-rock', list: rocks, sel: rock })}`;
     // 2 ships – tick order is kept (it's the fill order)
     h += `<div class="src" style="margin:12px 0 6px"><b>2 · Ships</b> <span class="src">– tick the ships to fuel; the number is the order they're filled in</span></div>
 <div class="row" style="gap:8px;margin-bottom:6px"><button type="button" class="dk-shipbtn" data-ffall="1" style="cursor:pointer">Tick all</button><button type="button" class="dk-shipbtn" data-ffall="0" style="cursor:pointer">Untick all</button></div>
@@ -110,15 +110,13 @@
     const cl = k.crews(rock);
     if (!cl.find((c) => c.id === FF.crew)) FF.crew = (cl.find((c) => !c.busy) || cl[0] || {}).id || 0;
     const crew = cl.find((c) => c.id === FF.crew);
-    h += `<div class="src" style="margin:12px 0 4px"><b>${short ? 5 : 4} · Crew</b></div>` + (cl.length ? `${window.YICPICK && window.YICPICK.on ? window.YICPICK.crew({ id: 'ff-crew', list: cl, sel: FF.crew }) : `<select id="ff-crew">${cl.map((q) => `<option value="${q.id}"${q.id === FF.crew ? ' selected' : ''}>${esc(q.name)}${q.busy ? ' – busy' : ' – ready'}</option>`).join('')}</select>`}` : `<div class="src" style="color:var(--amber)">No crew on ${esc(rock)} – a crew there has to do it.</div>`);
+    h += `<div class="src" style="margin:12px 0 4px"><b>${short ? 5 : 4} · Crew</b></div>` + (cl.length ? `${window.YICPICK.crew({ id: 'ff-crew', list: cl, sel: FF.crew })}` : `<div class="src" style="color:var(--amber)">No crew on ${esc(rock)} – a crew there has to do it.</div>`);
     // moves + approve
     if (M.length) h += `<details style="margin-top:8px"><summary class="src" style="cursor:pointer">${M.length} move${M.length > 1 ? 's' : ''} in one approval</summary><table><thead><tr><th>From</th><th>Propellant</th><th>To</th></tr></thead><tbody>${M.map((m) => `<tr><td class="src">${esc(k.nm(m.b))}</td><td class="num">${kgTxt(uKg(m.n))}</td><td class="src">${esc(m.x.name)} – tank</td></tr>`).join('')}</tbody></table></details>`;
     const wait = FF.sentAt && Date.now() - FF.sentAt < 180000;
     const sendU = M.reduce((t, m) => t + m.n, 0);
     const can = k.isOwner() && !FF.busy && !wait && M.length && crew;
-    h += (window.YICAPPROVE && window.YICAPPROVE.on) ? '<div style="margin-top:12px">' + window.YICAPPROVE.html({ hold: window.YICAPPROVE.holdFor ? window.YICAPPROVE.holdFor('fuelfleet') : '', id: 'ff-go', label: '⛽ Approve – fuel ' + ships.length + ' ship' + (ships.length > 1 ? 's' : '') + ' (' + kgTxt(uKg(sendU)) + ')', can, busy: FF.busy, wait, msgId: 'ff-msg', msg: FF.msg, msgErr: FF.msgErr }) + '</div>' + '</div>' : `<div style="margin-top:12px"><button id="ff-go" class="dkp-rc" style="border-color:var(--amber);color:#ffd28a"${can ? '' : ' disabled'}>⛽ Approve – fuel ${ships.length} ship${ships.length > 1 ? 's' : ''} (${kgTxt(uKg(sendU))})</button></div>
-<div class="hint">${wait ? '<span style="color:var(--amber)">Just sent – wait a moment, then ↻ Check the game again.</span> ' : ''}Nothing is sent until you approve it in your wallet.</div>
-<div id="ff-msg" class="hint" style="display:${FF.msg ? 'block' : 'none'};margin-top:8px;padding:10px 12px;border-radius:8px;border:1px solid ${FF.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${FF.msgErr ? '#ffb3ae' : 'var(--ink)'}">${FF.msg || ''}</div></div>`;
+    h += '<div style="margin-top:12px">' + window.YICAPPROVE.html({ hold: window.YICAPPROVE.holdFor('fuelfleet'), id: 'ff-go', label: '⛽ Approve – fuel ' + ships.length + ' ship' + (ships.length > 1 ? 's' : '') + ' (' + kgTxt(uKg(sendU)) + ')', can, busy: FF.busy, wait, msgId: 'ff-msg', msg: FF.msg, msgErr: FF.msgErr }) + '</div>' + '</div>';
     el.innerHTML = h;
     FF.cur = { rock, M, ships };
     wire(el);

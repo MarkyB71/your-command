@@ -14,7 +14,6 @@
 (function () {
   'use strict';
   const K = () => window.YICDOCK;
-  const ON = true; // LIVE 2 Dec 2026 (tested on ?beta=1 – Mark approved)
   const FULL = 0.95, AUTO = 0.6, FOOD = 129;
   const pct = (c) => Math.round(c.food * 100) + '%';
   const freeNow = (c) => K().crewReady(c) <= Date.now() / 1000;
@@ -78,5 +77,5 @@
     host.querySelectorAll('[' + attr + ']').forEach((x) => x.addEventListener('change', () => { state[x.getAttribute(attr)] = x.checked; re(); }));
   }
 
-  window.YICFEEDBOX = { on: ON, FULL, AUTO, pool, will, row, rows, card, wire, isOn };
+  window.YICFEEDBOX = { FULL, AUTO, pool, will, row, rows, card, wire, isOn };
 })();

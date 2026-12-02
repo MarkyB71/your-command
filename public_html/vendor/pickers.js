@@ -11,7 +11,6 @@
 */
 (function () {
   'use strict';
-  const ON = true; // LIVE 2 Dec 2026 (tested on ?beta=1 – Mark approved)
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function crewLine(c, info) {
@@ -31,5 +30,5 @@
       (o.list || []).map((r) => `<option value="${esc(r)}"${r === o.sel ? ' selected' : ''}>${esc(r)}${o.info ? esc(o.info(r)) : ''}</option>`).join('') + '</select>';
   }
 
-  window.YICPICK = { on: ON, crew, rock, crewLine };
+  window.YICPICK = { crew, rock, crewLine };
 })();

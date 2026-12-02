@@ -234,17 +234,14 @@
     if (!cl.find((c) => c.id === SS.crew)) SS.crew = (cl.find((c) => !c.busy) || cl[0] || {}).id || 0;
     const crew = cl.find((c) => c.id === SS.crew);
     h += `<div class="src" style="margin:12px 0 4px"><b>4 · Moved by</b></div>`;
-    h += cl.length ? `${window.YICPICK && window.YICPICK.on ? window.YICPICK.crew({ id: 'sl-crew', list: cl, sel: SS.crew }) : `<select id="sl-crew">${cl.map((c) => `<option value="${c.id}"${c.id === SS.crew ? ' selected' : ''}>${esc(c.name)}${c.busy ? ' – busy' : ' – ready'}</option>`).join('')}</select>`}` : `<div class="src" style="color:var(--amber)">No crew on ${esc(SS.src)} – a crew there has to send the moves.</div>`;
+    h += cl.length ? `${window.YICPICK.crew({ id: 'sl-crew', list: cl, sel: SS.crew })}` : `<div class="src" style="color:var(--amber)">No crew on ${esc(SS.src)} – a crew there has to send the moves.</div>`;
     if (F.moves.length) h += `<table style="margin-top:8px"><thead><tr><th>From</th><th>Goods</th><th>To ship</th></tr></thead><tbody>${F.moves.map((mv) => `<tr><td class="src">${esc(k.nm(mv.b))}</td><td>${Object.keys(mv.items).map((p) => esc(k.pname(+p)) + ' ' + k.amt(+p, mv.items[p])).join('<br>')}</td><td class="src">${esc(mv.ship.name)}</td></tr>`).join('')}</tbody></table>`;
 
     // approve
     const wait = SS.sentAt && Date.now() - SS.sentAt < 180000;
     const n = Math.min(F.moves.length, 30);
     const can = k.isOwner() && !SS.busy && !wait && F.moves.length && crew;
-    h += (window.YICAPPROVE && window.YICAPPROVE.on) ? '<div style="margin-top:12px">' + window.YICAPPROVE.html({ hold: window.YICAPPROVE.holdFor ? window.YICAPPROVE.holdFor('load') : '', id: 'sl-go', label: '🚀 Approve – load ' + n + ' move' + (n === 1 ? '' : 's') + ' into ' + (F.loads.length > 1 ? F.loads.length + ' ships' : 'the ship'), can, busy: SS.busy, wait, notes: F.moves.length > 30 ? '<div class="hint">The first 30 moves go in this approval – press again for the rest.</div>' : '', msgId: 'sl-msg', msg: SS.msg, msgErr: SS.msgErr }) + '</div>' + '</div>' : `<div style="margin-top:12px"><button id="sl-go" class="dkp-rc" style="border-color:var(--amber);color:#ffd28a"${can ? '' : ' disabled'}>🚀 Approve – load ${n} move${n === 1 ? '' : 's'} into ${F.loads.length > 1 ? F.loads.length + ' ships' : 'the ship'}</button></div>
-${F.moves.length > 30 ? '<div class="hint">The first 30 moves go in this approval – press again for the rest.</div>' : ''}
-<div class="hint">${wait ? '<span style="color:var(--amber)">Just sent – wait a moment, then ↻ Check the game again.</span> ' : ''}Nothing is sent until you approve it in your wallet.</div>
-<div id="sl-msg" class="hint" style="display:${SS.msg ? 'block' : 'none'};margin-top:8px;padding:10px 12px;border-radius:8px;border:1px solid ${SS.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${SS.msgErr ? '#ffb3ae' : 'var(--ink)'}">${SS.msg || ''}</div></div>`;
+    h += '<div style="margin-top:12px">' + window.YICAPPROVE.html({ hold: window.YICAPPROVE.holdFor('load'), id: 'sl-go', label: '🚀 Approve – load ' + n + ' move' + (n === 1 ? '' : 's') + ' into ' + (F.loads.length > 1 ? F.loads.length + ' ships' : 'the ship'), can, busy: SS.busy, wait, notes: F.moves.length > 30 ? '<div class="hint">The first 30 moves go in this approval – press again for the rest.</div>' : '', msgId: 'sl-msg', msg: SS.msg, msgErr: SS.msgErr }) + '</div>' + '</div>';
     el.innerHTML = h;
     wire(el);
   }

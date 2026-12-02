@@ -12,7 +12,6 @@
 */
 (function () {
   'use strict';
-  const ON = true; // LIVE 2 Dec 2026 (tested on ?beta=1 – Mark approved)
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function make(o) {
@@ -53,5 +52,5 @@
     return { list, html, card, wire };
   }
 
-  window.YICSETS = { on: ON, make };
+  window.YICSETS = { make };
 })();

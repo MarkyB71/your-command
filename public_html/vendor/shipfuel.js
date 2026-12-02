@@ -103,10 +103,7 @@
     const wait = SF.sentAt && Date.now() - SF.sentAt < 180000;
     const can = k.isOwner() && !SF.busy && !wait && units > 0 && M.out.length && crew;
     const sendKg = (units - M.short) * uG() / 1000;
-    h += (window.YICAPPROVE && window.YICAPPROVE.on) ? '<div style="margin-top:12px">' + window.YICAPPROVE.html({ hold: window.YICAPPROVE.holdFor ? window.YICAPPROVE.holdFor('fuelship') : '', id: 'sf-go', label: '⛽ Approve – put ' + kgTxt(Math.max(0, sendKg)) + ' in the tank', can, busy: SF.busy, wait, notes: M.short > 0 && M.out.length ? '<div class="hint">Only what is in storage now can be sent.</div>' : '', msgId: 'sf-msg', msg: SF.msg, msgErr: SF.msgErr }) + '</div>' + '</div>' : `<div style="margin-top:12px"><button id="sf-go" class="dkp-rc" style="border-color:var(--amber);color:#ffd28a"${can ? '' : ' disabled'}>⛽ Approve – put ${kgTxt(Math.max(0, sendKg))} in the tank</button></div>
-${M.short > 0 && M.out.length ? '<div class="hint">Only what is in storage now can be sent.</div>' : ''}
-<div class="hint">${wait ? '<span style="color:var(--amber)">Just sent – wait a moment, then ↻ Check the game again.</span> ' : ''}Nothing is sent until you approve it in your wallet.</div>
-<div id="sf-msg" class="hint" style="display:${SF.msg ? 'block' : 'none'};margin-top:8px;padding:10px 12px;border-radius:8px;border:1px solid ${SF.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${SF.msgErr ? '#ffb3ae' : 'var(--ink)'}">${SF.msg || ''}</div></div>`;
+    h += '<div style="margin-top:12px">' + window.YICAPPROVE.html({ hold: window.YICAPPROVE.holdFor('fuelship'), id: 'sf-go', label: '⛽ Approve – put ' + kgTxt(Math.max(0, sendKg)) + ' in the tank', can, busy: SF.busy, wait, notes: M.short > 0 && M.out.length ? '<div class="hint">Only what is in storage now can be sent.</div>' : '', msgId: 'sf-msg', msg: SF.msg, msgErr: SF.msgErr }) + '</div>' + '</div>';
     el.innerHTML = h;
     SF.cur = { x, rock, M, tankKg, nowKg };
     wire(el);
@@ -119,7 +116,7 @@ ${M.short > 0 && M.out.length ? '<div class="hint">Only what is in storage now c
     if (!cl.length) return `<div class="src" style="color:var(--amber)">No crew on ${esc(rock)} – a crew there has to do it.</div>`;
     if (ready.length) { if (!ready.find((q) => q.id === SF.crew)) SF.crew = ready[0].id; return `<div class="src">By <b>${esc(ready.find((q) => q.id === SF.crew).name)}</b> (ready)</div>`; }
     if (!cl.find((q) => q.id === SF.crew)) SF.crew = cl[0].id;
-    return `<div class="src" style="color:var(--amber)">No crew on ${esc(rock)} is ready – pick one to queue it:</div>${window.YICPICK && window.YICPICK.on ? window.YICPICK.crew({ id: 'sf-crew', list: cl, sel: SF.crew }) : `<select id="sf-crew">${cl.map((q) => `<option value="${q.id}"${q.id === SF.crew ? ' selected' : ''}>${esc(q.name)} – busy</option>`).join('')}</select>`}`;
+    return `<div class="src" style="color:var(--amber)">No crew on ${esc(rock)} is ready – pick one to queue it:</div>${window.YICPICK.crew({ id: 'sf-crew', list: cl, sel: SF.crew })}`;
   }
   // ---------- 🏭 make it at a refinery ----------
   const SKEY = 'sk_fuel_store'; // inputs store per rock, remembered in this browser
@@ -229,10 +226,7 @@ ${M.short > 0 && M.out.length ? '<div class="hint">Only what is in storage now c
     // nothing to make (0 runs) → no Approve button at all (Mark, 26 Nov)
     if (!(c.runs > 0)) h += `<div class="hint" style="margin-top:12px">Nothing to approve yet – there isn’t enough on ${esc(rock)} to make any.</div>`;
     else {
-    h += (window.YICAPPROVE && window.YICAPPROVE.on) ? '<div style="margin-top:12px">' + window.YICAPPROVE.html({ hold: window.YICAPPROVE.holdFor ? window.YICAPPROVE.holdFor('fuelship') : '', id: 'sf-go', label: step === 'moves' ? '🚚 Approve – move the inputs (' + c.moves.length + ')' : '⛽ Approve – start making ' + kgTxt(outKg) + ' into the tank', can, busy: SF.busy, wait, notes: `<div class="hint">${step === 'moves' ? 'The refinery can only start once the inputs are in ' + esc(k.nm(c.store)) + ' – when the moves have arrived, come back here and the button starts it.' : c.ref && !k.freeSlot(c.ref) ? '<span style="color:var(--amber)">Waiting for a free refinery.</span>' : 'Everything is in ' + esc(k.nm(c.store)) + ' – this starts the refinery.'}</div>`, msgId: 'sf-msg', msg: SF.msg, msgErr: SF.msgErr }) + '</div>' + '' : `<div style="margin-top:12px"><button id="sf-go" class="dkp-rc" style="border-color:var(--amber);color:#ffd28a${can ? '' : ';opacity:.5;cursor:not-allowed'}"${can ? '' : ' disabled'}>${step === 'moves' ? '🚚 Approve – move the inputs (' + c.moves.length + ')' : '⛽ Approve – start making ' + kgTxt(outKg) + ' into the tank'}</button></div>
-${c.runs > 0 ? `<div class="hint">${step === 'moves' ? 'The refinery can only start once the inputs are in ' + esc(k.nm(c.store)) + ' – when the moves have arrived, come back here and the button starts it.' : c.ref && !k.freeSlot(c.ref) ? '<span style="color:var(--amber)">Waiting for a free refinery.</span>' : 'Everything is in ' + esc(k.nm(c.store)) + ' – this starts the refinery.'}</div>` : ''}
-<div class="hint">${wait ? '<span style="color:var(--amber)">Just sent – wait a moment, then ↻ Check the game again.</span> ' : ''}Nothing is sent until you approve it in your wallet.</div>
-<div id="sf-msg" class="hint" style="display:${SF.msg ? 'block' : 'none'};margin-top:8px;padding:10px 12px;border-radius:8px;border:1px solid ${SF.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${SF.msgErr ? '#ffb3ae' : 'var(--ink)'}">${SF.msg || ''}</div>`;
+    h += '<div style="margin-top:12px">' + window.YICAPPROVE.html({ hold: window.YICAPPROVE.holdFor('fuelship'), id: 'sf-go', label: step === 'moves' ? '🚚 Approve – move the inputs (' + c.moves.length + ')' : '⛽ Approve – start making ' + kgTxt(outKg) + ' into the tank', can, busy: SF.busy, wait, notes: `<div class="hint">${step === 'moves' ? 'The refinery can only start once the inputs are in ' + esc(k.nm(c.store)) + ' – when the moves have arrived, come back here and the button starts it.' : c.ref && !k.freeSlot(c.ref) ? '<span style="color:var(--amber)">Waiting for a free refinery.</span>' : 'Everything is in ' + esc(k.nm(c.store)) + ' – this starts the refinery.'}</div>`, msgId: 'sf-msg', msg: SF.msg, msgErr: SF.msgErr }) + '</div>' + '';
     }
     SF.cur.step = step; SF.cur.crewObj = crew;
     return h;

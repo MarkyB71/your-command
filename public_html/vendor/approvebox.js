@@ -10,7 +10,6 @@
 */
 (function () {
   'use strict';
-  const ON = true; // LIVE 2 Dec 2026 (tested on ?beta=1 – Mark approved)
   const JUST = 'Just sent – wait a moment, then ↻ Check the game again.';
 
   function html(o) {
@@ -30,5 +29,5 @@
     const h = window.YICSENT.state(kind);
     return h.s === 'wait' ? '⏳ WAITING FOR THE GAME TO SHOW YOUR LAST APPROVAL (' + h.got + ' OF ' + h.n + ')…' : '';
   }
-  window.YICAPPROVE = { on: ON, html, JUST, holdFor };
+  window.YICAPPROVE = { html, JUST, holdFor };
 })();

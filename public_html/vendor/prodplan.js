@@ -38,7 +38,7 @@
   const msets = () => { try { return JSON.parse(localStorage.getItem(MSKEY) || '[]') || []; } catch (e) { return []; } };
   const putMsets = (a) => { try { localStorage.setItem(MSKEY, JSON.stringify(a)); } catch (e) { } };
   // 💾 shared Saved sets section (vendor/savedsets.js) – LIVE 2 Dec 2026
-  let _ss = null; const SS = () => (window.YICSETS && window.YICSETS.on ? (_ss = _ss || window.YICSETS.make({ key: MSKEY, id: 'pp', st: P, save: '💾 Save this', eg: 'Steel on Newark', hint: 'Saves the rock, what to make, how much and what it’s for – pick it next time to fill them in.' })) : null);
+  let _ss = null; const SS = () => (_ss = _ss || window.YICSETS.make({ key: MSKEY, id: 'pp', st: P, save: '💾 Save this', eg: 'Steel on Newark', hint: 'Saves the rock, what to make, how much and what it’s for – pick it next time to fill them in.' }));
   function msetHTML() {
     if (SS()) return SS().card();
     const k = K(), esc = k.esc, S = msets();
@@ -233,12 +233,10 @@
     }
     if (t.done === plan.steps.length) return h + '<div class="card"><div class="src"><span class="ok">✓ All done.</span> You can forget this plan from the list.</div></div>';
     h += `<div class="card"><h2><span class="n">▶</span>Start the next ones</h2>` + (cl.length
-      ? `<div class="row"><span class="src" style="min-width:150px">⚙ Runs the processes</span>${window.YICPICK && window.YICPICK.on ? window.YICPICK.crew({ id: 'pp-trun', list: cl, sel: P.runner }) : `<select id="pp-trun">${cl.map((c) => `<option value="${c.id}"${c.id === P.runner ? ' selected' : ''}>${esc(c.name)}${c.busy ? ' – busy until ' + esc(c.busy) : ' – ready now'}</option>`).join('')}</select>`}</div>`
+      ? `<div class="row"><span class="src" style="min-width:150px">⚙ Runs the processes</span>${window.YICPICK.crew({ id: 'pp-trun', list: cl, sel: P.runner })}</div>`
       : '<div class="src" style="color:var(--red)">None of your crews is on this rock.</div>') +
       (fixes.length ? `<div class="src" style="margin-top:8px">🚚 Move to where the plan needs it:<br>${fixes.map((f) => '• ' + f.items.map(([p2, a2]) => esc(k.pname(p2)) + ' ' + k.amt(p2, a2)).join(', ') + ' from <b>' + esc(f.fromName) + '</b> → <b>' + esc(f.toName) + '</b>').join('<br>')}</div>` : '') +
-      `${window.YICAPPROVE && window.YICAPPROVE.on ? window.YICAPPROVE.html({ id: 'pp-tgo', label: ready.length || fixes.length ? 'APPROVE IN WALLET (' + [fixes.length ? 'move ' + fixes.length : '', ready.length ? 'start ' + ready.length : ''].filter(Boolean).join(' · ') + ')' : 'NOTHING READY TO START YET', can: (ready.length || fixes.length) && runner, busy: S.busy, pre: 'Press ↻ Check the game again to update. A process is ready when its inputs are in the materials warehouse and a building is free. ', msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr, style: 'margin-top:10px' }) : (`<button class="approve" id="pp-tgo" style="margin-top:10px"${(ready.length || fixes.length) && runner && !S.busy ? '' : ' disabled style="opacity:.5;cursor:not-allowed"'}>${S.busy ? 'WAITING FOR YOUR WALLET…' : ready.length || fixes.length ? 'APPROVE IN WALLET (' + [fixes.length ? 'move ' + fixes.length : '', ready.length ? 'start ' + ready.length : ''].filter(Boolean).join(' · ') + ')' : 'NOTHING READY TO START YET'}</button>` +
-      `<div class="hint">Press ↻ Check the game again to update. A process is ready when its inputs are in the materials warehouse and a building is free.</div>` +
-      `<div id="dk-msg" class="hint" style="display:${S.msg ? 'block' : 'none'};margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${S.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${S.msgErr ? '#ffb3ae' : 'var(--ink)'}">${S.msg || ''}</div>`)}</div>`;
+      `${window.YICAPPROVE.html({ id: 'pp-tgo', label: ready.length || fixes.length ? 'APPROVE IN WALLET (' + [fixes.length ? 'move ' + fixes.length : '', ready.length ? 'start ' + ready.length : ''].filter(Boolean).join(' · ') + ')' : 'NOTHING READY TO START YET', can: (ready.length || fixes.length) && runner, busy: S.busy, pre: 'Press ↻ Check the game again to update. A process is ready when its inputs are in the materials warehouse and a building is free. ', msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr, style: 'margin-top:10px' })}</div>`;
     return h;
   }
 
@@ -512,20 +510,10 @@
     // feed the crews first (Mark, 9 Nov) – same amount and source as the hub's crew step: a year's food at most,
     // from the biggest Food stock on this rock (shared out); goes first in the same approval (dock.js buildCalls S.feedCalls)
     const food = {}; k.onRock().filter(k.isStore).forEach((b) => { food[b.id] = ((k.inv(b) || { contents: [] }).contents || []).reduce((t, c) => t + (c.product === 129 ? c.amount : 0), 0); });
-    const feedOne = (c, key) => {
-      if (!c || c.food >= 0.95) return '';
-      const need = Math.max(0, c.mates * 1000 - Math.ceil(c.mates * 1000 * c.food)); /* game's limit: max food - current food (as crewfeed.js; over it = E6030 food limit reached) */
-      const sid = Object.keys(food).filter((id) => food[id] > 0).sort((a, b) => food[b] - food[a])[0];
-      const src = sid && k.onRock().find((b) => b.id === +sid);
-      const f = src && need > 0 ? { src: src.id, give: Math.min(need, food[sid]), crew: c.id } : null;
-      if (f) { food[sid] -= f.give; if (P.feed[key]) feeds.push(f); }
-      return `<div style="margin-top:8px;padding:8px 12px;border-radius:8px;background:#3fd68a12;border:1px solid #3fd68a55"><div style="color:var(--amber);margin-bottom:4px">${c.fm < 1 ? '⚠ ' + esc(c.name) + ' is hungry – slower.' : esc(c.name) + ' is ' + Math.round(c.food * 100) + '% fed.'}</div>` +
-        (f ? `<label style="margin:0"><input type="checkbox" data-feed="${key}"${P.feed[key] ? ' checked' : ''}> Feed ${esc(c.name)} first: ${k.tonnes(f.give)} Food from ${esc(k.nm(src))}</label>` : '<div class="src">No Food stored on this rock to feed it.</div>') + '</div>';
-    };
     const feeds = [];
-    const FB = window.YICFEEDBOX && window.YICFEEDBOX.on ? window.YICFEEDBOX : null; // 🍽 shared feed section (test, ?beta=1)
-    const fbFood = FB && FB.pool(), fbOne = (c, key) => { const r = FB.row({ c, rock: S.rock, food: fbFood, state: P.feed, key, attr: 'data-feed' }); if (r.call) feeds.push(r.call); return r.html; };
-    const feedM = (FB ? fbOne : feedOne)(crew, 'm'), feedR = runner && runner.id !== (crew && crew.id) ? (FB ? fbOne : feedOne)(runner, 'r') : '';
+    const FB = window.YICFEEDBOX; // 🍽 shared feed section
+    const fbFood = FB.pool(), fbOne = (c, key) => { const r = FB.row({ c, rock: S.rock, food: fbFood, state: P.feed, key, attr: 'data-feed' }); if (r.call) feeds.push(r.call); return r.html; };
+    const feedM = fbOne(crew, 'm'), feedR = runner && runner.id !== (crew && crew.id) ? fbOne(runner, 'r') : '';
     S.feedCalls = feeds; S.feed = false;
     const tot = S.calls.length + S.startList.length + feeds.length;
     const multi = moves.some((x) => x.tb && x.tb.id !== mat.id); // some go to the fuel processing store (26 Nov)
@@ -536,10 +524,9 @@
       (short.length ? `<div class="hint" style="color:var(--amber)">Not enough on this rock yet: ${short.map((p) => esc(k.pname(p))).join(', ')}.</div>` : '') +
       (Object.keys(W.mine).length ? `<div class="hint">⛏ Mine into ${esc(k.nm(mat))}: ${Object.keys(W.mine).map((p) => esc(k.pname(+p)) + ' ' + k.amt(+p, W.mine[p])).join(', ')}.</div>` : '') +
       (Object.keys(W.fly).length ? `<div class="hint">✈ Fly or buy into ${esc(k.nm(mat))}: ${Object.keys(W.fly).map((p) => esc(k.pname(+p)) + ' ' + k.amt(+p, W.fly[p])).join(', ')} – the 🚀 Cargo bay can load a ship for it.</div>` : '') + '</div>';
-    const copt = (c, sel, extra) => `<option value="${c.id}"${c.id === sel ? ' selected' : ''}>${esc(c.name)} – ${extra(c)} · fed ${Math.round(c.food * 100)}%${c.fm < 1 ? ' (hungry)' : ''}${c.busy ? ' · busy until ' + esc(c.busy) : ' · ready now'}</option>`;
     h += `<div class="card"><h2><span class="n">7</span>Crews</h2>` + (cl.length
-      ? `<div class="row"><span class="src" style="min-width:150px">🚚 Does the moves</span>${window.YICPICK && window.YICPICK.on ? window.YICPICK.crew({ id: 'pp-crew', list: byM, sel: S.mover, info: (x) => (moves.length ? 'moves ' + (moveSecs(x) ? k.tripTxt(moveSecs(x)) : 'instant') + ' · ' : '') + 'free distance ×' + x.free.toFixed(2) + ' · speed ×' + x.speed.toFixed(2) }) : `<select id="pp-crew">${byM.map((c) => copt(c, S.mover, (x) => (moves.length ? 'moves ' + (moveSecs(x) ? k.tripTxt(moveSecs(x)) : 'instant') + ' · ' : '') + 'free distance ×' + x.free.toFixed(2) + ' · speed ×' + x.speed.toFixed(2))).join('')}</select>`}</div>${feedM}
-<div class="row" style="margin-top:12px"><span class="src" style="min-width:150px">⚙ Runs the processes</span>${window.YICPICK && window.YICPICK.on ? window.YICPICK.crew({ id: 'pp-run', list: byP, sel: P.runner, info: (x) => k.BTN[mainBt].toLowerCase() + ' speed ×' + pBonus(x).toFixed(2) }) : `<select id="pp-run">${byP.map((c) => copt(c, P.runner, (x) => esc(k.BTN[mainBt]).toLowerCase() + ' speed ×' + pBonus(x).toFixed(2))).join('')}</select>`}</div>${feedR}
+      ? `<div class="row"><span class="src" style="min-width:150px">🚚 Does the moves</span>${window.YICPICK.crew({ id: 'pp-crew', list: byM, sel: S.mover, info: (x) => (moves.length ? 'moves ' + (moveSecs(x) ? k.tripTxt(moveSecs(x)) : 'instant') + ' · ' : '') + 'free distance ×' + x.free.toFixed(2) + ' · speed ×' + x.speed.toFixed(2) })}</div>${feedM}
+<div class="row" style="margin-top:12px"><span class="src" style="min-width:150px">⚙ Runs the processes</span>${window.YICPICK.crew({ id: 'pp-run', list: byP, sel: P.runner, info: (x) => k.BTN[mainBt].toLowerCase() + ' speed ×' + pBonus(x).toFixed(2) })}</div>${feedR}
 <div class="hint">Both must be on this rock. Best picked for you: moves by the total trip time of these moves (free distance and speed, Logistician included), processes by ${esc(k.BTN[mainBt]).toLowerCase()} speed (most of this plan's time). Can be the same crew.</div>`
       : '<div class="src" style="color:var(--red)">None of your crews is on this rock – a crew must be on the rock to move goods or start processes.</div>') + '</div>';
     // TIMES (Mark, 9 Nov): duration with the process crew's speed bonus for that building type, and an estimated finish:
@@ -572,10 +559,7 @@
       `<div class="hint">All done about <b>${when(Math.max(...T.map((x) => x.fin)))}</b>. Times use ${runner ? esc(runner.name) + '’s' : 'no'} speed bonus, without building bonuses; moves still to finish in the game can add to it.</div>` +
       '<div class="hint">A process can only start once its inputs are in the materials warehouse – moves have to be finished in the game first. The rest wait their turn.</div></div>';
     const can = !S.busy && tot && crew && !(P.peakBad && S.calls.length); // moves that won't fit would fail the whole approval (26 Nov)
-    h += `<div class="card"><h2><span class="n">9</span>Approve</h2>${window.YICAPPROVE && window.YICAPPROVE.on ? window.YICAPPROVE.html({ id: 'pp-go', label: 'APPROVE IN WALLET (' + (feeds.length ? 'feed ' + feeds.length + ' crew' + (feeds.length > 1 ? 's' : '') + ' + ' : '') + S.calls.length + ' move' + (S.calls.length === 1 ? '' : 's') + (S.startList.length ? ' + start ' + S.startList.length : '') + ')', can, busy: S.busy, notes: P.peakBad && S.calls.length ? '<div class="hint" style="color:#ff4d4d">✗ The materials store would overflow while the inputs are gathered – see step 5.</div>' : '', pre: 'If one action fails, the game cancels the whole approval – nothing is changed.' + (tot > 30 ? ' This approval sends the first 30; the rest next time.' : '') + ' ', msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr }) : (`<button class="approve" id="pp-go"${can ? '' : ' disabled style="opacity:.5;cursor:not-allowed"'}>${S.busy ? 'WAITING FOR YOUR WALLET…' : 'APPROVE IN WALLET (' + (feeds.length ? 'feed ' + feeds.length + ' crew' + (feeds.length > 1 ? 's' : '') + ' + ' : '') + S.calls.length + ' move' + (S.calls.length === 1 ? '' : 's') + (S.startList.length ? ' + start ' + S.startList.length : '') + ')'}</button>` +
-      (P.peakBad && S.calls.length ? '<div class="hint" style="color:#ff4d4d">✗ The materials store would overflow while the inputs are gathered – see step 5.</div>' : '') +
-      `<div class="hint">If one action fails, the game cancels the whole approval – nothing is changed.${tot > 30 ? ' This approval sends the first 30; the rest next time.' : ''}</div>` +
-      `<div id="dk-msg" class="hint" style="display:${S.msg ? 'block' : 'none'};margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${S.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${S.msgErr ? '#ffb3ae' : 'var(--ink)'}">${S.msg || ''}</div>`)}</div>`;
+    h += `<div class="card"><h2><span class="n">9</span>Approve</h2>${window.YICAPPROVE.html({ id: 'pp-go', label: 'APPROVE IN WALLET (' + (feeds.length ? 'feed ' + feeds.length + ' crew' + (feeds.length > 1 ? 's' : '') + ' + ' : '') + S.calls.length + ' move' + (S.calls.length === 1 ? '' : 's') + (S.startList.length ? ' + start ' + S.startList.length : '') + ')', can, busy: S.busy, notes: P.peakBad && S.calls.length ? '<div class="hint" style="color:#ff4d4d">✗ The materials store would overflow while the inputs are gathered – see step 5.</div>' : '', pre: 'If one action fails, the game cancels the whole approval – nothing is changed.' + (tot > 30 ? ' This approval sends the first 30; the rest next time.' : '') + ' ', msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr })}</div>`;
     return h;
   }
   // ---------- Cargo bay: which rock has it, which ship, flight times, how many trips (Mark, 9 Nov) ----------
@@ -646,10 +630,8 @@
       o += `<div class="src" style="margin-top:10px">These moves put <b>${k.tonnes(lg / 1000)}</b> from your storage on ${esc(X.r)} into ${esc(s.name)}${trips > 1 ? ` – that’s <b>trip 1 of ${trips}</b>, it won’t all fit in one go` : ''}:</div>` +
         `<div style="margin:6px 0 0 4px;padding-left:12px;border-left:2px solid #ffb03b55">` + Object.keys(mv).map((id) => `<div style="margin:6px 0"><b>${esc(k.nm(mv[id].b))}</b> → 🚀 ${esc(s.name)}` +
           mv[id].items.map(([p, a]) => `<div class="src" style="margin-left:16px">└ ${esc(k.pname(p))} <b>${k.amt(p, a)}</b></div>`).join('') + '</div>').join('') + '</div>' +
-        (cl.length ? `<div class="row" style="margin-top:6px"><span class="src">Crew doing the loading</span>${window.YICPICK && window.YICPICK.on ? window.YICPICK.crew({ id: 'pp-ccrew', list: cl, sel: S.mover }) : `<select id="pp-ccrew">${cl.map((c) => `<option value="${c.id}"${c.id === S.mover ? ' selected' : ''}>${esc(c.name)}${c.busy ? ' – busy until ' + esc(c.busy) : ' – ready'}</option>`).join('')}</select>`}</div>` : `<div class="src" style="color:var(--red)">No crew on ${esc(X.r)} to do the loading.</div>`) +
-        `${window.YICAPPROVE && window.YICAPPROVE.on ? window.YICAPPROVE.html({ id: 'pp-cgo', label: 'APPROVE IN WALLET (load ' + esc(s.name) + ')', can: S.calls.length && cl.length, busy: S.busy, msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr, style: 'margin-top:10px' }) : (`<button class="approve" id="pp-cgo" style="margin-top:10px"${S.calls.length && cl.length && !S.busy ? '' : ' disabled'}>${S.busy ? 'WAITING FOR YOUR WALLET…' : 'APPROVE IN WALLET (load ' + esc(s.name) + ')'}</button>` +
-        `<div class="hint">Your wallet will ask you to approve these moves. Nothing happens in the game until you do.</div>` +
-        `<div id="dk-msg" class="hint" style="display:${S.msg ? 'block' : 'none'};margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${S.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${S.msgErr ? '#ffb3ae' : 'var(--ink)'}">${S.msg || ''}</div>`)}`;
+        (cl.length ? `<div class="row" style="margin-top:6px"><span class="src">Crew doing the loading</span>${window.YICPICK.crew({ id: 'pp-ccrew', list: cl, sel: S.mover })}</div>` : `<div class="src" style="color:var(--red)">No crew on ${esc(X.r)} to do the loading.</div>`) +
+        `${window.YICAPPROVE.html({ id: 'pp-cgo', label: 'APPROVE IN WALLET (load ' + esc(s.name) + ')', can: S.calls.length && cl.length, busy: S.busy, msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr, style: 'margin-top:10px' })}`;
       return o;
     }
     // ships (Light / Heavy Transports): there now, or how far away (C.to[rock][ship] = hours to get there)
@@ -861,7 +843,7 @@
     let h = !cargo ? plansListHTML() : '';
     if (!cargo && SBETA) h += msetHTML();
     if (cargo) h += cmodeBar();
-    h += `<div class="card"><h2><span class="n">1</span>${cargo ? 'Rock to make it on' : 'Rock'}</h2>${cargo ? '<div class="src" style="margin-bottom:8px">The rock where you’ll make it. The ship brings what this rock is missing here.</div>' : ''}${window.YICPICK && window.YICPICK.on ? window.YICPICK.rock({ id: 'pp-rock', list: rl, sel: S.rock }) : `<select id="pp-rock">${rl.map((r) => `<option${r === S.rock ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select>`}</div>`;
+    h += `<div class="card"><h2><span class="n">1</span>${cargo ? 'Rock to make it on' : 'Rock'}</h2>${cargo ? '<div class="src" style="margin-bottom:8px">The rock where you’ll make it. The ship brings what this rock is missing here.</div>' : ''}${window.YICPICK.rock({ id: 'pp-rock', list: rl, sel: S.rock })}</div>`;
     h += `<div class="card"><h2><span class="n">2</span>What to make</h2>${cargo ? '<div class="src" style="margin-bottom:8px">What you want to make there, and how much. The page works out everything it needs and what that rock is short of.</div>' : ''}<div class="row">
 <input type="search" id="pp-find" placeholder="${'🔍 Product, input or process…'}" value="${esc(P.find)}">
 <select id="pp-p" style="flex:1 1 320px"><option value="0">${f ? shown.length + ' found – pick one' : '— pick what to make —'}</option>${shown.map((p) => `<option value="${p}"${p === P.p ? ' selected' : ''}>${esc(k.pname(p))}${canHere(p) ? '' : ' (can’t make on this rock)'}</option>`).join('')}</select></div>` +
@@ -1019,7 +1001,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     const og = (lab, l) => l.length ? `<optgroup label="${lab}">${l.map(([key, v]) => `<option value="b:${key}"${'b:' + key === x.p ? ' selected' : ''}>${esc(v[0])}</option>`).join('')}</optgroup>` : '';
     let h = `<details class="card dkp-fold" id="pp-fx"${x.open ? ' open' : ''}><summary><b>🏭 Fill it for something to make</b> <span class="src">(optional)</span></summary>` +
       `<div class="src" style="margin:8px 0">Pick what you want to make and where. The page works out what that rock is missing and fills in step 3 from what’s on ${esc(r)}.</div>` +
-      `<div class="row"><span class="src">Make it on</span>${window.YICPICK && window.YICPICK.on ? window.YICPICK.rock({ id: 'pp-fxr', list: rl, sel: x.r }) : `<select id="pp-fxr">${rl.map((y) => `<option${y === x.r ? ' selected' : ''}>${esc(y)}</option>`).join('')}</select>`}</div>` +
+      `<div class="row"><span class="src">Make it on</span>${window.YICPICK.rock({ id: 'pp-fxr', list: rl, sel: x.r })}</div>` +
       `<div class="row" style="margin-top:8px"><span class="src">What</span><input type="search" id="pp-fxf" placeholder="🔍 Search…" value="${esc(x.find || '')}">` +
       `<select id="pp-fxp" style="flex:1 1 260px"><option value="0">${f ? (shown.length + BLx.length) + ' found – pick one' : '— pick what to make —'}</option>${og('🏗 Buildings', bB)}${og('🚀 Ships', bS)}${shown.length ? `<optgroup label="📦 Products">${shown.map((p) => `<option value="${p}"${p === x.p ? ' selected' : ''}>${esc(k.pname(p))}</option>`).join('')}</optgroup>` : ''}</select></div>` +
       (x.p ? `<div class="row" style="margin-top:8px"><span class="src">${isB ? 'How many' : 'How much'}</span><input type="number" id="pp-fxq" min="0" step="any" value="${esc(x.q)}">` +
@@ -1094,7 +1076,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     P.sq = P.sq || {};
     const want = (p) => { const x = P.sq[p]; if (!x || !(+x.q > 0)) return 0; return Math.min(tot(p), k.bulk(+p) ? Math.round(+x.q * UNITS[x.unit || 't']) : Math.floor(+x.q)); };
     let h = cmodeBar();
-    h += `<div class="card"><h2><span class="n">1</span>Rock the ship is on</h2><div class="src" style="margin-bottom:8px">The rock whose storage you’re loading from.</div>${window.YICPICK && window.YICPICK.on ? window.YICPICK.rock({ id: 'pp-sr', list: rl, sel: r }) : `<select id="pp-sr">${rl.map((x) => `<option${x === r ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>`}</div>`;
+    h += `<div class="card"><h2><span class="n">1</span>Rock the ship is on</h2><div class="src" style="margin-bottom:8px">The rock whose storage you’re loading from.</div>${window.YICPICK.rock({ id: 'pp-sr', list: rl, sel: r })}</div>`;
     // Fleet (community idea, Mark 15 Nov – now live): tick several ships parked here; what you pick is spread
     // so each ship leaves with about the same weight (a ship with less room just takes what fits; the rest share the extra).
     // full = under 1% room left (same rule as the Cargo bay) – greyed out and can't be ticked (Mark, 15 Nov)
@@ -1213,10 +1195,8 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
         (cut ? `<div class="src" style="margin-top:4px;color:var(--amber)">⚠ Not all of it fits in the ticked ships – tick another ship or send the rest on a second trip.</div>` : '') +
         `<details class="dkp-fold" style="margin-top:6px"><summary>The ${S.calls.length} move${S.calls.length === 1 ? '' : 's'} – storage → ship</summary><div style="margin:6px 0 0 4px;padding-left:12px;border-left:2px solid #ffb03b55">` +
         Object.values(mv).map((x) => `<div style="margin:6px 0"><b>${esc(k.nm(x.b))}</b> → 🚀 ${esc(x.s.name)}` + x.items.map(([p, a]) => `<div class="src" style="margin-left:16px">└ ${esc(k.pname(p))} <b>${k.amt(p, a)}</b></div>`).join('') + '</div>').join('') + '</div></details>' +
-        (cl.length ? `<div class="row" style="margin-top:6px"><span class="src">Crew doing the loading</span>${window.YICPICK && window.YICPICK.on ? window.YICPICK.crew({ id: 'pp-ccrew', list: cl, sel: S.mover }) : `<select id="pp-ccrew">${cl.map((c) => `<option value="${c.id}"${c.id === S.mover ? ' selected' : ''}>${esc(c.name)}${c.busy ? ' – busy' : ' – ready'}</option>`).join('')}</select>`}</div>` : `<div class="src" style="color:var(--amber)">No crew on ${esc(r)} to do the loading.</div>`) +
-        `${window.YICAPPROVE && window.YICAPPROVE.on ? window.YICAPPROVE.html({ id: 'pp-cgo', label: 'APPROVE IN WALLET (load ' + fleet.length + ' ship' + (fleet.length === 1 ? '' : 's') + ')', can: cl.length, busy: S.busy, msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr, style: 'margin-top:10px' }) : (`<button class="approve" id="pp-cgo" style="margin-top:10px"${cl.length && !S.busy ? '' : ' disabled'}>${S.busy ? 'WAITING FOR YOUR WALLET…' : 'APPROVE IN WALLET (load ' + fleet.length + ' ship' + (fleet.length === 1 ? '' : 's') + ')'}</button>` +
-        `<div class="hint">Your wallet will ask you to approve these moves. Nothing happens in the game until you do.</div>` +
-        `<div id="dk-msg" class="hint" style="display:${S.msg ? 'block' : 'none'};margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${S.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${S.msgErr ? '#ffb3ae' : 'var(--ink)'}">${S.msg || ''}</div>`)}`) +
+        (cl.length ? `<div class="row" style="margin-top:6px"><span class="src">Crew doing the loading</span>${window.YICPICK.crew({ id: 'pp-ccrew', list: cl, sel: S.mover })}</div>` : `<div class="src" style="color:var(--amber)">No crew on ${esc(r)} to do the loading.</div>`) +
+        `${window.YICAPPROVE.html({ id: 'pp-cgo', label: 'APPROVE IN WALLET (load ' + fleet.length + ' ship' + (fleet.length === 1 ? '' : 's') + ')', can: cl.length, busy: S.busy, msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr, style: 'margin-top:10px' })}`) +
         `<div class="hint">This only loads the ships. You fly them and unload them in the game yourself.</div></div>`;
     } else if (!FL && ship && picked.length) {
       const cl = k.crews(r);
@@ -1237,10 +1217,8 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
         (cut ? `<div class="src" style="margin-top:4px;color:var(--amber)">⚠ Not all of it fits – ${esc(ship.name)} takes what it has room for.</div>` : '') +
         `<div style="margin:6px 0 0 4px;padding-left:12px;border-left:2px solid #ffb03b55">` + Object.keys(mv).map((id) => `<div style="margin:6px 0"><b>${esc(k.nm(mv[id].b))}</b> → 🚀 ${esc(ship.name)}` +
           mv[id].items.map(([p, a]) => `<div class="src" style="margin-left:16px">└ ${esc(k.pname(p))} <b>${k.amt(p, a)}</b></div>`).join('') + '</div>').join('') + '</div>' +
-        (cl.length ? `<div class="row" style="margin-top:6px"><span class="src">Crew doing the loading</span>${window.YICPICK && window.YICPICK.on ? window.YICPICK.crew({ id: 'pp-ccrew', list: cl, sel: S.mover }) : `<select id="pp-ccrew">${cl.map((c) => `<option value="${c.id}"${c.id === S.mover ? ' selected' : ''}>${esc(c.name)}${c.busy ? ' – busy until ' + esc(c.busy) : ' – ready'}</option>`).join('')}</select>`}</div>` : `<div class="src" style="color:var(--red)">No crew on ${esc(r)} to do the loading.</div>`) +
-        `${window.YICAPPROVE && window.YICAPPROVE.on ? window.YICAPPROVE.html({ id: 'pp-cgo', label: 'APPROVE IN WALLET (load ' + esc(ship.name) + ')', can: cl.length, busy: S.busy, msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr, style: 'margin-top:10px' }) : (`<button class="approve" id="pp-cgo" style="margin-top:10px"${cl.length && !S.busy ? '' : ' disabled'}>${S.busy ? 'WAITING FOR YOUR WALLET…' : 'APPROVE IN WALLET (load ' + esc(ship.name) + ')'}</button>` +
-        `<div class="hint">Your wallet will ask you to approve these moves. Nothing happens in the game until you do.</div>` +
-        `<div id="dk-msg" class="hint" style="display:${S.msg ? 'block' : 'none'};margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${S.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${S.msgErr ? '#ffb3ae' : 'var(--ink)'}">${S.msg || ''}</div>`)}`) +
+        (cl.length ? `<div class="row" style="margin-top:6px"><span class="src">Crew doing the loading</span>${window.YICPICK.crew({ id: 'pp-ccrew', list: cl, sel: S.mover })}</div>` : `<div class="src" style="color:var(--red)">No crew on ${esc(r)} to do the loading.</div>`) +
+        `${window.YICAPPROVE.html({ id: 'pp-cgo', label: 'APPROVE IN WALLET (load ' + esc(ship.name) + ')', can: cl.length, busy: S.busy, msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr, style: 'margin-top:10px' })}`) +
         (window.YICFLEETSEND ? (() => { const to = (P.fx && P.fx.r && P.fx.r !== r) ? P.fx.r : '';
           // 🛰 Send it (Mark, 29 Nov – LIVE 30 Nov 2026): opens Send a fleet with this ship ticked (and the "make it on" rock as the destination)
           return `<div class="row" style="margin-top:10px"><button type="button" class="dk-shipbtn" id="pp-ssend" data-to="${esc(to)}" style="cursor:pointer;padding:5px 12px;border:1px solid #8fe3ff;color:#8fe3ff">🛰 Send it${to ? ' to ' + esc(to) : ''} ▸</button><span class="src">after loading: finish the deliveries and launch it (🚀 Launch a fleet) – then this opens Send a fleet with ${esc(ship.name)} ticked</span></div>`; })() : '') +
@@ -1294,7 +1272,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     P.mq = P.mq || {};
     const want = (p) => { const x = P.mq[p]; if (!x || !(+x.q > 0)) return 0; return Math.min(tot(p), k.bulk(+p) ? Math.round(+x.q * UNITS[x.unit || 't']) : Math.floor(+x.q)); };
     let h = '';
-    h += `<div class="card"><h2><span class="n">1</span>Rock</h2><div class="src" style="margin-bottom:8px">The rock whose storage you’re sorting out. Everything stays on this rock.</div>${window.YICPICK && window.YICPICK.on ? window.YICPICK.rock({ id: 'pp-mr', list: rl, sel: r }) : `<select id="pp-mr">${rl.map((x) => `<option${x === r ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>`}</div>`;
+    h += `<div class="card"><h2><span class="n">1</span>Rock</h2><div class="src" style="margin-bottom:8px">The rock whose storage you’re sorting out. Everything stays on this rock.</div>${window.YICPICK.rock({ id: 'pp-mr', list: rl, sel: r })}</div>`;
     h += `<div class="card"><h2><span class="n">2</span>Send it to</h2><div class="src" style="margin-bottom:8px">The warehouse or tank farm on ${esc(r)} to move things into.</div>` +
       (stores.length ? `<select id="pp-md">${stores.map((b) => `<option value="${b.id}"${b.id === P.mdest ? ' selected' : ''}>${esc(k.nm(b))} · ${b.Building.buildingType === TANK ? 'tank farm' : 'warehouse'} · ${Math.round(full(b) * 100)}% full</option>`).join('')}</select>` +
         (tank ? '<div class="src" style="margin-top:6px">A tank farm only takes fluids – anything else is left out.</div>' : '')
@@ -1393,28 +1371,16 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
       // feed the moving crew first (Mark, 21 Nov – now live): same amount and source as Production's feed step –
       // a year's food at most, from the biggest Food stock on this rock; goes first in the same approval (dock.js S.feedCalls)
       S.feedCalls = [];
-      const FBL = window.YICFEEDBOX && window.YICFEEDBOX.on ? window.YICFEEDBOX : null; // 🍽 shared feed section (test, ?beta=1)
-      const mFeed = FBL ? () => { const r = FBL.row({ c: S.moverObj, rock: S.rock, food: FBL.pool(), state: P.feed, key: 'l', attr: 'data-feed' }); if (r.call) S.feedCalls = [r.call]; return r.html; } : () => {
-        const c = S.moverObj; if (!c || c.food >= 0.95) return '';
-        const food = {}; k.onRock().filter(k.isStore).forEach((b) => { food[b.id] = ((k.inv(b) || { contents: [] }).contents || []).reduce((t, z) => t + (z.product === 129 ? z.amount : 0), 0); });
-        const need = Math.max(0, c.mates * 1000 - Math.ceil(c.mates * 1000 * c.food)); /* game's limit: max food - current food (as crewfeed.js; over it = E6030 food limit reached) */
-        const sid = Object.keys(food).filter((id) => food[id] > 0).sort((a, b) => food[b] - food[a])[0], src = sid && k.onRock().find((b) => b.id === +sid);
-        const fd = src && need > 0 ? { src: src.id, give: Math.min(need, food[sid]), crew: c.id } : null;
-        if (fd && P.mfeed) S.feedCalls = [fd];
-        return `<div style="margin-top:8px;padding:8px 12px;border-radius:8px;background:#3fd68a12;border:1px solid #3fd68a55"><div style="color:var(--amber);margin-bottom:4px">${c.food < 0.5 ? '⚠ ' + esc(c.name) + ' is hungry – moves will be slower.' : esc(c.name) + ' is ' + Math.round(c.food * 100) + '% fed.'}</div>` +
-          (fd ? `<label style="margin:0"><input type="checkbox" id="pp-mfeed"${P.mfeed ? ' checked' : ''}> Feed ${esc(c.name)} first: ${k.tonnes(fd.give)} Food from ${esc(k.nm(src))}</label>` : '<div class="src">No Food stored on this rock to feed it.</div>') + '</div>';
-      };
-      const crewTxt = (c) => esc(c.name) + (c.busy ? ' – busy until ' + esc(c.busy) : ' – ready') + (c.food < 0.5 ? ' – food ' + Math.round(c.food * 100) + '% (hungry, slower)' : '');
+      const FBL = window.YICFEEDBOX; // 🍽 shared feed section
+      const mFeed = () => { const r = FBL.row({ c: S.moverObj, rock: S.rock, food: FBL.pool(), state: P.feed, key: 'l', attr: 'data-feed' }); if (r.call) S.feedCalls = [r.call]; return r.html; };
       h += `<div class="card"><h2><span class="n">${5}</span>Move it</h2>` + (!S.calls.length ? `<div class="src" style="color:var(--amber)">⚠ Nothing fits – ${esc(k.nm(dest))} is full. Pick another storage.</div>` :
         `<div class="src">These moves put <b>${k.tonnes(lg / 1000)}</b> into ${esc(k.nm(dest))} (${Math.round(full(dest) * 100)}% → <b>${after}%</b> full):</div>` +
         (cut ? `<div class="src" style="margin-top:4px;color:var(--amber)">⚠ Not all of it fits – ${esc(k.nm(dest))} takes what it has room for (up to 95%).</div>` : '') +
         `<div style="margin:6px 0 0 4px;padding-left:12px;border-left:2px solid #ffb03b55">` + Object.keys(mv).map((id) => { const km = k.kmBetween(k.lotOf(mv[id].b), k.lotOf(dest), ast); return `<div style="margin:6px 0"><b>${esc(k.nm(mv[id].b))}</b> → 🗄 ${esc(k.nm(dest))}${km != null ? ' <span class="src">· ' + k.kmTxt(km) + '</span>' : ''}` +
           mv[id].items.map(([p, a]) => `<div class="src" style="margin-left:16px">└ ${esc(k.pname(p))} <b>${k.amt(p, a)}</b></div>`).join('') + '</div>'; }).join('') + '</div>' +
-        (cl.length ? `<div class="row" style="margin-top:6px"><span class="src">Crew doing the moving</span>${window.YICPICK && window.YICPICK.on ? window.YICPICK.crew({ id: 'pp-mcrew', list: cl, sel: S.mover }) : `<select id="pp-mcrew">${cl.map((c) => `<option value="${c.id}"${c.id === S.mover ? ' selected' : ''}>${crewTxt(c)}</option>`).join('')}</select>`}</div>` +
+        (cl.length ? `<div class="row" style="margin-top:6px"><span class="src">Crew doing the moving</span>${window.YICPICK.crew({ id: 'pp-mcrew', list: cl, sel: S.mover })}</div>` +
           mFeed() : `<div class="src" style="color:var(--red)">No crew on ${esc(r)} to do the moving.</div>`) +
-        `${window.YICAPPROVE && window.YICAPPROVE.on ? window.YICAPPROVE.html({ id: 'pp-mgo', label: 'APPROVE IN WALLET (move to ' + esc(k.nm(dest)) + ')', can: cl.length, busy: S.busy, msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr, style: 'margin-top:10px' }) : (`<button class="approve" id="pp-mgo" style="margin-top:10px"${cl.length && !S.busy ? '' : ' disabled'}>${S.busy ? 'WAITING FOR YOUR WALLET…' : 'APPROVE IN WALLET (move to ' + esc(k.nm(dest)) + ')'}</button>` +
-        `<div class="hint">Your wallet will ask you to approve these moves. Nothing happens in the game until you do.</div>` +
-        `<div id="dk-msg" class="hint" style="display:${S.msg ? 'block' : 'none'};margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${S.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${S.msgErr ? '#ffb3ae' : 'var(--ink)'}">${S.msg || ''}</div>`)}`) + '</div>';
+        `${window.YICAPPROVE.html({ id: 'pp-mgo', label: 'APPROVE IN WALLET (move to ' + esc(k.nm(dest)) + ')', can: cl.length, busy: S.busy, msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr, style: 'margin-top:10px' })}`) + '</div>';
     }
     if (gmAt >= 0) {
       const moved = {}; S.calls.forEach((c) => c.items.forEach(([p, a]) => { moved[p] = (moved[p] || 0) + a; }));
@@ -1492,7 +1458,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     const withStuff = stores.filter((b) => cont(b).length);
     if (!withStuff.find((b) => b.id === P.esrc)) P.esrc = 0;
     const src = withStuff.find((b) => b.id === P.esrc);
-    let h = `<div class="card"><h2><span class="n">1</span>Rock</h2>${window.YICPICK && window.YICPICK.on ? window.YICPICK.rock({ id: 'pp-er', list: rl, sel: r }) : `<select id="pp-er">${rl.map((x) => `<option${x === r ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>`}</div>`;
+    let h = `<div class="card"><h2><span class="n">1</span>Rock</h2>${window.YICPICK.rock({ id: 'pp-er', list: rl, sel: r })}</div>`;
     h += `<div class="card"><h2><span class="n">2</span>Storage to empty</h2><div class="src" style="margin-bottom:8px">Everything in it goes to the other storage on ${esc(r)} that already holds the same resource – or, if none does, the nearest storage with room.</div>` +
       (withStuff.length ? `<select id="pp-es"><option value="">— pick one —</option>${withStuff.map((b) => `<option value="${b.id}"${b.id === P.esrc ? ' selected' : ''}>${esc(k.nm(b))} · ${b.Building.buildingType === TANK ? 'tank farm' : 'warehouse'} · ${Math.round(full(b) * 100)}% full</option>`).join('')}</select>`
         : `<div class="src">Nothing stored on ${esc(r)}.</div>`) + '</div>';
@@ -1518,7 +1484,6 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
       const cl = k.crews(r);
       if (!cl.find((c) => c.id === S.mover)) S.mover = (cl[0] || {}).id || 0;
       S.moverObj = cl.find((c) => c.id === S.mover);
-      const crewTxt = (c) => esc(c.name) + (c.busy ? ' – busy until ' + esc(c.busy) : ' – ready') + (c.food < 0.5 ? ' – food ' + Math.round(c.food * 100) + '% (hungry, slower)' : '');
       h += `<div class="card"><h2><span class="n">3</span>Where it goes</h2>` +
         (S.calls.length ? `<div style="padding-left:12px;border-left:2px solid #ffb03b55">` + Object.keys(mv).map((id) => { const b = mv[id].b, km = k.kmBetween(k.lotOf(src), k.lotOf(b), ast);
           return `<div style="margin:6px 0">${esc(k.nm(src))} → 🗄 <b>${esc(k.nm(b))}</b> <span class="src">· ${Math.round(full(b) * 100)}% full${km != null ? ' · ' + k.kmTxt(km) : ''}</span>` +
@@ -1527,10 +1492,8 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
         (stay.length ? `<div class="src" style="margin-top:10px"><b>Stays in ${esc(k.nm(src))}:</b>` + stay.map(([p, a, why]) => `<div style="margin-left:16px">└ ${esc(k.pname(p))} ${k.amt(p, a)} <span style="color:var(--amber)">– ${why}</span></div>`).join('') +
           '<div class="hint" style="margin-top:4px">Move these with 📦 Storage Management if you want it fully empty.</div></div>' : '') + '</div>';
       if (S.calls.length) h += `<div class="card"><h2><span class="n">4</span>Move it</h2>` +
-        (cl.length ? `<div class="row"><span class="src">Crew doing the moving</span>${window.YICPICK && window.YICPICK.on ? window.YICPICK.crew({ id: 'pp-ecrew', list: cl, sel: S.mover }) : `<select id="pp-ecrew">${cl.map((c) => `<option value="${c.id}"${c.id === S.mover ? ' selected' : ''}>${crewTxt(c)}</option>`).join('')}</select>`}</div>` : `<div class="src" style="color:var(--red)">No crew on ${esc(r)} to do the moving.</div>`) +
-        `${window.YICAPPROVE && window.YICAPPROVE.on ? window.YICAPPROVE.html({ id: 'pp-ego', label: 'APPROVE IN WALLET (' + S.calls.length + ' deliver' + (S.calls.length === 1 ? 'y' : 'ies') + ')', can: cl.length, busy: S.busy, msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr, style: 'margin-top:10px' }) : (`<button class="approve" id="pp-ego" style="margin-top:10px"${cl.length && !S.busy ? '' : ' disabled'}>${S.busy ? 'WAITING FOR YOUR WALLET…' : 'APPROVE IN WALLET (' + S.calls.length + ' deliver' + (S.calls.length === 1 ? 'y' : 'ies') + ')'}</button>` +
-        `<div class="hint">Your wallet will ask you to approve these moves. Nothing happens in the game until you do.</div>` +
-        `<div id="dk-msg" class="hint" style="display:${S.msg ? 'block' : 'none'};margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${S.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${S.msgErr ? '#ffb3ae' : 'var(--ink)'}">${S.msg || ''}</div>`)}</div>`;
+        (cl.length ? `<div class="row"><span class="src">Crew doing the moving</span>${window.YICPICK.crew({ id: 'pp-ecrew', list: cl, sel: S.mover })}</div>` : `<div class="src" style="color:var(--red)">No crew on ${esc(r)} to do the moving.</div>`) +
+        `${window.YICAPPROVE.html({ id: 'pp-ego', label: 'APPROVE IN WALLET (' + S.calls.length + ' deliver' + (S.calls.length === 1 ? 'y' : 'ies') + ')', can: cl.length, busy: S.busy, msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr, style: 'margin-top:10px' })}</div>`;
     }
     m.innerHTML = h;
     const on = (id, ev, fn) => { const e = m.querySelector('#' + id); if (e) e.addEventListener(ev, fn); };
@@ -1580,9 +1543,9 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
       k.render();
     });
     on('pp-inputs', 'toggle', (e) => { P.inOpen = e.target.open; });
-    on('pp-crew', 'change', (e) => { S.mover = +e.target.value; P.moverSet = true; if (window.YICFEEDBOX && window.YICFEEDBOX.on) delete P.feed.m; else P.feed.m = false; k.render(); });
+    on('pp-crew', 'change', (e) => { S.mover = +e.target.value; P.moverSet = true; { delete P.feed.m; } k.render(); });
     m.querySelectorAll('[data-feed]').forEach((e) => e.addEventListener('change', () => { P.feed[e.dataset.feed] = e.checked; k.render(); }));
-    on('pp-run', 'change', (e) => { P.runner = +e.target.value; if (window.YICFEEDBOX && window.YICFEEDBOX.on) delete P.feed.r; else P.feed.r = false; k.render(); });
+    on('pp-run', 'change', (e) => { P.runner = +e.target.value; { delete P.feed.r; } k.render(); });
     on('pp-start', 'change', (e) => { P.start = e.target.checked; k.render(); });
     // step 10: save the plan once its approval is sent (now live)
     const sent = () => !S.msgErr && /Sent to the game/.test(S.msg || '');
