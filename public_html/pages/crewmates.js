@@ -114,8 +114,8 @@
       '<div class="cm-st">' +
       '<span>Class</span><b style="color:' + cc + '">' + esc(CMC[x.class] || '–') + '</b>' +
       '<span>Collection</span><span>' + esc(COLL[x.coll] || '–') + '</span>' +
-      '<span>Title</span><span>' + esc(ti.name) + (ti.dept ? ' <span class="cm-mu">· ' + esc(DEPT[ti.dept]) + ' · tier ' + ti.tier + ' of 5' +
-        (x.coll === 1 ? ' (+½ tier as an Arvad Specialist)' : '') + '</span>' : '') + '</span>' +
+      (x.title ? '<span>Title</span><span>' + esc(ti.name) + (ti.dept ? ' <span class="cm-mu">· ' + esc(DEPT[ti.dept]) + ' · tier ' + ti.tier + ' of 5' +
+        (x.coll === 1 ? ' (+½ tier as an Arvad Specialist)' : '') + '</span>' : '') + '</span>' : '') +
       '<span>Crew</span><span>' + esc(m.crew.name) + (window.GL ? window.GL('/crew/' + m.crew.id, 'Open this crew in the game') : '') + '</span>' +
       '<span>Where</span><span>' + esc(m.crew.ast || '–') + (m.crew.place ? ' <span class="cm-mu">· ' + esc(m.crew.place) + '</span>' : '') + '</span>' +
       '</div>';
@@ -147,7 +147,7 @@
     return '<button type="button" class="cm-card" data-id="' + m.id + '" style="--cc:' + cc + '" title="See ' + esc(m.name) + '\'s statistics">' +
       '<img data-face="' + m.id + '" src="cimg.php?id=' + m.id + '&s=1" alt="" loading="lazy">' +
       '<b>' + esc(m.name) + '</b><span class="k">' + esc((window.YIC.CMC || {})[x.class] || '') + '</span>' +
-      '<span class="t">' + esc(ti.name) + '</span></button>';
+      (x.title ? '<span class="t">' + esc(ti.name) + '</span>' : '') + '</button>';
   }
 
   const SORTS = {
