@@ -14,8 +14,8 @@
   const JUST = 'Just sent – wait a moment, then ↻ Check the game again.';
 
   function html(o) {
-    const can = !!o.can && !o.busy && !o.wait;
-    const label = o.busy ? 'WAITING FOR YOUR WALLET…' : o.label;
+    const can = !!o.can && !o.busy && !o.wait && !o.hold;
+    const label = o.busy ? 'WAITING FOR YOUR WALLET…' : o.hold ? o.hold : o.label; // hold: e.g. 'WAITING FOR THE GAME…' until the last approval shows
     const note = (o.wait ? `<span style="color:var(--amber)">${o.waitTxt || JUST}</span> ` : '') + (o.pre || '') + 'Nothing is sent until you approve it in your wallet.';
     return `<button type="button" class="approve" id="${o.id}"${o.style ? ` style="${o.style}${can ? '' : ';opacity:.5;cursor:not-allowed'}"` : can ? '' : ' style="opacity:.5;cursor:not-allowed"'}${can ? '' : ' disabled'}>${label}</button>` +
       (o.notes || '') + `<div class="hint">${note}</div>` +

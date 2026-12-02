@@ -25,7 +25,7 @@
 
   function plan(j) {
     clearTimeout(j.t);
-    const left = STEPS.filter((s) => j.at + s * 1000 > Date.now());
+    const left = (j.steps || STEPS).filter((s) => j.at + s * 1000 > Date.now());
     if (!left.length) { j.state = 'late'; j.next = 0; redraw(); return; }
     j.next = j.at + left[0] * 1000;
     j.t = setTimeout(() => check(j), j.next - Date.now());
@@ -43,9 +43,9 @@
   }
 
   // kind: 'mine' | 'core'; items: [{ key, label }]; test: async () => Set of keys now seen in the game
-  function watch(kind, items, test, hsh) {
+  function watch(kind, items, test, hsh, steps) {
     for (let i = jobs.length - 1; i >= 0; i--) if (jobs[i].kind === kind && jobs[i].state !== 'wait') jobs.splice(i, 1);
-    const j = { kind, at: Date.now(), hsh: hsh || '', items: items.map((x) => ({ key: x.key, label: x.label, seen: false })), test, n: 0, state: 'wait' };
+    const j = { kind, steps, at: Date.now(), hsh: hsh || '', items: items.map((x) => ({ key: x.key, label: x.label, seen: false })), test, n: 0, state: 'wait' };
     jobs.unshift(j); plan(j); redraw();
   }
   // keys sent but not seen in the game yet – held back from the lists so they aren't offered (and sent) twice.
@@ -123,5 +123,12 @@
       return seen;
     }, hsh);
   }
-  window.YICSENT = { watch, pending, card, wire, freshGame, busyUntil, snap, watchDeliveries };
+  // ⏳ hold the Approve button (Mark, 2 Dec 19:23 – Finish all, test): 'wait' while the last approval isn't all showing
+  // in the game yet, 'late' if it still isn't after 5 minutes (button released, with a note), else ''.
+  function state(kind) {
+    const j = jobs.find((x) => x.kind === kind);
+    if (!j) return { s: '' };
+    return { s: j.state === 'wait' ? 'wait' : j.state === 'late' ? 'late' : '', got: j.items.filter((it) => it.seen).length, n: j.items.length, hsh: j.hsh };
+  }
+  window.YICSENT = { watch, pending, card, wire, freshGame, busyUntil, snap, watchDeliveries, state };
 })();
