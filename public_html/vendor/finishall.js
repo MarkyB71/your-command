@@ -90,8 +90,8 @@
 
   function count() { if (!F.samp) return null; return items().length; }
 
-  // 📡 shared 'Sent – watching the game' (vendor/sentwatch.js) – test on ?beta=1
-  const SWB = () => (/[?&]beta=1\b/.test(location.search) && window.YICSENT ? window.YICSENT : null);
+  // 📡 shared 'Sent – watching the game' (vendor/sentwatch.js) – LIVE 2 Dec 2026 (tested on ?beta=1): no list, the Approve button waits for the game
+  const SWB = () => window.YICSENT || null;
   function render(host) {
     const k = K(), esc = k.esc, d = k.D() || {};
     if (!F.samp) { host.innerHTML = '<div class="card"><div class="src">Looking for everything ready to finish…</div></div>'; loadSamples().then(() => k.render()); return; }
@@ -120,7 +120,7 @@
     if (all.length) {
       const old = Date.now() - (k.S.dataAt || 0) > 30 * 60000, waitChk = !!(F.sentAt && (k.S.dataAt || 0) < F.sentAt);
       const n = Math.min(picked.length, MAXCALLS);
-      // ⏳ (Mark, 2 Dec 19:23 – test) no 'Sent' list: the button waits until the game shows the last approval, then it's free again
+      // ⏳ (Mark, 2 Dec 19:23 – LIVE 2 Dec 2026) no 'Sent' list: the button waits until the game shows the last approval, then it's free again
       const SWH = SWB() ? SWB().state('finish') : { s: '' };
       const can = k.isOwner() && !F.busy && n && (SWB() ? SWH.s !== 'wait' : !waitChk);
       h += (window.YICAPPROVE && window.YICAPPROVE.on) ? '<div class="card">' + window.YICAPPROVE.html({ id: 'fa-go', label: '✅ APPROVE – FINISH ' + n + ' ITEM' + (n === 1 ? '' : 'S'), can, busy: F.busy, hold: SWH.s === 'wait' ? '⏳ WAITING FOR THE GAME TO SHOW YOUR LAST APPROVAL (' + SWH.got + ' OF ' + SWH.n + ')…' : '', wait: !SWB() && waitChk, waitTxt: 'Just sent – checking the game again by itself in about a minute and a half.', notes: SWH.s === 'late' ? '<div class="hint" style="color:var(--amber)">⚠ Your last approval still isn’t all showing in the game after 5 minutes – the game may be slow, or it may have failed' + (SWH.hsh ? ' (<a href="https://voyager.online/tx/' + esc(SWH.hsh) + '" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">see the transaction</a>)' : '') + '. You can approve again.</div>' : '', pre: 'This sends actions to the game. ', notes: (picked.length > MAXCALLS ? `<div class="hint" style="color:var(--amber)">${picked.length} ticked – the first ${MAXCALLS} go in this approval, the rest in the next one.</div>` : '') + (old ? '<div class="hint" style="color:var(--amber)">The game data is over 30 minutes old – press ↻ Check the game again first.</div>' : ''), msgId: 'fa-msg', msg: F.msg, msgErr: F.msgErr }) + '</div>' : `<div class="card"><button type="button" id="fa-go" class="approve"${can ? '' : ' disabled style="opacity:.5;cursor:not-allowed"'}>${F.busy ? 'WAITING FOR YOUR WALLET…' : '✅ APPROVE – FINISH ' + n + ' ITEM' + (n === 1 ? '' : 'S')}</button>` +
@@ -187,7 +187,7 @@
       F.sentAt = Date.now(); F.busy = false; F.samp = null;
       // check the game again by itself once its data has caught up (same as 🧪 Core samples)
       clearTimeout(F.autoT);
-      if (SWB()) { // 📡 keep checking the game until each item shows as finished (test, ?beta=1) – instead of the one check at 90 s
+      if (SWB()) { // 📡 keep checking the game until each item shows as finished (LIVE 2 Dec 2026) – instead of the one check at 90 s
         const SW = SWB(), sent = list.slice();
         SW.watch('finish', sent.map((o) => ({ key: o.key, label: o.what + ' – ' + o.where })), async () => {
           await SW.freshGame(); await loadSamples(true);
