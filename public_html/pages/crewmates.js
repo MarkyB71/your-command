@@ -178,9 +178,10 @@
     else {
       S.open = null;
       const CMC = Y.CMC || {}, n = {};
-      every.forEach((m) => { n[m.x.class] = (n[m.x.class] || 0) + 1; });
+      const pool = S.arv ? every.filter(isArv) : every; // class counts follow the Arvad button
+      pool.forEach((m) => { n[m.x.class] = (n[m.x.class] || 0) + 1; });
       h += '<div class="note" style="padding:0 0 10px;text-align:center">' + every.length + ' crewmates' + (astName ? ' on <b>' + esc(astName) + '</b>' : '') + ' · click one to see their statistics</div>';
-      h += '<div class="cm-chips"><button type="button" class="cm-chip' + (!S.cls ? ' on' : '') + '" data-cls="0" style="--cc:#fff59a">All ' + every.length + '</button>' +
+      h += '<div class="cm-chips"><button type="button" class="cm-chip' + (!S.cls ? ' on' : '') + '" data-cls="0" style="--cc:#fff59a">All ' + pool.length + '</button>' +
         [1, 2, 3, 4, 5].map((k) => '<button type="button" class="cm-chip' + (S.cls === k ? ' on' : '') + '" data-cls="' + k + '" style="--cc:' + CLASS_COL[k] + '">' + esc(CMC[k]) + 's ' + (n[k] || 0) + '</button>').join('') +
         '<span style="width:14px"></span><button type="button" class="cm-chip' + (S.arv ? ' on' : '') + '" id="cmArv" style="--cc:#e6ebf2" title="Only the original Arvad crew (the ones with titles)">Arvad ' + every.filter(isArv).length + '</button></div>';
       h += '<div class="cm-bar"><label><b>Sort by:</b> <select id="cmSort">' + Object.keys(SORTS).map((k) => '<option value="' + k + '"' + (k === S.sort ? ' selected' : '') + '>' + SORTS[k][0] + '</option>').join('') +
