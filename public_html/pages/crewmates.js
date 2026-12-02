@@ -60,7 +60,7 @@
 .cm-nav{display:flex;gap:8px;justify-content:center;margin:0 0 10px}
 .cm-nav button{font-size:15px;padding:5px 12px;cursor:pointer}`;
 
-  const S = window.cmS = window.cmS || { sort: 'c', cls: 0, q: '', open: null };
+  const S = window.cmS = window.cmS || { sort: 'c', cls: 0, arv: false, q: '', open: null };
   const pct = (v) => { const p = Math.round((v - 1) * 1000) / 10; return p === 0 ? 'standard' : (p > 0 ? '+' : '−') + Math.abs(p) + '%'; };
   const pcol = (v) => (v > 1.0001 ? 'cm-up' : v < 0.9999 ? 'cm-dn' : 'cm-mu');
   const titleInfo = (x) => {
@@ -167,7 +167,8 @@
     const astName = ai === '' || !Y.asts || !Y.asts[+ai] ? null : Y.asts[+ai].name;
     const q = S.q.trim().toLowerCase();
     const every = allMates(Y).filter((m) => !astName || m.crew.ast === astName);
-    const list = every.filter((m) => (!S.cls || m.x.class === S.cls) &&
+    const isArv = (m) => [1, 2, 3].includes(m.x.coll);
+    const list = every.filter((m) => (!S.cls || m.x.class === S.cls) && (!S.arv || isArv(m)) &&
       (!q || [m.name, m.crew.name, TITLES[m.x.title]].some((v) => String(v || '').toLowerCase().includes(q))))
       .sort(SORTS[S.sort] ? SORTS[S.sort][1] : SORTS.c[1]);
 
@@ -180,7 +181,8 @@
       every.forEach((m) => { n[m.x.class] = (n[m.x.class] || 0) + 1; });
       h += '<div class="note" style="padding:0 0 10px;text-align:center">' + every.length + ' crewmates' + (astName ? ' on <b>' + esc(astName) + '</b>' : '') + ' · click one to see their statistics</div>';
       h += '<div class="cm-chips"><button type="button" class="cm-chip' + (!S.cls ? ' on' : '') + '" data-cls="0" style="--cc:#fff59a">All ' + every.length + '</button>' +
-        [1, 2, 3, 4, 5].map((k) => '<button type="button" class="cm-chip' + (S.cls === k ? ' on' : '') + '" data-cls="' + k + '" style="--cc:' + CLASS_COL[k] + '">' + esc(CMC[k]) + 's ' + (n[k] || 0) + '</button>').join('') + '</div>';
+        [1, 2, 3, 4, 5].map((k) => '<button type="button" class="cm-chip' + (S.cls === k ? ' on' : '') + '" data-cls="' + k + '" style="--cc:' + CLASS_COL[k] + '">' + esc(CMC[k]) + 's ' + (n[k] || 0) + '</button>').join('') +
+        '<span style="width:14px"></span><button type="button" class="cm-chip' + (S.arv ? ' on' : '') + '" id="cmArv" style="--cc:#e6ebf2" title="Only the original Arvad crew (the ones with titles)">Arvad ' + every.filter(isArv).length + '</button></div>';
       h += '<div class="cm-bar"><label><b>Sort by:</b> <select id="cmSort">' + Object.keys(SORTS).map((k) => '<option value="' + k + '"' + (k === S.sort ? ' selected' : '') + '>' + SORTS[k][0] + '</option>').join('') +
         '</select></label><input id="cmQ" type="search" placeholder="Find a name, crew or title" value="' + esc(S.q) + '" style="width:230px"></div>';
       if (!list.length) h += '<div class="note" style="text-align:center">No crewmates match.</div>';
@@ -197,7 +199,8 @@
     if (Y.fillFacesIn) Y.fillFacesIn(main);
 
     main.querySelectorAll('.cm-card').forEach((b) => b.addEventListener('click', () => { S.open = +b.dataset.id; drawCrewmates(main); main.scrollIntoView({ block: 'start' }); }));
-    main.querySelectorAll('.cm-chip').forEach((b) => b.addEventListener('click', () => { S.cls = +b.dataset.cls; drawCrewmates(main); }));
+    const ar = main.querySelector('#cmArv'); if (ar) ar.addEventListener('click', () => { S.arv = !S.arv; drawCrewmates(main); });
+    main.querySelectorAll('.cm-chip[data-cls]').forEach((b) => b.addEventListener('click', () => { S.cls = +b.dataset.cls; drawCrewmates(main); }));
     const so = main.querySelector('#cmSort'); if (so) so.addEventListener('change', (e) => { S.sort = e.target.value; drawCrewmates(main); });
     const qi = main.querySelector('#cmQ');
     if (qi) qi.addEventListener('input', (e) => { S.q = e.target.value; const p = e.target.selectionStart; drawCrewmates(main); const n2 = main.querySelector('#cmQ'); if (n2) { n2.focus(); try { n2.setSelectionRange(p, p); } catch (er) {} } });
