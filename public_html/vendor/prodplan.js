@@ -31,6 +31,20 @@
   function recGet() { try { return JSON.parse(localStorage.getItem(RKEY) || '{}'); } catch (e) { return {}; } }
   function recPut(o) { try { localStorage.setItem(RKEY, JSON.stringify(o)); } catch (e) {} }
   const FOR = [['stock', 'Stock'], ['market', 'Market'], ['build', 'Building']];
+  // 💾 Saved sets (Mark, 2 Dec 2026: "same as Core samples, so I can save common processes") – TEST on ?beta=1.
+  // A named set = the rock, what to make, how much and what it's for, kept in this browser (localStorage yicMakeSets).
+  // Recipe swaps and storage choices are already remembered per product / per rock, so they come back by themselves.
+  const SBETA = /[?&]beta=1\b/.test(location.search), MSKEY = 'yicMakeSets';
+  const msets = () => { try { return JSON.parse(localStorage.getItem(MSKEY) || '[]') || []; } catch (e) { return []; } };
+  const putMsets = (a) => { try { localStorage.setItem(MSKEY, JSON.stringify(a)); } catch (e) { } };
+  function msetHTML() {
+    const k = K(), esc = k.esc, S = msets();
+    return `<div class="card"><div class="row" style="gap:8px;flex-wrap:wrap"><span class="src">💾 Saved set</span>` +
+      (S.length ? `<select id="pp-set"><option value="">Pick a set…</option>${S.map((x, i) => `<option value="${i}"${x.name === P.setNm ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` + (P.setNm ? '<button type="button" class="dk-shipbtn" id="pp-setdel" style="cursor:pointer">🗑 Delete</button>' : '') : '<span class="src">none yet</span>') +
+      `<input id="pp-setnm" placeholder="New set name, e.g. Steel on Newark" value="${esc(P.setTyped || '')}" style="min-width:220px"><button type="button" class="dk-shipbtn" id="pp-setsave" style="cursor:pointer">💾 Save this</button></div>` +
+      (P.setMsg ? `<div class="src" style="margin-top:4px">${esc(P.setMsg)}</div>` : '') +
+      '<div class="hint">Saves the rock, what to make, how much and what it’s for – pick it next time to fill them in.</div></div>';
+  }
   function storesGet() { try { return JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch (e) { return {}; } }
   function storesPut(o) { try { localStorage.setItem(SKEY, JSON.stringify(o)); } catch (e) {} }
 
@@ -840,6 +854,7 @@
     const qty = P.p ? Math.max(0, bulk ? Math.round((+P.q || 0) * UNITS[P.unit]) : Math.ceil(+P.q || 0)) : 0;
 
     let h = !cargo ? plansListHTML() : '';
+    if (!cargo && SBETA) h += msetHTML();
     if (cargo) h += cmodeBar();
     h += `<div class="card"><h2><span class="n">1</span>${cargo ? 'Rock to make it on' : 'Rock'}</h2>${cargo ? '<div class="src" style="margin-bottom:8px">The rock where you’ll make it. The ship brings what this rock is missing here.</div>' : ''}<select id="pp-rock">${rl.map((r) => `<option${r === S.rock ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select></div>`;
     h += `<div class="card"><h2><span class="n">2</span>What to make</h2>${cargo ? '<div class="src" style="margin-bottom:8px">What you want to make there, and how much. The page works out everything it needs and what that rock is short of.</div>' : ''}<div class="row">
@@ -1525,6 +1540,21 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     const on = (id, ev, fn) => { const e = m.querySelector('#' + id); if (e) e.addEventListener(ev, fn); };
     m.querySelectorAll('[data-cmode]').forEach((b) => b.addEventListener('click', () => { P.cmode = b.dataset.cmode; S.msg = ''; k.render(); }));
     on('pp-rock', 'change', (e) => { S.rock = e.target.value; P.moverSet = false; P.runner = 0; k.render(); });
+    on('pp-set', 'change', (e) => {
+      const x = msets()[+e.target.value]; if (!x) return;
+      P.setNm = x.name; P.setMsg = '';
+      if (x.rock && x.rock !== S.rock) { S.rock = x.rock; P.moverSet = false; P.runner = 0; }
+      P.p = x.p; P.q = x.q; P.unit = x.unit || 't'; P.for = x.for || ''; P.find = ''; P.use = ''; P.maxTxt = '';
+      k.render();
+    });
+    on('pp-setnm', 'input', (e) => { P.setTyped = e.target.value; });
+    on('pp-setsave', 'click', () => {
+      const nm = ((m.querySelector('#pp-setnm') || {}).value || '').trim(); if (!nm) { P.setMsg = 'Give it a name first.'; k.render(); return; }
+      if (!P.p || !(+P.q > 0)) { P.setMsg = 'Pick what to make and how much first.'; k.render(); return; }
+      const all = msets().filter((x) => x.name !== nm); all.push({ name: nm, rock: S.rock, p: P.p, q: P.q, unit: P.unit, for: P.for || '' });
+      all.sort((a, b) => a.name.localeCompare(b.name)); putMsets(all); P.setNm = nm; P.setTyped = ''; P.setMsg = '✓ Saved “' + nm + '”.'; k.render();
+    });
+    on('pp-setdel', 'click', () => { putMsets(msets().filter((x) => x.name !== P.setNm)); P.setMsg = '🗑 Deleted “' + P.setNm + '”.'; P.setNm = ''; k.render(); });
     on('pp-p', 'change', (e) => { const was = P.p; P.p = +e.target.value; P.use = ''; P.maxTxt = ''; if (P.p && (!was || k.bulk(was) !== k.bulk(P.p))) { P.q = k.bulk(P.p) ? 100 : 1; P.unit = 't'; } k.render(); });
     on('pp-find', 'input', (e) => { P.find = e.target.value; const pos = e.target.selectionStart; k.render(); const n = m.querySelector('#pp-find'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } });
     on('pp-q', 'change', (e) => { P.q = e.target.value; P.maxTxt = ''; k.render(); });

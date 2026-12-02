@@ -14,6 +14,11 @@
   const K = () => window.YICDOCK;
   const M = { user: {}, rock: '', res: 0, feed: {}, samp_: {}, pick: {}, store: {}, crew: {}, amt: {}, busy: false, msg: '', msgErr: false, samp: null, sampAt: 0, err: '' };
   const MAXY = 10000e6, YEAR = 365 * 86400;
+  // 💾 Saved sets (Mark, 2 Dec 2026: "same as Core samples, so I can save common processes") – TEST on ?beta=1.
+  // A named set = the asteroid, the ticked extractors, each one's resource and storage, kept in this browser (localStorage yicMineSets).
+  const BETA = /[?&]beta=1\b/.test(location.search), SETKEY = 'yicMineSets';
+  const sets = () => { try { return JSON.parse(localStorage.getItem(SETKEY) || '[]') || []; } catch (e) { return []; } };
+  const putSets = (a) => { try { localStorage.setItem(SETKEY, JSON.stringify(a)); } catch (e) { } };
   const now = () => Date.now() / 1000;
   // busy-until as a date and time (Mark, 27 Nov – LIVE 27 Nov), e.g. "Sat 28 Nov, 21:40"
   const when = (t) => new Date(t * 1000).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -97,7 +102,11 @@
     let h = (SW ? SW.card('mine') : '') + `<div class="card"><h2><span class="n">⛏</span>Restart mining</h2><div class="src">Idle extractors that have a core sample with yield left on the same lot. Each one mines everything left in its sample, as long as the storage has room – change the amount if you want less.</div>` +
       (M.err ? `<div class="src" style="color:var(--red);margin-top:8px">${esc(M.err)}</div>` : '') +
       (rl.length > 1 ? `<div class="row" style="margin-top:10px"><span class="src">Asteroid</span><select id="mn-rock"><option value="">All asteroids</option>${rl.map((r) => `<option${r === M.rock ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select></div>` : '') +
-      (rlist.length ? `<div class="row" style="margin-top:10px"><span class="src">Resource</span><select id="mn-res"><option value="0">All resources</option>${rlist.map((p) => `<option value="${p}"${p === M.res ? ' selected' : ''}>${esc(k.pname(p))} · ${rc[p]} extractor${rc[p] === 1 ? '' : 's'}</option>`).join('')}</select></div>` : '') + '</div>';
+      (rlist.length ? `<div class="row" style="margin-top:10px"><span class="src">Resource</span><select id="mn-res"><option value="0">All resources</option>${rlist.map((p) => `<option value="${p}"${p === M.res ? ' selected' : ''}>${esc(k.pname(p))} · ${rc[p]} extractor${rc[p] === 1 ? '' : 's'}</option>`).join('')}</select></div>` : '') +
+      (BETA ? (() => { const S = sets(); return `<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><span class="src">💾 Saved set</span>` +
+        (S.length ? `<select id="mn-set"><option value="">Pick a set…</option>${S.map((x, i) => `<option value="${i}"${x.name === M.setNm ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` + (M.setNm ? '<button type="button" class="dk-shipbtn" id="mn-setdel" style="cursor:pointer">🗑 Delete</button>' : '') : '<span class="src">none yet</span>') +
+        `<input id="mn-setnm" placeholder="New set name, e.g. Water on TRCS CMS" value="${esc(M.setTyped || '')}" style="min-width:220px"><button type="button" class="dk-shipbtn" id="mn-setsave" style="cursor:pointer">💾 Save the ticked extractors</button></div>` +
+        (M.setMsg ? `<div class="src" style="margin-top:4px">${esc(M.setMsg)}</div>` : ''); })() : '') + '</div>';
     if (done.length) h += `<div class="card"><div class="src" style="color:var(--amber)">⏳ ${done.length} extractor${done.length > 1 ? 's have' : ' has'} finished but not been collected: ${done.map((e) => '<b>' + esc(k.nm(e.b)) + '</b> (' + esc(e.rock) + ')').join(', ')}. Finish ${done.length > 1 ? 'them' : 'it'} in the game first, then ↻ Check the game again.</div></div>`;
     if (!ready.length) {
       h += `<div class="card"><div class="src">${out.length ? 'None of your idle extractors has a core sample with yield left on its lot.' : 'No idle extractors right now.'}</div></div>`;
@@ -111,6 +120,12 @@
     const willFeed = (c, rock) => c.food < 0.95 && k.crewReady(c) <= now() && M.feed[c.id] !== false && hasFood(rock);
     ready.forEach((e) => {
       const key = e.b.id + ':' + e.slot;
+      if (M.applySet) { // 💾 a saved set was just picked: tick only its extractors, with its resource and storage
+        const A = M.applySet; M.user[key] = true; M.pick[key] = A.keys.includes(key);
+        const rs = A.res && A.res[key], sm = rs && e.samples.find((r) => r[1] === rs); if (sm) M.samp_[key] = sm[0];
+        if (A.store && A.store[key]) M.store[key] = A.store[key]; else delete M.store[key];
+        delete M.amt[key]; delete M.crew[key];
+      }
       const def = !M.user[key]; // not ticked by the player themselves
       if (def) M.pick[key] = true;
       const sl = M.res ? e.samples.filter((r) => r[1] === M.res) : e.samples;
@@ -161,6 +176,7 @@
       const fitsAll = (b) => b === st ? room >= want : roomFor(b, p, pr(b)[0], pr(b)[1]) >= want;
       rows.push({ noMiner: noMiner || (!M.pick[key] && !mcl.length), e, key, sl, s, p, left, st, stores, room, y, want, crew, cl, km, fitsAll, over, on, ends: crew ? Q[crew.id] : 0 });
     });
+    if (M.applySet) { const A = M.applySet, n = rows.filter((r) => A.keys.includes(r.key)).length; M.setMsg = n < A.keys.length ? n + ' of the set’s ' + A.keys.length + ' extractors are idle with a sample ready now – the rest are left out.' : ''; M.applySet = null; }
     if (rows.length) {
       h += `<div class="card"><h2><span class="n">1</span>Extractors to restart (${rows.length})</h2><div class="row" style="gap:8px;margin:0 0 8px"><button type="button" class="dk-shipbtn" id="mn-all" style="cursor:pointer">Select all</button><button type="button" class="dk-shipbtn" id="mn-none" style="cursor:pointer">Clear selected</button></div><table><thead><tr><th></th><th>Extractor</th><th>Core sample</th><th class="num">Mine</th><th>Into</th><th>Crew</th><th class="num">Time</th></tr></thead><tbody>` +
         rows.map((r) => {
@@ -230,6 +246,19 @@
       if (M.res) ready0.forEach((x) => { if (x.samples.some((s) => s[1] === M.res)) delete M.user[x.b.id + ':' + x.slot]; });
       re();
     });
+    if (q('#mn-set')) q('#mn-set').addEventListener('change', (e) => {
+      const x = sets()[+e.target.value]; if (!x) return;
+      M.setNm = x.name; M.rock = x.rock || ''; M.res = 0; M.setMsg = ''; M.applySet = x; re();
+    });
+    if (q('#mn-setnm')) q('#mn-setnm').addEventListener('input', (e) => { M.setTyped = e.target.value; });
+    if (q('#mn-setsave')) q('#mn-setsave').addEventListener('click', () => {
+      const nm = (q('#mn-setnm').value || '').trim(); if (!nm) { M.setMsg = 'Give it a name first.'; re(); return; }
+      const on = rows.filter((r) => M.pick[r.key]); if (!on.length) { M.setMsg = 'Tick some extractors first.'; re(); return; }
+      const res = {}, store = {}; on.forEach((r) => { res[r.key] = r.p; if (r.st) store[r.key] = r.st.id; });
+      const S = sets().filter((x) => x.name !== nm); S.push({ name: nm, rock: M.rock || '', keys: on.map((r) => r.key), res, store });
+      S.sort((a, b) => a.name.localeCompare(b.name)); putSets(S); M.setNm = nm; M.setTyped = ''; M.setMsg = '✓ Saved “' + nm + '” – ' + on.length + ' extractor' + (on.length === 1 ? '' : 's') + '.'; re();
+    });
+    if (q('#mn-setdel')) q('#mn-setdel').addEventListener('click', () => { putSets(sets().filter((x) => x.name !== M.setNm)); M.setMsg = '🗑 Deleted “' + M.setNm + '”.'; M.setNm = ''; re(); });
     if (q('#mn-all')) q('#mn-all').addEventListener('click', () => { rows.forEach((r) => { M.pick[r.key] = true; M.user[r.key] = true; }); re(); });
     if (q('#mn-none')) q('#mn-none').addEventListener('click', () => { rows.forEach((r) => { M.pick[r.key] = false; M.user[r.key] = true; }); re(); });
     const go = host.querySelector('#mn-go'); if (go) go.addEventListener('click', () => { if (!M.busy) send(); });
