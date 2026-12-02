@@ -119,7 +119,8 @@
     const hasFood = (rock) => { if (fOn[rock] == null) fOn[rock] = k.allB().some((b) => k.isStore(b) && b.Building.status === 3 && k.rockOf(b) === rock && ((k.inv(b) || { contents: [] }).contents || []).some((x) => x.product === 129 && x.amount > 0)); return fOn[rock]; };
     // Feed box ticked by default only at 60% fed or less (test on ?beta=1 – live still ticks under 95%)
     const FEEDAT = /[?&]beta=1\b/.test(location.search) ? 0.6 : 1;
-    const willFeed = (c, rock) => c.food < 0.95 && k.crewReady(c) <= now() && (M.feed[c.id] != null ? M.feed[c.id] : c.food <= FEEDAT) && hasFood(rock);
+    const FB = window.YICFEED && window.YICFEED.on ? window.YICFEED : null, fbFood = FB && FB.pool(); // 🍽 shared feed section (test, ?beta=1)
+    const willFeed = FB ? (c, rock) => FB.will(c, rock, M.feed, c.id, fbFood) : (c, rock) => c.food < 0.95 && k.crewReady(c) <= now() && (M.feed[c.id] != null ? M.feed[c.id] : c.food <= FEEDAT) && hasFood(rock);
     ready.forEach((e) => {
       const key = e.b.id + ':' + e.slot;
       if (M.applySet) { // 💾 a saved set was just picked: tick only its extractors, with its resource and storage
@@ -205,6 +206,11 @@
       // (max food − current food), from the biggest Food stock on the crew's rock (shared out); first in the same approval
       const food = {}, feeds = [], rockOf = {};
       rows.filter((r) => r.on).forEach((r) => { rockOf[r.crew.id] = r.e.rock; });
+      if (FB) {
+        const fr = FB.rows(ul.map((u) => ({ c: u.c, rock: rockOf[u.c.id], key: u.c.id })), { state: M.feed, attr: 'data-mfeed' });
+        M.feeds = fr.calls;
+        if (ul.length) h += FB.card(fr.html, 'the extractors start', 3);
+      } else {
       const fl = ul.map((u) => {
         const c = u.c, rock = rockOf[c.id];
         if (c.food >= 0.95) return `<div class="src" style="margin:3px 0">✓ <b>${esc(c.name)}</b> is ${Math.round(c.food * 100)}% fed.</div>`;
@@ -222,6 +228,7 @@
       });
       M.feeds = feeds;
       if (ul.length) h += `<div class="card"><h2><span class="n">3</span>Feed the crews</h2>${fl.join('')}<div class="hint">Feeding goes in the same wallet approval, before the extractors start. Well-fed crews work faster.</div></div>`;
+      }
     }
     if (none.length) h += `<details class="card dkp-fold"><summary>Idle with no core sample on their lot (${none.length})</summary><div class="src">${none.map((e) => esc(k.nm(e.b)) + ' (' + esc(e.rock) + ')').join(' · ')}</div><div class="hint">Take a core sample on that lot in the game first.</div></details>`;
     M.Q = Q; M.calls = calls;

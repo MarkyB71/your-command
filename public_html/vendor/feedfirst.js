@@ -1,0 +1,82 @@
+/* 🍽 Feed the crews first – ONE shared section for every Logistics Hub page that can feed a crew in the same approval
+   (Mark, 2 Dec 2026: "Should we be looking at these sections as a shared section pages use, like we did for the viewscreen?")
+   Used by ⛏ Mining, 🧪 Core samples, 🏭 Production (moves crew + process crew), Cargo bay › Load (moving crew) and
+   the Hub's own make/move steps (dock.js). Change it here and it changes everywhere.
+
+   TEST on ?beta=1 – `on` is false on the live site, where each page still uses its own old code.
+   Rules (same everywhere):
+   - A crew at 95% fed or more needs nothing (✓ line).
+   - The game only feeds a crew that's FREE (E6009 crew resting) – a busy crew shows when it's free, no tick box.
+   - Amount: as much as the game allows – max food (1,000 kg per crewmate) minus current food (over it = E6030).
+   - From the biggest Food stock (product 129) in a working storage on the crew's rock, shared out between crews.
+   - The tick box starts ticked only when the crew is 60% fed or less (Mark, 2 Dec 2026); the player can always change it.
+*/
+(function () {
+  'use strict';
+  const K = () => window.YICDOCK;
+  const ON = /[?&]beta=1\b/.test(location.search);
+  const FULL = 0.95, AUTO = 0.6, FOOD = 129;
+  const pct = (c) => Math.round(c.food * 100) + '%';
+  const freeNow = (c) => K().crewReady(c) <= Date.now() / 1000;
+  const isOn = (state, key, c) => (state[key] != null ? !!state[key] : c.food <= AUTO);
+
+  // a Food pool for one approval, so two crews on the same rock don't count the same Food twice
+  function pool() {
+    const P = {};
+    return (rock) => {
+      if (!P[rock]) {
+        const k = K(); P[rock] = {};
+        k.allB().filter((b) => k.isStore(b) && b.Building.status === 3 && k.rockOf(b) === rock).forEach((b) => { P[rock][b.id] = k.holds(b, FOOD); });
+      }
+      return P[rock];
+    };
+  }
+
+  // would this crew be fed (for planning at full speed) – free, under 95%, ticked (or ticked by default), Food on its rock
+  function will(c, rock, state, key, food) {
+    if (!c || c.food >= FULL || !freeNow(c) || !isOn(state, key, c)) return false;
+    return Object.values(food(rock)).some((v) => v > 0);
+  }
+
+  /* One crew's feed line.
+     o = { c, rock, food: pool(), state, key, attr: 'data-…' name for the tick box, note: ' · 3 samples', what: 'the moves' }
+     returns { html, call } – call is the ResupplyFood action when the box is ticked, else null */
+  function row(o) {
+    const k = K(), c = o.c, esc = k.esc, note = o.note || '';
+    if (!c) return { html: '', call: null };
+    if (c.food >= FULL) return { html: `<div class="src" style="margin:3px 0">✓ <b>${esc(c.name)}</b> is ${pct(c)} fed${note}</div>`, call: null };
+    if (!freeNow(c)) return { html: `<div class="src" style="margin:3px 0">${c.fm < 1 ? '⚠ ' : ''}<b>${esc(c.name)}</b> is ${pct(c)} fed${note} · busy until about ${new Date(k.crewReady(c) * 1000).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })} – the game only lets a free crew be fed</div>`, call: null };
+    const fr = o.food(o.rock), need = Math.max(0, c.mates * 1000 - Math.ceil(c.mates * 1000 * c.food));
+    const sid = Object.keys(fr).filter((id) => fr[id] > 0).sort((a, b) => fr[b] - fr[a])[0];
+    const src = sid && k.allB().find((b) => b.id === +sid);
+    const f = src && need > 0 ? { src: src.id, give: Math.min(need, fr[sid]), crew: c.id } : null;
+    const tick = isOn(o.state, o.key, c);
+    if (f) fr[sid] -= f.give;
+    const head = c.fm < 1 ? '⚠ ' + esc(c.name) + ' is hungry – slower.' : esc(c.name) + ' is ' + pct(c) + ' fed.';
+    return {
+      call: f && tick ? f : null,
+      html: `<div style="margin:6px 0;padding:8px 12px;border-radius:8px;background:#3fd68a12;border:1px solid #3fd68a55"><div style="color:var(--amber);margin-bottom:4px">${head}${note ? ' ' + note.replace(/^ · /, '') : ''}</div>` +
+        (f ? `<label style="margin:0"><input type="checkbox" ${o.attr}="${esc(String(o.key))}"${tick ? ' checked' : ''}> Feed ${esc(c.name)} first: ${k.tonnes(f.give)} Food from ${esc(k.nm(src))}</label>${k.GLk ? k.GLk('/building/' + src.id, 'Open ' + k.nm(src) + ' in the game') : ''}`
+          : `<div class="src">No Food stored on ${esc(o.rock)} to feed it.</div>`) + '</div>'
+    };
+  }
+
+  // several crews → { html (the lines), calls }
+  function rows(list, base) {
+    const food = base.food || pool(), out = list.map((x) => row(Object.assign({}, base, x, { food })));
+    return { html: out.map((r) => r.html).join(''), calls: out.map((r) => r.call).filter(Boolean) };
+  }
+
+  // the whole card: 🍽 Feed the crews + the shared hint
+  function card(linesHtml, what, n) {
+    if (!linesHtml) return '';
+    return `<div class="card"><h2><span class="n">${n || '🍽'}</span>Feed the crews</h2>${linesHtml}<div class="hint">Feeding goes in the same wallet approval, before ${what || 'the rest'}. Well-fed crews work faster. A box is ticked for you only when the crew is 60% fed or less.</div></div>`;
+  }
+
+  // tick boxes → state[key], then redraw
+  function wire(host, attr, state, re) {
+    host.querySelectorAll('[' + attr + ']').forEach((x) => x.addEventListener('change', () => { state[x.getAttribute(attr)] = x.checked; re(); }));
+  }
+
+  window.YICFEED = { on: ON, FULL, AUTO, pool, will, row, rows, card, wire, isOn };
+})();

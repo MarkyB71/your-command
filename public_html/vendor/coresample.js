@@ -149,7 +149,8 @@
     const freeNow = (c) => k.crewReady(c) <= now();
     // Feed box ticked by default only at 60% fed or less (test on ?beta=1 – live still ticks under 95%)
     const FEEDAT = /[?&]beta=1\b/.test(location.search) ? 0.6 : 1;
-    const willFeed = (c, rock) => c.food < 0.95 && freeNow(c) && (M.feed[c.id] != null ? M.feed[c.id] : c.food <= FEEDAT) && Object.values(foodOn(rock)).some((v) => v > 0);
+    const FB = window.YICFEED && window.YICFEED.on ? window.YICFEED : null, fbFood = FB && FB.pool(); // 🍽 shared feed section (test, ?beta=1)
+    const willFeed = FB ? (c, rock) => FB.will(c, rock, M.feed, c.id, fbFood) : (c, rock) => c.food < 0.95 && freeNow(c) && (M.feed[c.id] != null ? M.feed[c.id] : c.food <= FEEDAT) && Object.values(foodOn(rock)).some((v) => v > 0);
     const drillsLeft = {}, Q = {}, calls = [], rows = [];
     rows1.forEach((e) => {
       const key = e.ent;
@@ -194,8 +195,12 @@
       h += `<div class="card"><div class="src">${M.res ? 'None of your extractor lots without a sample has any ' + esc(k.pname(M.res)) + '.' : 'Every one of your extractor lots has a sample to mine or one being taken.'}</div></div>`;
     }
     const used = []; calls.forEach((c) => { if (!used.some((u) => u.c.id === c.crew.id)) used.push({ c: c.crew, rock: c.e.rock, n: 0 }); used.find((u) => u.c.id === c.crew.id).n++; });
-    const feeds = [];
-    const fl = used.map((u) => {
+    let feeds = [], fl = [];
+    if (FB) {
+      const fr = FB.rows(used.map((u) => ({ c: u.c, rock: u.rock, key: u.c.id, note: ' · ' + u.n + ' sample' + (u.n === 1 ? '' : 's') })), { state: M.feed, attr: 'data-cfeed' });
+      feeds = fr.calls;
+      if (used.length) h += FB.card(fr.html, 'the samples start');
+    } else fl = used.map((u) => {
       const c = u.c;
       if (c.food >= 0.95) return `<div class="src" style="margin:3px 0">✓ <b>${esc(c.name)}</b> is ${Math.round(c.food * 100)}% fed · ${u.n} sample${u.n === 1 ? '' : 's'}</div>`;
       if (!freeNow(c)) return `<div class="src" style="margin:3px 0">${c.fm < 1 ? '⚠ ' : ''}<b>${esc(c.name)}</b> is ${Math.round(c.food * 100)}% fed · ${u.n} sample${u.n === 1 ? '' : 's'} · busy until about ${when(k.crewReady(c))} – the game only lets a free crew be fed</div>`;
@@ -208,7 +213,7 @@
       return `<div style="margin:6px 0;padding:8px 12px;border-radius:8px;background:#3fd68a12;border:1px solid #3fd68a55"><div style="color:var(--amber);margin-bottom:4px">${c.fm < 1 ? '⚠ ' + esc(c.name) + ' is hungry – slower.' : esc(c.name) + ' is ' + Math.round(c.food * 100) + '% fed.'} ${u.n} sample${u.n === 1 ? '' : 's'}</div>` +
         (f ? `<label style="margin:0"><input type="checkbox" data-cfeed="${c.id}"${M.feed[c.id] ? ' checked' : ''}> Feed ${esc(c.name)} first: ${k.tonnes(f.give)} Food from ${esc(k.nm(src))}</label>` : `<div class="src">No Food stored on ${esc(u.rock)} to feed it.</div>`) + '</div>';
     });
-    if (used.length) h += `<div class="card"><h2><span class="n">🍽</span>Feed the crews</h2>${fl.join('')}<div class="hint">Feeding goes in the same wallet approval, before the samples start. Well-fed crews work faster.</div></div>`;
+    if (!FB && used.length) h += `<div class="card"><h2><span class="n">🍽</span>Feed the crews</h2>${fl.join('')}<div class="hint">Feeding goes in the same wallet approval, before the samples start. Well-fed crews work faster.</div></div>`;
     M.feeds = feeds; M.Q = Q;
     M.calls = calls; M.fcalls = fcalls;
     if (rows.length || ready.length) {

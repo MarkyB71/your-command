@@ -838,7 +838,13 @@ ${`<details class="dkp-fold"${window.YICplanOpen ? ' open' : ''} ontoggle="windo
         h += `<select id="dk-crew">${cl.map((x) => opt(x.id, x.name + ' – fed ' + Math.round(x.food * 100) + '%' + (x.fm < 1 ? ' (hungry, slower)' : '') + ' · free distance ×' + x.free.toFixed(2) + (bld0 && kmBetween(x.lot, lotOf(bld0)) != null ? ' · ' + kmTxt(kmBetween(x.lot, lotOf(bld0))) + ' to ' + nm(bld0) + ' (' + tripTxt(tripSecs(kmBetween(x.lot, lotOf(bld0)), x)) + ')' : '') + (x.busy ? ' · busy until ' + x.busy : ' · ready now'), S.crew)).join('')}</select>${GLk('/crew/' + S.crew, 'Open this crew in the game')}
 <div class="hint">Must be on this rock. Best fed crew with the best transport bonus is picked for you.</div>`;
         S.feedCall = null;
-        if (c && c.food < 0.95) {
+        const FB = window.YICFEED && window.YICFEED.on ? window.YICFEED : null; // 🍽 shared feed section (test, ?beta=1)
+        if (FB) {
+          S.feedSt = S.feedSt || {};
+          const r = FB.row({ c, rock: S.rock, food: FB.pool(), state: S.feedSt, key: 'd', attr: 'data-dfeed' });
+          S.feedCall = r.call; S.feed = !!r.call;
+          if (r.html) h += r.html + '<div class="hint">Feeding goes in the same wallet approval, before the moves. A box is ticked for you only when the crew is 60% fed or less.</div>';
+        } else if (c && c.food < 0.95) {
           const need = Math.max(0, c.mates * 1000 - Math.ceil(c.mates * 1000 * c.food)); // game's sum: max food - current food (client FeedCrew.js)
           const src = onRock().filter(isStore).map((b) => [b, ((inv(b) || { contents: [] }).contents).reduce((s, x) => s + (x.product === FOOD ? x.amount : 0), 0)]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1])[0];
           if (src) S.feedCall = { src: src[0].id, give: Math.min(need, src[1]), crew: c.id };
@@ -954,7 +960,7 @@ ${`<details class="dkp-fold"${window.YICplanOpen ? ' open' : ''} ontoggle="windo
     if (shipMode && window.YICSHIP) { const e = document.getElementById('dk-ship'); if (e) window.YICSHIP.render(e, { items: shipNeed, what: rec.name, runs: S.runs }); }
     else if (window.YICSHIP) { const e = document.getElementById('dk-ship'); if (e) { if (S.ship && !(P && P.fly.find((f) => f.p === S.ship.p))) S.ship = null; window.YICSHIP.render(e, S.ship); } }
     const on = (id, ev, f) => { const e = document.getElementById(id); if (e) e.addEventListener(ev, f); };
-    on('dk-rock', 'change', (e) => { S.rock = e.target.value; S.dest = 0; S.destSet = false; S.bld = 0; S.proc = -1; S.crew = 0; S.feed = false; render(); });
+    on('dk-rock', 'change', (e) => { S.rock = e.target.value; S.dest = 0; S.destSet = false; S.bld = 0; S.proc = -1; S.crew = 0; S.feed = false; if (S.feedSt) delete S.feedSt.d; render(); });
     on('dk-dest', 'change', (e) => { S.dest = +e.target.value; S.destSet = true; render(); });
     on('dk-bld', 'change', (e) => { S.bld = +e.target.value; render(); });
     on('dk-proc', 'change', (e) => { S.proc = +e.target.value; S.destSet = false; S.stepDest = {}; S.msg = ''; render(); });
@@ -970,7 +976,8 @@ ${`<details class="dkp-fold"${window.YICplanOpen ? ' open' : ''} ontoggle="windo
     on('dk-q', 'input', (e) => { S.q = e.target.value; filt(); });
     filt();
     on('dk-runs', 'change', (e) => { S.runs = Math.max(1, Math.floor(+e.target.value || 1)); render(); });
-    on('dk-crew', 'change', (e) => { S.crew = +e.target.value; S.feed = false; render(); });
+    on('dk-crew', 'change', (e) => { S.crew = +e.target.value; S.feed = false; if (S.feedSt) delete S.feedSt.d; render(); });
+    document.querySelectorAll('[data-dfeed]').forEach((x) => x.addEventListener('change', () => { S.feedSt = S.feedSt || {}; S.feedSt.d = x.checked; render(); })); // 🍽 shared feed box (test)
     on('dk-feed', 'change', (e) => { S.feed = e.target.checked; render(); });
     on('dk-start', 'change', (e) => { S.start = e.target.checked; render(); });
     on('dk-bs', 'change', (e) => { S.bs = e.target.value === 'All' ? 'All' : +e.target.value; render(); });
