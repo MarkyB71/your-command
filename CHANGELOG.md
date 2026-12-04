@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 4 Dec 2026 – Logistics Hub › Mining: an extractor that has finished but not been collected now has an "in game ↗" link to open it in the game and finish it.
+
 ## 2 Dec 2026 – Crew Quarters: new Crewmates console – every crewmate as a card, with class buttons and an Arvad button (class counts then show Arvad only). Click one for their class, collection, title, traits, personality and what they add to each job.
 
 ## 2 Dec 2026 – Logistics Hub › Mining, Core samples and the Cargo bay tools: after you approve, the 📡 Sent list stays and the button waits (⏳ Waiting for the game to show your last approval) until the game shows them all. The game is checked from 10 seconds (was 20).
