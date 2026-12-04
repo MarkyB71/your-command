@@ -306,7 +306,7 @@ export function drawBuildPlan(m){
         const SH0=(T.SHIPS||{})[sh.st],pct=(S.fuel==='pct')&&SH0,full=(S.fuel==='full')&&SH0,P=full?SH0[2]/1000:pct?SH0[2]/1000*(S.fpc||100)/100:sh.prop*1000,dAst=(D.owned||[]).find(x=>x.id===S.ast)||{};
         const refHere=()=>{if(S.ast===1)return true;const a=A.find(x=>x.id===S.ast),n=a&&a.i!==null?((Y.tot[a.i]||{})[170]||0):0;if((Y.kg?Y.kg(170,n):n)>=1000)return true;
           const B=window.BELTDATA&&window.BELTDATA.data;return!!(B&&!B.err&&(B.orders||[]).some(o=>String(o[0])==='170'&&o[1]===2&&o[5]===S.ast&&o[2]>0))};
-        const FIB=/[?&]beta=1\b/.test(location.search),mk0=canMk(Y,D,dAst,'170',{}),/* fly-in check: the shared one in vendor/flyin.js (Mark 4 Dec 2026 – TEST) */
+        const FIB=true,mk0=canMk(Y,D,dAst,'170',{}),/* fly-in check: the shared one in vendor/flyin.js (Mark 4 Dec 2026 – LIVE, tested on ?beta=1) */
           fly=FIB&&!mk0&&window.YICFLYIN?window.YICFLYIN(S.ast,'170',{skip:['170']}).fly:null,mk=mk0||!!(fly&&!fly.length),half=!mk&&!(refHere()),flyNm=fly&&fly.length?fly.map(nm).join(', '):'';
         try{f=await T.fastest(a.o,b.o,now,half?T.maxDeltaV(sh.st,sh.sv||1,bon(sh),load+P/2,P/2):T.maxDeltaV(sh.st,sh.sv||1,bon(sh),load,P),2000)}catch(e){}
         if(me!==run||!ln.isConnected)return;

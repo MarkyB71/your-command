@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 4 Dec 2026 – One shared "what has to be flown in?" check (vendor/flyin.js), counting stock on the rock all the way down the chain. Construction planner: the ⛽ propellant line says what to fly in to make propellant on the build rock (TRCS CMS no longer wrongly said it can't). Travel: rocks that could refuel name what to fly in. SkippyChain: pick a rock and a line says it can make the product, or what to fly in.
+
 ## 4 Dec 2026 – Logistics Hub › Mining: an extractor that has finished but not been collected now has an "in game ↗" link to open it in the game and finish it.
 
 ## 2 Dec 2026 – Crew Quarters: new Crewmates console – every crewmate as a card, with class buttons and an Arvad button (class counts then show Arvad only). Click one for their class, collection, title, traits, personality and what they add to each job.

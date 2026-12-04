@@ -1,4 +1,4 @@
-/* What has to be flown in? (Mark, 4 Dec 2026 – TEST ?beta=1) – ONE shared check for every page that asks
+/* What has to be flown in? (Mark, 4 Dec 2026 – LIVE, tested on ?beta=1) – ONE shared check for every page that asks
    "can this rock make it, and if not, what must I fly in?" (Construction planner propellant line, Travel refuel list, …).
    Counts: raws the rock can mine, anything in storage on the rock, and every recipe whose building is working there,
    all the way down the chain. If it still can't be made, it lists the fewest items to fly in

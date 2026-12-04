@@ -56,8 +56,8 @@
   const TANKKG = { 1: 200, 2: 4e6, 3: 24e6, 4: 2e6 };
   let NEED = 1000;
   const RST = {};   // id -> 'make' | 'stock' | 'powders' | 'no'
-  const FLY = {};   // id -> product ids to fly in to make propellant there (TEST ?beta=1)
-  const FLYB = /[?&]beta=1\b/.test(location.search);
+  const FLY = {};   // id -> product ids to fly in to make propellant there (LIVE 4 Dec 2026)
+  const FLYB = true;
   const STK = {};   // id -> kg of Hydrogen Propellant stored
   // Belt markets selling propellant (Mark, 15 Nov): asteroid id -> { kg, name }, from window.BELTDATA (pages/market.js)
   let SELL = null;
@@ -84,7 +84,7 @@
       const ast = (D.owned || []).find(x => x.id === a.id) || {};
       const as = (D.asteroids || []).find(x => +x.id === +a.id), st = {};
       ((as && as.buildings) || []).forEach(b => Object.keys(b.items || {}).forEach(k => { st[k] = (st[k] || 0) + +b.items[k]; }));
-      // FLY (Mark 4 Dec 2026 – TEST ?beta=1): the shared fly-in check (vendor/flyin.js) – stock on the rock counts all the way
+      // FLY (Mark 4 Dec 2026 – LIVE, tested on ?beta=1): the shared fly-in check (vendor/flyin.js) – stock on the rock counts all the way
       // down the chain, and a rock that can't make it says what to fly in (e.g. TRCS CMS: Nitrogen, Sulfur Dioxide)
       const fi = FLYB && window.YICFLYIN ? window.YICFLYIN(a.id, '170', { st, skip: ['170'] }) : null;
       const mk = canMake(Y, D, ast, '170', {}, st) || !!(fi && fi.make);

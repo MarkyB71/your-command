@@ -365,8 +365,8 @@ export function drawChain(m){
       us.innerHTML='<option value="">Use my stock on (please select)</option>'+Y.asts.map((a,i)=>'<option value="'+i+'"'+(S.use===i?' selected':'')+'>Use my stock on '+esc(a.name)+'</option>').join('');
       us.addEventListener('change',()=>{S.use=us.value===''?null:+us.value;draw()});bar.prepend(us)}
     m.appendChild(bar);stick(bar);
-    /* FLY (Mark 4 Dec 2026 – TEST ?beta=1): one line from the shared fly-in check (vendor/flyin.js) – can the picked rock make it, or what to fly in */
-    if(/[?&]beta=1\b/.test(location.search)&&Y&&window.YICFLYIN&&S.prod<1000){const ri=S.use!=null?S.use:ai,ra=ri!=null?Y.asts[ri]:null;
+    /* FLY (Mark 4 Dec 2026 – LIVE, tested on ?beta=1): one line from the shared fly-in check (vendor/flyin.js) – can the picked rock make it, or what to fly in */
+    if(Y&&window.YICFLYIN&&S.prod<1000){const ri=S.use!=null?S.use:ai,ra=ri!=null?Y.asts[ri]:null;
       if(ra){const f=window.YICFLYIN(ra.id,S.prod),pn=id=>N[+id]||('Product '+id);
         m.appendChild(el('div','note',f.make?'✓ <b>'+esc(ra.name)+'</b> can make '+esc(N[S.prod])+' from its own mining and stock.'
           :'✈ To make '+esc(N[S.prod])+' on <b>'+esc(ra.name)+'</b>, fly in <b>'+esc(f.fly.map(pn).join(', '))+'</b> (none in stock there).'))}}
