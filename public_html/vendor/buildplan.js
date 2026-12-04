@@ -24,6 +24,17 @@ function canMk(Y,D,ast,prod,seen){if(+prod<=22){const c=ast.Celestial||{};const 
   if(seen[prod])return false;seen=Object.assign({},seen,{[prod]:1});
   const has=t=>(D.allB||[]).some(b=>b.Building&&b.Building.buildingType===FBT[t]&&b.Building.status===3&&(((b.Location||{}).locations||[]).find(x=>x.label===3)||{}).id===ast.id);
   return(MK[prod]||[]).some(([,pt,inp,,out])=>has(pt)&&Object.keys(inp).every(k=>(out&&out[k])||canMk(Y,D,ast,k,seen)))}
+/* FIX (Mark 4 Dec 2026 – TEST ?beta=1): what this rock would have to fly in to make prod. Stock on the rock counts as having it;
+   returns [] when it can be made from stock + mining, else the ids to fly in (fewest-items route). e.g. Propellant on TRCS CMS needs Ammonia / Sulfuric Acid */
+function flyIn(Y,D,ast,stk,prod){
+  const has=t=>(D.allB||[]).some(b=>b.Building&&b.Building.buildingType===FBT[t]&&b.Building.status===3&&(((b.Location||{}).locations||[]).find(x=>x.label===3)||{}).id===ast.id);
+  const ok={};for(const k in stk)if(stk[k]>0)ok[k]=1;for(let k=1;k<=22;k++)if(canMk(Y,D,ast,String(k),{[k]:1}))ok[k]=1;
+  const R=PROCS.filter(r=>has(r[1]));for(let ch=1;ch;){ch=0;R.forEach(([,,inp,out])=>{if(Object.keys(inp).every(k=>ok[k]))for(const o in out)if(!ok[o]){ok[o]=1;ch=1}})}
+  if(ok[prod])return[];
+  const go=(p,anc)=>{if(ok[p])return[];if(anc.length>=6)return[p];let best=null;
+    (MK[p]||[]).forEach(([,pt,inp])=>{if(!has(pt)||Object.keys(inp).some(k=>k===p||anc.includes(k)))return;const n=new Set();Object.keys(inp).forEach(k=>go(k,anc.concat(p)).forEach(x=>n.add(x)));if(!best||n.size<best.size)best=n});
+    return best?[...best]:[p]};
+  return go(String(prod),[])}
 /* Shipyard tab (LIVE 31 Oct 2026, tested on ?beta=1 first) – ship parts such as Habitation Modules; whole ships stay in the Construction planner (they are built in the dry dock, type 5) */
 const PTABS=[1,2,3,4];
 /* HLP (7 Nov 2026, Mark): another rock counts if it can make an item with only some ingredients flown in from your other rocks (e.g. Lead: Troilite there, Sulfur Dioxide from elsewhere) */
@@ -306,7 +317,8 @@ export function drawBuildPlan(m){
         const SH0=(T.SHIPS||{})[sh.st],pct=(S.fuel==='pct')&&SH0,full=(S.fuel==='full')&&SH0,P=full?SH0[2]/1000:pct?SH0[2]/1000*(S.fpc||100)/100:sh.prop*1000,dAst=(D.owned||[]).find(x=>x.id===S.ast)||{};
         const refHere=()=>{if(S.ast===1)return true;const a=A.find(x=>x.id===S.ast),n=a&&a.i!==null?((Y.tot[a.i]||{})[170]||0):0;if((Y.kg?Y.kg(170,n):n)>=1000)return true;
           const B=window.BELTDATA&&window.BELTDATA.data;return!!(B&&!B.err&&(B.orders||[]).some(o=>String(o[0])==='170'&&o[1]===2&&o[5]===S.ast&&o[2]>0))};
-        const half=!canMk(Y,D,dAst,'170',{})&&!(refHere());
+        const FIB=/[?&]beta=1\b/.test(location.search),mk0=canMk(Y,D,dAst,'170',{}),aH=A.find(x=>x.id===S.ast)||{},stH=aH.i===null||aH.i===undefined?{}:(Y.tot[aH.i]||{}),
+          fly=FIB&&!mk0?flyIn(Y,D,dAst,stH,'170'):null,mk=mk0||!!(fly&&!fly.length),half=!mk&&!(refHere()),flyNm=fly&&fly.length?fly.map(nm).join(', '):'';
         try{f=await T.fastest(a.o,b.o,now,half?T.maxDeltaV(sh.st,sh.sv||1,bon(sh),load+P/2,P/2):T.maxDeltaV(sh.st,sh.sv||1,bon(sh),load,P),2000)}catch(e){}
         if(me!==run||!ln.isConnected)return;
         ln.querySelector('.bp-shn')||ft.insertAdjacentHTML('beforebegin','<span class="bp-shn"></span>');ln.querySelector('.bp-shn').innerHTML='on <b>'+esc(sh.name)+'</b>'+(window.GL?window.GL('/ship/'+sh.id,'Open this ship in the game'):'')+' ';
@@ -319,7 +331,7 @@ export function drawBuildPlan(m){
         let dl=ln.querySelector('.bp-tdet');if(!dl){dl=document.createElement('div');dl.className='bp-tdet';ln.appendChild(dl)}
         const SH=(T.SHIPS||{})[sh.st];if(!SH){dl.textContent='';return}
         const ve=3e4*bon(sh)*(1+((T.VARIANT_BONUS||{})[sh.sv]||0)),dry=SH[1]/1000+load,tank=SH[2]/1000,has=P,t=x=>tkg(x);
-        if(f){const used=(dry+has)*(1-Math.exp(-f.dv/ve));dl.innerHTML='⛽ Uses about <b>'+t(used)+'</b> of its '+t(has)+(full?' (full tank)':'')+' propellant · leaves '+t(Math.max(0,has-used))+bonTxt(sh)+(!half&&!canMk(Y,D,dAst,'170',{})?'<br>⛽ <b>'+esc(dAst.Name&&dAst.Name.name||(S.ast===1?'Adalia Prime':'This rock'))+'</b> has propellant to refuel (in storage or for sale) – the ship can fill up there for the way back.':'')+(half?'<br>⛽ <b>'+esc(dAst.Name&&dAst.Name.name||'This rock')+'</b> can\'t make propellant – only half the tank is used getting there, so it can fly back.':'');return}
+        if(f){const used=(dry+has)*(1-Math.exp(-f.dv/ve));dl.innerHTML='⛽ Uses about <b>'+t(used)+'</b> of its '+t(has)+(full?' (full tank)':'')+' propellant · leaves '+t(Math.max(0,has-used))+bonTxt(sh)+(!half&&!mk?'<br>⛽ <b>'+esc(dAst.Name&&dAst.Name.name||(S.ast===1?'Adalia Prime':'This rock'))+'</b> has propellant to refuel (in storage or for sale) – the ship can fill up there for the way back.':'')+(FIB&&!mk0&&mk?'<br>⛽ <b>'+esc(dAst.Name&&dAst.Name.name||'This rock')+'</b> can make propellant using what you have in stock there.':'')+(half?'<br>⛽ <b>'+esc(dAst.Name&&dAst.Name.name||'This rock')+'</b> can\'t make propellant'+(flyNm?' until you fly in <b>'+esc(flyNm)+'</b> (none in stock there)':'')+' – only half the tank is used getting there, so it can fly back.':'');return}
         dl.innerHTML='<span class="a">working out what it would take…</span>';
         let best=null;for(let h=6;h<=2000;h+=h<200?6:24){let dv;try{dv=await T.deltaV(a.o,b.o,now,h)}catch(e){continue}if(!best||dv<best.dv)best={h,dv}}
         if(me!==run||!ln.isConnected)return;
