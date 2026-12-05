@@ -414,8 +414,8 @@
     readO();
     listen();
     const tick = () => { readO(); if (!tagsOn && !marketsOn) { if (rings) rings.visible = false; if (diamonds) diamonds.visible = false; hideBox(); return; } try { readAsteroids(); updateRings(); } catch (e) { if (rings) rings.visible = false; if (diamonds) diamonds.visible = false; note('paused – ' + e.message); } };
-    tick(); setInterval(tick, 2000);
+    tick(); setInterval(() => { if (!document.hidden) tick(); }, 2000); // 0.7.7: skip while the game tab is hidden – lighter on the game
     // keep the rings moving with the dots between ticks
-    setInterval(() => { try { updateRings(); } catch (e) {} }, 500);
+    setInterval(() => { if (document.hidden || (!tagsOn && !marketsOn)) return; try { updateRings(); } catch (e) {} }, 500); // 0.7.7: not while hidden or with tags and markets both off
   }, 1000);
 })();

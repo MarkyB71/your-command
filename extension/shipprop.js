@@ -138,6 +138,6 @@
       if (live('shipProp', true) === false) { document.querySelectorAll('.yic-prop').forEach(b => b.remove()); note('switched off in options'); return; }
       try { refresh(); } catch (e) { note('paused – ' + e.message); }
     };
-    tick(); setInterval(tick, 5000);
+    tick(); setInterval(() => { if (!document.hidden) tick(); }, 5000); // 0.7.7: skip while the game tab is hidden – lighter on the game
   }, 1000);
 })();

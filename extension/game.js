@@ -160,7 +160,7 @@
       }
     }
     dock();
-    setInterval(dock, 1000);
+    setInterval(() => { if (!document.hidden) dock(); }, 1000); // 0.7.7: skip while the game tab is hidden – lighter on the game
   }
 
   function onChange(fn) {

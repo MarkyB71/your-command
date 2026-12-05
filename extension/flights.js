@@ -295,7 +295,7 @@
   function start() {
     window.addEventListener('pointermove', e => { try { hover(e); } catch (err) {} }, true);
     const tick = () => { try { readShips(); update(); } catch (e) { if (group) group.visible = false; note('paused – ' + e.message); } };
-    tick(); setInterval(tick, 2000);
+    tick(); setInterval(() => { if (!document.hidden) tick(); }, 2000); // 0.7.7: skip while the game tab is hidden – lighter on the game
   }
   // In the extension: wait for your options (option "mapFlights"). Pasted in for a test: start straight away.
   if (window.__yicFlightsTest) { start(); return; }

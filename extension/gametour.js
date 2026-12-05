@@ -65,7 +65,6 @@
   const lotPicked = () => !!(tip('Lot Info')() || tip('Deselect Lot')());
   // the belt view has Asteroid Info too (Mark's screen, 29 Nov), so "zoomed in on an asteroid" = an asteroid-only button is there
   const rockButtons = () => !!['Resources', 'Asteroid Chat', 'Orbiting Ships', 'Filter Lots'].find(n => tip(n)());
-  const asteroidView = () => rockButtons() && !lotPicked();
   const onRock = () => rockButtons() || lotPicked();
   const timeBar = () => union(['Rewind', 'Pause', 'Fast Forward', 'Toggle Time Simulation'].map(n => tip(n)()).filter(Boolean));
   // the game's start screen (menu with PLAY / STORE / HELP … ASSET PORTAL) – the tour is for the screen behind it

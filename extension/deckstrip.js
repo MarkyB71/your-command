@@ -369,7 +369,7 @@
   addEventListener('resize', fit);
   // a click in the game can change the buttons – check again just after it
   addEventListener('click', e => { if (bar && !bar.contains(e.target)) { setTimeout(fit, 60); setTimeout(fit, 250); } }, true);
-  setInterval(fit, 500);
+  setInterval(() => { if (!document.hidden) fit(); }, 500); // 0.7.7: skip while the game tab is hidden – lighter on the game
 
   chrome.storage.sync.get({ deckStrip: true }, o => {
     on = o.deckStrip !== false;
