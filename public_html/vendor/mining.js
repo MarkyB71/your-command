@@ -14,7 +14,7 @@
   const K = () => window.YICDOCK;
   const M = { user: {}, rock: '', res: 0, feed: {}, samp_: {}, pick: {}, store: {}, crew: {}, amt: {}, busy: false, msg: '', msgErr: false, samp: null, sampAt: 0, err: '' };
   const MAXY = 10000e6, YEAR = 365 * 86400;
-  // 💾 Saved sets (Mark, 2 Dec 2026: "same as Core samples, so I can save common processes") – TEST on ?beta=1.
+  // 💾 Saved sets (Mark, 2 Dec 2026: "same as Core samples, so I can save common processes") – LIVE 2 Dec 2026 (tested on ?beta=1).
   // A named set = the asteroid, the ticked extractors, each one's resource and storage, kept in this browser (localStorage yicMineSets).
   const BETA = true /* saved sets live 2 Dec 2026 */, SETKEY = 'yicMineSets';
   const sets = () => { try { return JSON.parse(localStorage.getItem(SETKEY) || '[]') || []; } catch (e) { return []; } };

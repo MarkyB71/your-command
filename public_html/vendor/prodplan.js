@@ -35,7 +35,7 @@
   function recGet() { try { return JSON.parse(localStorage.getItem(RKEY) || '{}'); } catch (e) { return {}; } }
   function recPut(o) { try { localStorage.setItem(RKEY, JSON.stringify(o)); } catch (e) {} }
   const FOR = [['stock', 'Stock'], ['market', 'Market'], ['build', 'Building']];
-  // 💾 Saved sets (Mark, 2 Dec 2026: "same as Core samples, so I can save common processes") – TEST on ?beta=1.
+  // 💾 Saved sets (Mark, 2 Dec 2026: "same as Core samples, so I can save common processes") – LIVE 2 Dec 2026 (tested on ?beta=1).
   // A named set = the rock, what to make, how much and what it's for, kept in this browser (localStorage yicMakeSets).
   // Recipe swaps and storage choices are already remembered per product / per rock, so they come back by themselves.
   const SBETA = true /* saved sets live 2 Dec 2026 */, MSKEY = 'yicMakeSets';
