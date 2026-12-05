@@ -1,4 +1,4 @@
-/* 🚀 Supply Run (was Shopping list – renamed by Mark 5 Dec) – the Bridge (Mark, 5 Dec 2026) – TEST on ?beta=1
+/* 🚀 Supply Run (was Shopping list – renamed by Mark 5 Dec) – the Bridge (Mark, 5 Dec 2026) – LIVE 5 Dec 2026 (tested on ?beta=1 – Mark)
    "Everything you're short of, across your plans and rocks, in one list."
    Mark's choices: needs come from Production plans, Skippys Sticky Wall boxes, the Construction planner and planned
    sites – each with a tick box; its own gold button on the Bridge (opens on the viewscreen); for each short item ALL the
@@ -6,7 +6,6 @@
    Read only – nothing is sent to the game. Choices saved in this browser only. */
 (function () {
   'use strict';
-  if (!(/[?&]beta=1\b/.test(location.search) || window.__YICBETA)) return;
   const SKEY = 'sk_shop';
   const get = () => { try { return Object.assign({ src: { plans: 1, wall: 1, bp: 1, sites: 1 }, view: 'rock' }, JSON.parse(localStorage.getItem(SKEY) || '{}')); } catch (e) { return { src: { plans: 1, wall: 1, bp: 1, sites: 1 }, view: 'rock' }; } };
   const put = (o) => { try { localStorage.setItem(SKEY, JSON.stringify(o)); } catch (e) {} };

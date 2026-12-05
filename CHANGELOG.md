@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 5 Dec 2026 – New: 🚀 Supply Run on the Bridge (gold button, top left of the viewscreen) – everything your Production plans, Sticky Wall, Construction planner and planned sites still need that you don't have, with every way to get each item: mine, make, fly in from your other rocks, or buy. By rock or all rocks. Read only.
+
 ## 5 Dec 2026 – Faster: the 600 belt orbits (background and belt map) are downloaded once instead of twice, and your browser keeps them for next time.
 
 ## 5 Dec 2026 – Load one ship and Storage Management: click an item's name to pick all of it (same as ALL). Storage Management › Move it: untick a building to leave it out of the moves.
