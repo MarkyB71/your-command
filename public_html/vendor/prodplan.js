@@ -26,6 +26,9 @@
   // 2 the player can swap the recipe on any step (remembered per product in this browser)
   // 3 a plan that won't fit can be split into rounds that each fit
   const stkCss = () => { if (window.YICSTKCSS) window.YICSTKCSS(); return ''; }; // 🗒️ Sticky buttons (Steps card, Load a ship) – LIVE 29 Nov 2026 (Mark, 29 Nov 2026)
+  // NMALL (test, ?beta=1 – Mark, 5 Dec 2026): click an item's name in Load a ship / Storage Management's list = the same as its ALL button (CLEAR when it already has an amount)
+  const NMALL = /[?&]beta=1\b/.test(location.search) || !!window.__YICBETA, NMTD = NMALL ? ' data-nm title="Click to pick all of it – same as ALL"' : '';
+  const nmWire = (m) => { if (NMALL) m.querySelectorAll('td[data-nm]').forEach((td) => { td.style.cursor = 'pointer'; td.addEventListener('click', () => { const b = td.parentNode.querySelector('[data-sall],[data-sclr],[data-mall]'); if (b && !b.disabled) b.click(); }); }); };
   const BETA = true; // storage-aware plans are live – kept as a switch so the old rules can be put back (false)
   const RKEY = 'sk_prod_recipe';
   function recGet() { try { return JSON.parse(localStorage.getItem(RKEY) || '{}'); } catch (e) { return {}; } }
@@ -1124,7 +1127,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
       `<input type="search" id="pp-sfind" placeholder="🔍 Search…" value="${esc(P.sfind || '')}">` +
       (prods.length ? `<table style="margin-top:8px"><thead><tr><th>Item</th><th class="num">In stock</th><th>Load</th></tr></thead><tbody>` + prods.map((p) => {
         const x = P.sq[p] || {}, bulk = k.bulk(p);
-        return `<tr><td>${esc(k.pname(p))}</td><td class="num">${k.amt(p, tot(p))}</td><td><div class="row" style="gap:6px;margin:0"><input type="number" min="0" step="any" data-sq="${p}" value="${esc(x.q || '')}" placeholder="0">` +
+        return `<tr><td${NMTD}>${esc(k.pname(p))}</td><td class="num">${k.amt(p, tot(p))}</td><td><div class="row" style="gap:6px;margin:0"><input type="number" min="0" step="any" data-sq="${p}" value="${esc(x.q || '')}" placeholder="0">` +
           (bulk ? `<select data-su="${p}" style="min-width:0">${Object.keys(UNITS).map((u) => `<option${u === (x.unit || 't') ? ' selected' : ''}>${u}</option>`).join('')}</select>` : ('<span class="src" style="display:inline-block;min-width:4.2em">units</span>')) +
           // an item with an amount gets CLEAR instead of ALL, to take it off easily (Mark, 15 Nov – now live)
           ((want(p) > 0) ? `<button type="button" class="dk-shipbtn" data-sclr="${p}" style="cursor:pointer">CLEAR</button>`
@@ -1251,6 +1254,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
       if (k.bulk(p)) { const u = n >= 1e6 ? 'kt' : n >= 1000 ? 't' : 'kg'; P.sq[p] = { q: Math.floor(n / UNITS[u] * 1000) / 1000, unit: u }; } else P.sq[p] = { q: n };
       k.render();
     }));
+    nmWire(m);
     fillWire(m, k, r, tot);
     on('pp-ccrew', 'change', (e) => { S.mover = +e.target.value; k.render(); });
     on('pp-cgo', 'click', () => k.approve());
@@ -1345,7 +1349,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
       (prods.length ? `<table style="margin-top:8px"><thead><tr><th>Item</th><th class="num">In stock</th>${need.size ? '<th class="num">' + nLbl + '</th>' : ''}<th>Move</th></tr></thead><tbody>` + prods.map((p) => {
         const x = P.mq[p] || {}, bulk = k.bulk(p), no = tank && !k.TANKOK.has(p);
         const nd = need.has(p), uses = (need.get(p) || []).length;
-        return `<tr${nd ? ` style="background:#ffffff08"` : ''}><td${nd ? ` style="position:relative;padding-left:16px"` : ''}>${nd ? `<span style="position:absolute;left:0;top:4px;bottom:4px;width:6px;border-radius:3px;background:${bar(p)}"></span>` + dots(p) + ' <b>' + esc(k.pname(p)) + '</b>' + (uses > 1 ? ` <span class="src">· used in ${uses} processes</span>` : '') : esc(k.pname(p))}${no ? ' <span class="src" style="color:var(--amber)">· not a fluid</span>' : ''}</td><td class="num">${k.amt(p, tot(p))}</td>${need.size ? `<td class="num">${useAmt(p) > 0 ? k.amt(p, useAmt(p)) + ` <button type="button" class="dk-shipbtn" data-muse="${p}" style="cursor:pointer;padding:1px 6px">USE</button>` : '<span class="src">' + (gneed[p] ? 'already there' : '–') + '</span>'}</td>` : ''}<td><div class="row" style="gap:6px;margin:0"><input type="number" min="0" step="any" data-mq="${p}" value="${esc(x.q || '')}" placeholder="0"${no ? ' disabled' : ''}>` +
+        return `<tr${nd ? ` style="background:#ffffff08"` : ''}><td${NMTD}${nd ? ` style="position:relative;padding-left:16px"` : ''}>${nd ? `<span style="position:absolute;left:0;top:4px;bottom:4px;width:6px;border-radius:3px;background:${bar(p)}"></span>` + dots(p) + ' <b>' + esc(k.pname(p)) + '</b>' + (uses > 1 ? ` <span class="src">· used in ${uses} processes</span>` : '') : esc(k.pname(p))}${no ? ' <span class="src" style="color:var(--amber)">· not a fluid</span>' : ''}</td><td class="num">${k.amt(p, tot(p))}</td>${need.size ? `<td class="num">${useAmt(p) > 0 ? k.amt(p, useAmt(p)) + ` <button type="button" class="dk-shipbtn" data-muse="${p}" style="cursor:pointer;padding:1px 6px">USE</button>` : '<span class="src">' + (gneed[p] ? 'already there' : '–') + '</span>'}</td>` : ''}<td><div class="row" style="gap:6px;margin:0"><input type="number" min="0" step="any" data-mq="${p}" value="${esc(x.q || '')}" placeholder="0"${no ? ' disabled' : ''}>` +
           (bulk ? `<select data-mu="${p}" style="min-width:0">${Object.keys(UNITS).map((u) => `<option${u === (x.unit || 't') ? ' selected' : ''}>${u}</option>`).join('')}</select>` : '<span class="src" style="display:inline-block;min-width:4.2em">units</span>') +
           `<button type="button" class="dk-shipbtn" data-mall="${p}" style="cursor:pointer"${no ? ' disabled' : ''}>ALL</button></div></td></tr>`;
       }).join('') + '</tbody></table>' : `<div class="src" style="margin-top:8px">${f ? 'Nothing matches.' : 'Nothing else in storage on ' + esc(r) + '.'}</div>`) + '</div>';
@@ -1420,6 +1424,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
       if (k.bulk(p)) { const u = n >= 1e6 ? 'kt' : n >= 1000 ? 't' : 'kg'; P.mq[p] = { q: Math.floor(n / UNITS[u] * 1000) / 1000, unit: u }; } else P.mq[p] = { q: n };
       k.render();
     }));
+    nmWire(m);
     on('pp-mcrew', 'change', (e) => { S.mover = +e.target.value; P.mfeed = false; delete P.feed.l; k.render(); });
     on('pp-mfeed', 'change', (e) => { P.mfeed = e.target.checked; k.render(); });
     m.querySelectorAll('[data-feed]').forEach((e) => e.addEventListener('change', () => { P.feed[e.dataset.feed] = e.checked; k.render(); })); // 🍽 shared feed box (test)
