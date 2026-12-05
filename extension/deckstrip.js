@@ -1,4 +1,5 @@
 // Skippy's Command Deck – slim deck strip at the bottom of the game (0.6.8 testing).
+// 0.7.8 (testing): a Resources card left of the Buildings card – what's in your storage on the rock on screen.
 // 0.7.5 (testing): a small ✅ Finish all link on the Logistics Hub card – opens the Hub's Finish all page.
 // 0.7.4: an Asteroids card right of the Buildings card – your rocks, Adalia Prime and any you add.
 // Shows the Bridge's station consoles in the empty space between the game's
@@ -108,12 +109,35 @@
 #yic-pop .msg{min-height:14px;margin-top:3px;font-size:11px;color:#ff7a7a}
 #yic-rocktop.ah::before{left:auto;right:0;transform:none}
 #yic-asttop.ah::before{left:0;transform:none}
+/* 0.7.8 testing: Resources card (Mark, 5 Dec) – same look as Buildings, left of it */
+#yic-restop{position:fixed;top:10px;right:718px;width:230px;z-index:50;font-family:system-ui,sans-serif;cursor:pointer}
+#yic-restop .scr{box-sizing:border-box;height:62px;padding:4px 8px;border-radius:2px 2px 6px 6px;overflow:hidden;background:linear-gradient(0deg,rgba(255,255,255,.03),rgba(0,0,0,.2)),repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px),#0a1119;
+#yic-restop:hover .scr{filter:drop-shadow(0 0 10px var(--dc));transform:translateY(2px)}
+#yic-restop .h{display:flex;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-items:center;gap:4px;font:700 10px/1.2 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--dc)}
+#yic-restop .led{margin-left:auto;flex:0 0 6px;height:6px;border-radius:50%;background:var(--dc);box-shadow:0 0 6px var(--dc);animation:yicLed 2.6s ease-in-out infinite}
+#yic-restop .n{position:relative;display:block!important;text-align:center!important;padding:0 46px;font:700 14px/1.2 ui-monospace,Menlo,monospace;color:#e6ebf2;text-shadow:0 0 8px var(--dc);margin-top:3px}
+#yic-restop .n span:first-child{display:block;text-align:center!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#yic-restop .go{position:absolute;right:0;bottom:2px;font:700 9px/1 system-ui,sans-serif;letter-spacing:.18em;color:var(--dc);text-shadow:none;white-space:nowrap}
+#yic-restop .l{font-size:11px;color:#c4cdd9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+#yic-restop.ah .scr{opacity:0;transform:translateY(-20px);transition:opacity .25s,transform .25s}
+#yic-restop.ah:hover .scr,#yic-restop.ah.open .scr{opacity:1;transform:none}
+#yic-restop.ah::before{content:'RESOURCES';position:absolute;top:-10px;left:50%;transform:translateX(-50%);padding:4px 18px 5px;font:700 9px/1 system-ui,sans-serif;letter-spacing:.18em;color:#57d5ff;text-shadow:0 0 6px #57d5ff;white-space:nowrap;
+ background:linear-gradient(0deg,#1f2a38,#0d131b);border-bottom:2px solid #57d5ff;box-shadow:0 3px 8px -4px #57d5ff;clip-path:polygon(0 0,100% 0,92% 100%,8% 100%);transition:opacity .25s}
+#yic-restop.ah:hover::before,#yic-restop.ah.open::before{opacity:0}
+#yic-restop.ah::before{left:auto;right:0;transform:none}
+#yic-pop .r{display:flex;align-items:center;gap:6px;padding:3px 5px;border-radius:3px;cursor:pointer}
+#yic-pop .r:hover{background:rgba(87,213,255,.14)}
+#yic-pop .r span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#yic-pop .r em{font-style:normal;color:#e6ebf2;font:12px ui-monospace,Menlo,monospace}
+#yic-pop .r.op span{color:#57d5ff}
+#yic-pop .hd{padding:0 0 4px 18px}
+#yic-pop .hd .b{font-size:11px}
 @keyframes yicLed{0%,100%{opacity:1}50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){#yic-strip .led{animation:none}#yic-strip .st,#yic-strip .pc{transition:none}}`;
   // Auto-hide (option, off by default): only the strip's base lights show until you hover over it (Mark, 18 Nov).
   let autoHide = false;
-  chrome.storage.sync.get({ deckAutoHide: true }, o => { autoHide = !!o.deckAutoHide; if (bar) bar.classList.toggle('ah', autoHide); if (top) top.classList.toggle('ah', autoHide); if (astc) astc.classList.toggle('ah', autoHide); });
-  let on = true, bar = null, data = {}, rock = null, pop = null, q = '', astc = null, rocks = { own: [], extra: [] }, extraIds = [];
+  chrome.storage.sync.get({ deckAutoHide: true }, o => { autoHide = !!o.deckAutoHide; if (bar) bar.classList.toggle('ah', autoHide); if (top) top.classList.toggle('ah', autoHide); if (astc) astc.classList.toggle('ah', autoHide); if (resc) resc.classList.toggle('ah', autoHide); });
+  let on = true, bar = null, data = {}, rock = null, pop = null, q = '', astc = null, resc = null, rq = '', rOpen = '', rocks = { own: [], extra: [] }, extraIds = [];
   // Order of building types in the list – set in the extension's options (storage first by default).
   let order = ['Warehouse', 'Tank Farm', 'Extractor', 'Refinery', 'Bioreactor', 'Factory', 'Shipyard', 'Spaceport', 'Marketplace', 'Habitat'];
   chrome.storage.sync.get({ rockOrder: order }, o => { if (Array.isArray(o.rockOrder)) order = o.rockOrder; });
@@ -130,7 +154,8 @@
     rock = r;
     if (was !== now) drawTop();
     if (pop && pop.dataset.kind === 'b') { if (!rock) closePop(); else listPop(); }
-    drawAst();
+    if (pop && pop.dataset.kind === 'res') { if (!rock) closePop(); else listRes(); }
+    drawAst(); drawRes();
   }
   new MutationObserver(readRock).observe(document.documentElement, { attributes: true, attributeFilter: ['data-yic-rock'] });
   // Your asteroids (owned + added) – the status-dots script leaves them on <html> too (0.7.4).
@@ -143,7 +168,7 @@
   const shareExtra = () => { document.documentElement.dataset.yicExtraRocks = JSON.stringify(extraIds); };
   chrome.storage.sync.get({ extraRocks: [] }, o => { extraIds = Array.isArray(o.extraRocks) ? o.extraRocks.map(Number).filter(n => n > 0) : []; shareExtra(); });
   const label = b => b.n || (b.t + ' – lot ' + b.lot.toLocaleString());
-  function closePop() { if (pop) { pop.remove(); pop = null; } if (top) top.classList.remove('open'); if (astc) astc.classList.remove('open'); }
+  function closePop() { if (pop) { pop.remove(); pop = null; } if (top) top.classList.remove('open'); if (astc) astc.classList.remove('open'); if (resc) resc.classList.remove('open'); }
   // Close the game's open side panel (My Crews etc.) by clicking its selected side bar button.
   function closeHudPanel() {
     const all = [...document.querySelectorAll('[data-tooltip-id="hudMenuTooltip"]')]
@@ -202,7 +227,7 @@
         (STATE[b.st] ? '<em>' + STATE[b.st] + '</em>' : '') + '</div>').join('')).join('');
     pop.querySelector('.ls').innerHTML = html || '<div class="none">No buildings match.</div>';
   }
-  addEventListener('mousedown', e => { if (pop && !pop.contains(e.target) && !(top && top.contains(e.target)) && !(astc && astc.contains(e.target))) closePop(); }, true);
+  addEventListener('mousedown', e => { if (pop && !pop.contains(e.target) && !(top && top.contains(e.target)) && !(astc && astc.contains(e.target)) && !(resc && resc.contains(e.target))) closePop(); }, true);
 
   // ---- Asteroids card (0.7.4, Mark 26 Nov): right of Buildings – your rocks, Adalia Prime, and any you add.
   // Pick one and the game goes to it (the game's own /asteroids/ link – no game actions).
@@ -272,6 +297,69 @@
     if (astc.innerHTML !== html) astc.innerHTML = html;
   }
 
+  // ---- Resources card (0.7.8 testing, Mark 5 Dec: "a button like Buildings and Asteroids that shows products") ----
+  // Everything in your working warehouses and tank farms on the rock on screen, added up. Click an item to see which
+  // storage holds it; click a storage to jump to it in the game (the same link as the Buildings card). No game actions.
+  const PRD = () => self.YICPRODUCTS || {};
+  const pName = p => (PRD()[p] || [])[0] || ('Product ' + p);
+  const pAmt = (p, a) => {
+    const x = PRD()[p]; if (x && x[2]) return Math.round(a).toLocaleString() + ' units';
+    const kg = a * ((x && x[1]) || 1000) / 1000;
+    if (kg < 1000) return (+kg.toFixed(kg < 10 ? 1 : 0)).toLocaleString() + ' kg';
+    const t = kg / 1000; if (t < 1000) return (+t.toFixed(t < 10 ? 2 : t < 100 ? 1 : 0)).toLocaleString() + ' t';
+    return (+(t / 1000).toFixed(t < 1e4 ? 2 : 1)).toLocaleString() + ' kt';
+  };
+  const stores = () => rock ? rock.b.filter(b => b.s) : [];
+  const stock = () => { const t = {}; stores().forEach(b => { for (const p in b.s) t[p] = (t[p] || 0) + b.s[p]; }); return t; };
+  function openRes(card) {
+    const was = pop && pop.dataset.kind;
+    if (pop) { closePop(); if (was === 'res') return; }
+    closeHudPanel();
+    pop = document.createElement('div'); pop.id = 'yic-pop'; pop.dataset.kind = 'res'; card.classList.add('open');
+    pop.innerHTML = '<div class="t"><b></b><span class="x" title="Close">✕</span></div><input type="search" placeholder="Find a product…"><div class="ls"></div>';
+    document.body.appendChild(pop);
+    const r = card.getBoundingClientRect();
+    pop.style.left = Math.max(8, Math.min(innerWidth - 338, r.left + r.width / 2 - 165)) + 'px';
+    pop.style.top = Math.round(r.bottom + 8) + 'px';
+    pop.querySelector('.x').onclick = closePop;
+    const inp = pop.querySelector('input[type=search]'); inp.value = rq;
+    ['keydown', 'keyup', 'keypress'].forEach(k => inp.addEventListener(k, e => { e.stopPropagation(); if (k === 'keydown' && e.key === 'Escape') closePop(); }));
+    inp.addEventListener('input', () => { rq = inp.value; listRes(); });
+    pop.addEventListener('click', e => {
+      const b = e.target.closest('[data-id]');
+      if (b) { window.postMessage({ type: 'yic-goto-building', id: Number(b.dataset.id) }, location.origin); closePop(); return; }
+      const row = e.target.closest('[data-p]'); if (!row) return;
+      rOpen = rOpen === row.dataset.p ? '' : row.dataset.p; listRes();
+    });
+    listRes(); inp.focus();
+  }
+  function listRes() {
+    if (!pop || !rock || pop.dataset.kind !== 'res') return;
+    const t = stock(), f = rq.trim().toLowerCase();
+    const ps = Object.keys(t).filter(p => !f || pName(p).toLowerCase().includes(f)).sort((a, b) => pName(a).localeCompare(pName(b)));
+    pop.querySelector('.t b').textContent = rock.name + ' – ' + Object.keys(t).length + ' products';
+    const ls = pop.querySelector('.ls'), keep = ls.scrollTop;
+    ls.innerHTML = !stores().length ? '<div class="none">No working warehouse or tank farm of yours here.</div>' : !ps.length ? '<div class="none">' + (f ? 'Nothing matches.' : 'Your storage here is empty.') + '</div>' :
+      ps.map(p => '<div class="r' + (rOpen === p ? ' op' : '') + '" data-p="' + p + '" title="Which storage holds it"><span>' + esc(pName(p)) + '</span><em>' + pAmt(p, t[p]) + '</em></div>' +
+        (rOpen === p ? '<div class="hd">' + stores().filter(b => b.s[p]).sort((a, b) => b.s[p] - a.s[p]).map(b => '<div class="b" data-id="' + b.id + '" title="Open in the game"><span>' + esc(label(b)) + '</span><em>' + pAmt(p, b.s[p]) + '</em></div>').join('') + '</div>' : '')).join('');
+    ls.scrollTop = keep;
+  }
+  function drawRes() {
+    if (!rock || !on || !document.body) { if (resc) { resc.remove(); resc = null; } return; }
+    if (!resc) {
+      resc = document.createElement('div'); resc.id = 'yic-restop';
+      resc.classList.toggle('ah', autoHide);
+      resc.addEventListener('click', e => { if (pop && pop.contains(e.target)) return; e.preventDefault(); e.stopPropagation(); openRes(resc); });
+      document.body.appendChild(resc);
+    }
+    const n = Object.keys(stock()).length, w = stores().length;
+    const html = '<div class="st rk" style="--dc:#57d5ff" title="What’s in your storage on this rock – pick one to see where it is"><div class="scr">' +
+      '<div class="h"><span>' + esc(rock.name) + '</span><i class="led"></i></div>' +
+      '<div class="n"><span>Resources</span><span class="go">LOOK ▾</span></div>' +
+      '<div class="l">' + n + ' products in ' + w + ' storage' + (w === 1 ? '' : 's') + '</div></div></div>';
+    if (resc.innerHTML !== html) resc.innerHTML = html;
+  }
+
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const go = id => { try { chrome.runtime.sendMessage({ type: 'yic-deck', id }); } catch (e) {} };
 
@@ -289,7 +377,7 @@
     document.body.appendChild(bar);
     draw(); fit(); readRocks();
   }
-  function remove() { closePop(); if (astc) { astc.remove(); astc = null; } if (top) { top.remove(); top = null; } if (bar) { bar.remove(); bar = null; } }
+  function remove() { closePop(); if (resc) { resc.remove(); resc = null; } if (astc) { astc.remove(); astc = null; } if (top) { top.remove(); top = null; } if (bar) { bar.remove(); bar = null; } }
   // "On this rock" sits on its own top right, left of the SWAY balance (Mark, 18 Nov: too many cards along the bottom; the game's pop-ups covered it top centre).
   let top = null;
   function drawTop() {
@@ -320,7 +408,7 @@
         (d.w ? '<div class="w">' + esc(d.w) + '</div>' : '') +
         '</div><div class="base"><i></i><i></i><i></i><i></i></div></div>';
     }).join('');
-    drawTop();
+    drawTop(); drawRes();
     bar.querySelectorAll('[data-k]').forEach(t => {
       if (t.dataset.k === 'weapons') return;
       t.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); go(e.target.closest('[data-fin]') ? 'fin' : t.dataset.k); });
@@ -377,7 +465,7 @@
   });
   chrome.storage.onChanged.addListener((ch, area) => {
     if (area === 'sync' && ch.deckStrip) { on = ch.deckStrip.newValue !== false; on ? build() : remove(); }
-    if (area === 'sync' && ch.deckAutoHide) { autoHide = ch.deckAutoHide.newValue !== false; if (bar) bar.classList.toggle('ah', autoHide); if (top) top.classList.toggle('ah', autoHide); if (astc) astc.classList.toggle('ah', autoHide); }
+    if (area === 'sync' && ch.deckAutoHide) { autoHide = ch.deckAutoHide.newValue !== false; if (bar) bar.classList.toggle('ah', autoHide); if (top) top.classList.toggle('ah', autoHide); if (astc) astc.classList.toggle('ah', autoHide); if (resc) resc.classList.toggle('ah', autoHide); }
     if (area === 'sync' && ch.rockHidePlanned) { hidePlanned = !!ch.rockHidePlanned.newValue; drawTop(); listPop(); }
     if (area === 'sync' && ch.extraRocks) { extraIds = Array.isArray(ch.extraRocks.newValue) ? ch.extraRocks.newValue.map(Number).filter(n => n > 0) : []; shareExtra(); drawAst(); listAst(); }
     if (area === 'sync' && ch.rockOrder && Array.isArray(ch.rockOrder.newValue)) { order = ch.rockOrder.newValue; listPop(); }

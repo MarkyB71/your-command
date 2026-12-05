@@ -93,7 +93,12 @@
         const c = colourOf(b, now), B = b.Building || {};
         (out[L.ast] = out[L.ast] || new Map()).set(L.lot, c);
         const seen = (ls[L.ast] = ls[L.ast] || new Map());
-        if (!seen.has(b.id)) seen.set(b.id, { id: b.id, lot: L.lot, t: BT[B.buildingType] || 'Building', st: B.status, n: (b.Name && b.Name.name) || '', c: c || '' });
+        if (!seen.has(b.id)) {
+          const e = { id: b.id, lot: L.lot, t: BT[B.buildingType] || 'Building', st: B.status, n: (b.Name && b.Name.name) || '', c: c || '' };
+          // 0.7.8 testing: what's in each working warehouse / tank farm, for the deck strip's Resources card (Mark, 5 Dec)
+          if ((B.buildingType === 1 || B.buildingType === 10) && B.status === 3) { const st = {}; (b.Inventories || []).forEach(i => (i.contents || []).forEach(x => { if (x && x.product && x.amount) st[x.product] = (st[x.product] || 0) + x.amount; })); e.s = st; }
+          seen.set(b.id, e);
+        }
       });
     });
     mine = out;

@@ -3,6 +3,9 @@
 The browser extension for https://your-command.adalia.academy and the Influence game.
 Newest first. Get it from the [Chrome Web Store](https://chromewebstore.google.com/detail/pbiobnkpgohjcpednldpopbkedlhgpcd) – updates arrive automatically.
 
+## 0.7.8 – testing
+- **Resources card** – a new card at the top of the game, left of the Buildings card. It adds up everything in your working warehouses and tank farms on the rock on screen. Click an item to see which storage holds it, and click a storage to jump to it in the game. Nothing is sent to the game.
+
 ## 0.7.7 – 5 Dec 2026
 - **Lighter on the game** – the extension's helpers (deck strip, food and fuel bars, ships in flight, map tags) now pause while the game tab is hidden, and the map rings stop checking when tags and markets are both switched off. Nothing looks different.
 
