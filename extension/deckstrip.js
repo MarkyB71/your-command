@@ -125,7 +125,7 @@
 #yic-restop.ah::before{content:'RESOURCES';position:absolute;top:-10px;left:50%;transform:translateX(-50%);padding:4px 18px 5px;font:700 9px/1 system-ui,sans-serif;letter-spacing:.18em;color:#57d5ff;text-shadow:0 0 6px #57d5ff;white-space:nowrap;
  background:linear-gradient(0deg,#1f2a38,#0d131b);border-bottom:2px solid #57d5ff;box-shadow:0 3px 8px -4px #57d5ff;clip-path:polygon(0 0,100% 0,92% 100%,8% 100%);transition:opacity .25s}
 #yic-restop.ah:hover::before,#yic-restop.ah.open::before{opacity:0}
-#yic-restop.ah::before{left:auto;right:0;transform:none}
+#yic-restop.ah::before{left:auto;right:-128px;transform:none} /* tab sits just left of the BUILDINGS tab (Mark, 5 Dec) */
 #yic-pop .r{display:flex;align-items:center;gap:6px;padding:3px 5px;border-radius:3px;cursor:pointer}
 #yic-pop .r:hover{background:rgba(87,213,255,.14)}
 #yic-pop .r span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
