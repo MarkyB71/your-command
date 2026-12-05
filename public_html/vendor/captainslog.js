@@ -51,7 +51,7 @@
   // Saved in this browser only. (First try sat in pages/workload.js and followed the old Today's workload view – fixed 29 Nov.)
   const SPKEY = 'sk_bridge_start';
   const spGet = () => { try { return localStorage.getItem(SPKEY) === 'log' ? 'log' : 'map'; } catch (e) { return 'map'; } };
-  let on = spGet() === 'log', tab = 'today', sdTick = 0, lastRock = null, scrollY = 0, rolled = false, passChair = false, todayTop = 0, todayAst = ''; // todayAst: Today tab's own rock ('' = all) // tab: 'notes' (sticky notes) or 'log' (everything done in the game)
+  let on = spGet() === 'log', tab = 'today', sdTick = 0, lastRock = null, scrollY = 0, passChair = false, todayTop = 0, todayAst = ''; // todayAst: Today tab's own rock ('' = all) // tab: 'notes' (sticky notes) or 'log' (everything done in the game)
 
   const CSS = `
 .cl-scr{box-sizing:border-box;position:relative;display:flex;flex-direction:column;height:clamp(320px,52vh,600px);padding:30px 16px 14px;clip-path:polygon(3% 0,97% 0,100% 12%,100% 100%,0 100%,0 12%);background:repeating-linear-gradient(0deg,rgba(143,227,255,.03) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 0,#0d1825,#05080d 75%);font-size:14px;line-height:1.4;color:#c4cdd9}

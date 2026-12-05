@@ -193,13 +193,12 @@
       h += `<div class="card"><div class="src">${M.res ? 'None of your extractor lots without a sample has any ' + esc(k.pname(M.res)) + '.' : 'Every one of your extractor lots has a sample to mine or one being taken.'}</div></div>`;
     }
     const used = []; calls.forEach((c) => { if (!used.some((u) => u.c.id === c.crew.id)) used.push({ c: c.crew, rock: c.e.rock, n: 0 }); used.find((u) => u.c.id === c.crew.id).n++; });
-    let feeds = [], fl = [];
+    let feeds = [];
     {
       const fr = FB.rows(used.map((u) => ({ c: u.c, rock: u.rock, key: u.c.id, note: ' · ' + u.n + ' sample' + (u.n === 1 ? '' : 's') })), { state: M.feed, attr: 'data-cfeed' });
       feeds = fr.calls;
       if (used.length) h += FB.card(fr.html, 'the samples start');
     }
-    if (false && used.length) h += `<div class="card"><h2><span class="n">🍽</span>Feed the crews</h2>${fl.join('')}<div class="hint">Feeding goes in the same wallet approval, before the samples start. Well-fed crews work faster.</div></div>`;
     M.feeds = feeds; M.Q = Q;
     M.calls = calls; M.fcalls = fcalls;
     if (rows.length || ready.length) {

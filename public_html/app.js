@@ -221,7 +221,7 @@ var CMT={"28":["Navigator","+2% propellant speed"],"29":["Dietitian","10% less f
 var CMC={1:'Pilot',2:'Engineer',3:'Miner',4:'Merchant',5:'Scientist'};
 function fillFacesIn(m){if(!m.querySelector('img[data-face]'))return;import('./vendor/faces.js?v=1').then(f=>f.fillFaces(m,D.crewmates||{})).catch(()=>{})}
 
-function crewTraits(c){const cm=D.crewmates||{};return '<div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">'+(c.roster||[]).map(id=>{const x=cm[id]||{};const tr=(x.impactful||[]).map(t=>CMT[t]).filter(Boolean);return '<div style="width:150px;flex:none;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:6px;border:1px solid #2a3648;border-radius:8px;background:#0f141c"><img data-face="'+id+'" src="cimg.php?id='+id+'&s=1" alt="" loading="lazy" style="width:72px;height:96px;object-fit:cover;object-position:50% 0;border-radius:6px;border:1px solid #2a3648;background:#000"><b>'+esc((c.mn&&c.mn[id])||('Crewmate #'+id))+'</b><span style="color:var(--accent)">'+esc(CMC[x.class]||'')+'</span>'+(tr.length?'<span class="a" style="font-size:12px">'+tr.map(t=>esc(t[0])+' – '+esc(t[1])).join('<br>')+'</span>':'')+'</div>'}).join('')+'</div>';return (c.roster||[]).map(id=>{const x=cm[id]||{};const tr=(x.impactful||[]).map(t=>CMT[t]).filter(Boolean);return '<div style="padding:2px 0;display:flex;gap:10px;align-items:flex-start"><img data-face="'+id+'" src="cimg.php?id='+id+'&s=1" alt="" loading="lazy" style="width:54px;height:72px;object-fit:cover;object-position:50% 0;border-radius:6px;border:1px solid #2a3648;background:#000;flex:none"><div><b>'+esc((c.mn&&c.mn[id])||('Crewmate #'+id))+'</b> <span style="color:var(--accent)">'+esc(CMC[x.class]||'')+'</span>'+(tr.length?'<br><span class="a">'+tr.map(t=>esc(t[0])+' – '+esc(t[1])).join('<br>')+'</span>':'')+'</div></div>'}).join('')||'0'}
+function crewTraits(c){const cm=D.crewmates||{};return '<div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">'+(c.roster||[]).map(id=>{const x=cm[id]||{};const tr=(x.impactful||[]).map(t=>CMT[t]).filter(Boolean);return '<div style="width:150px;flex:none;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:6px;border:1px solid #2a3648;border-radius:8px;background:#0f141c"><img data-face="'+id+'" src="cimg.php?id='+id+'&s=1" alt="" loading="lazy" style="width:72px;height:96px;object-fit:cover;object-position:50% 0;border-radius:6px;border:1px solid #2a3648;background:#000"><b>'+esc((c.mn&&c.mn[id])||('Crewmate #'+id))+'</b><span style="color:var(--accent)">'+esc(CMC[x.class]||'')+'</span>'+(tr.length?'<span class="a" style="font-size:12px">'+tr.map(t=>esc(t[0])+' – '+esc(t[1])).join('<br>')+'</span>':'')+'</div>'}).join('')+'</div>'}
 var CBA={"1":{"c":3,"d":{"13":0.01},"t":{"31":0.1}},"2":{"c":3,"d":null,"t":{"50":0.05}},"3":{"c":0,"d":{"6":0.0125,"13":0.005},"t":{"47":0.05}},"4":{"c":3,"d":{"13":0.01},"t":null},"5":{"c":2,"d":{"13":0.01},"t":{"49":0.05}},"6":{"c":0,"d":null,"t":{"32":0.05}},"7":{"c":1,"d":{"1":0.01,"13":0.01},"t":{"28":0.02}},"8":{"c":2,"d":{"9":0.0125,"13":0.0075},"t":{"30":0.05}},"9":{"c":2,"d":{"9":0.0125,"13":0.0075},"t":null},"10":{"c":5,"d":{"10":0.025,"13":0.0075},"t":null},"11":{"c":4,"d":null,"t":null},"13":{"c":5,"d":null,"t":null},"14":{"c":0,"d":{"11":0.05},"t":{"29":0.1}},"17":{"c":4,"d":{"12":0.05,"13":0.025},"t":null},"18":{"c":1,"d":{"1":0.01},"t":{"41":0.02}},"19":{"c":0,"d":{"6":0.0125},"t":null},"20":{"c":2,"d":{"9":0.0125,"13":0.005},"t":null}};
 var CBS=[0.5,1,1.25,1.375,1.4375,1.46875];
 function crewMult(aid,ms){const A=CBA[aid];let m=1,cm=0;ms.forEach(x=>{if(!x)return;if(A.c&&x.class===A.c)cm++;const t=x.title;if(A.d&&t>=1&&t<=65){const dep=(t-1)%13+1,tier=Math.floor((t-1)/13)+1+(x.coll===1?0.5:0);if(A.d[dep])m+=A.d[dep]*tier}(x.impactful||[]).forEach(i=>{if(A.t&&A.t[i])m+=A.t[i]})});if(A.c)m*=CBS[Math.min(cm,5)];return m}
@@ -268,26 +268,8 @@ const bthumb=(n,w,h)=>{const t=Object.keys(BT).find(k=>BT[k]===n);return t?'<spa
 const BT={1:'Warehouse',2:'Extractor',3:'Refinery',4:'Bioreactor',5:'Factory',6:'Shipyard',7:'Spaceport',8:'Marketplace',9:'Habitat',10:'Tank Farm'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const say=m=>{document.body.innerHTML=m;siteHeader()};
-const SITE='https://adalia.academy/';
-const NAV=[['Home',SITE],['About Influence',SITE+'about_influence/'],['Main Campus',SITE+'main-campus/'],['Student Library',SITE+'libraries/'],['Tutorials',SITE+'tutorialv1/']];
-function siteHeader(){
- const d=document;
- {const o=d.getElementById('aa-head');if(o)o.remove();return} // Adalia Academy bar removed for now (site rebuild being discussed)
- if(!d.getElementById('aa-font')){const l=d.createElement('link');l.id='aa-font';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Jura:wght@300;400;500&display=swap';d.head.appendChild(l)}
- if(!d.getElementById('aa-css')){const st=d.createElement('style');st.id='aa-css';st.textContent=
-  'body{padding:0!important}.aa{background:#000;padding:10px 10px 0;font-family:Jura,sans-serif}'+
-  '.aa a{text-decoration:none}'+
-  '.aa-logo{display:block;border:1px solid #036189;padding:10px 0 8px;text-align:center;color:#0a8fc7;font-weight:300;line-height:.9;letter-spacing:-2px;font-size:clamp(34px,5vw,57px)}'+
-  '.aa-logo span{display:block}.aa-logo span+span{padding-left:1.6em}'+
-  '.aa-nav{display:flex;flex-wrap:wrap;justify-content:space-around;gap:4px 18px;border:1px solid #036189;margin-top:6px;padding:6px 10px}'+
-  '.aa-nav a{color:#fbfbfb;font-size:clamp(15px,1.8vw,22px);padding:2px 4px}.aa-nav a:hover{color:#0a8fc7}'+
-  '.aa-nav a.home:before{content:"\\2190  "}';
-  d.head.appendChild(st)}
- const old=d.getElementById('aa-head');if(old)old.remove();
- const h=d.createElement('div');h.className='aa';h.id='aa-head';
- h.innerHTML='<a class="aa-logo" href="'+SITE+'" title="Back to Adalia Academy"><span>ADALIA.</span><span>ACADEMY</span></a><nav class="aa-nav">'+NAV.map((n,i)=>'<a'+(i?'':' class="home"')+' href="'+n[1]+'">'+n[0]+'</a>').join('')+'</nav>';
- d.body.prepend(h);
-}
+// Adalia Academy bar removed for now (site rebuild being discussed) – this just clears any old copy. The old bar code is in git history (before 5 Dec 2026).
+function siteHeader(){const o=document.getElementById('aa-head');if(o)o.remove()}
 
 const LS='influenceStockWallet';
 const getSaved=()=>{try{return localStorage.getItem(LS)||''}catch(e){return ''}};
