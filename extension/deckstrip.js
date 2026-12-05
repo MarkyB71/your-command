@@ -107,7 +107,14 @@
 #yic-pop .add input{flex:1;min-width:0;box-sizing:border-box;padding:4px 6px;border-radius:4px;border:1px solid #2a3646;background:#05090e;color:#e6ebf2;font:12px system-ui,sans-serif}
 #yic-pop .add button{cursor:pointer;padding:3px 10px;border-radius:4px;border:1px solid #57d5ff;background:rgba(87,213,255,.12);color:#57d5ff;font:700 11px system-ui,sans-serif}
 #yic-pop .msg{min-height:14px;margin-top:3px;font-size:11px;color:#ff7a7a}
-/* 0.7.8: each tab sits centred over its own card, so hovering a tab opens the card right under it (Mark, 5 Dec: "more uniform") */
+/* 0.7.8: tucked away, the three tabs sit side by side and each card opens centred right under its own tab (Mark, 5 Dec).
+   The hidden cards overlap, so only the tab catches the mouse until its card is showing. */
+#yic-restop.ah{width:110px;right:534px}
+#yic-rocktop.ah{width:110px;right:422px}
+#yic-asttop.ah{width:110px;right:310px}
+#yic-restop.ah .scr,#yic-rocktop.ah .scr,#yic-asttop.ah .scr{position:absolute;top:0;left:50%;width:230px;margin-left:-115px;pointer-events:none}
+#yic-restop.ah:hover .scr,#yic-restop.ah.open .scr,#yic-rocktop.ah:hover .scr,#yic-rocktop.ah.open .scr,#yic-asttop.ah:hover .scr,#yic-asttop.ah.open .scr{pointer-events:auto}
+#yic-restop.ah,#yic-rocktop.ah,#yic-asttop.ah{height:62px}
 /* 0.7.8 testing: Resources card (Mark, 5 Dec) – same look as Buildings, left of it */
 #yic-restop{position:fixed;top:10px;right:718px;width:230px;z-index:50;font-family:system-ui,sans-serif;cursor:pointer}
 #yic-restop .scr{box-sizing:border-box;height:62px;padding:4px 8px;border-radius:2px 2px 6px 6px;overflow:hidden;background:linear-gradient(0deg,rgba(255,255,255,.03),rgba(0,0,0,.2)),repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px),#0a1119;
