@@ -18,9 +18,10 @@
 .shop-btn:hover,.shop-btn:focus-visible,.shop-btn.on{background:#ffd24a;color:#1a1400}
 .brs-shop{position:relative;height:clamp(320px,52vh,600px);overflow:auto;padding:46px 16px 14px;clip-path:polygon(3% 0,97% 0,100% 12%,100% 100%,0 100%,0 12%);background:repeating-linear-gradient(0deg,rgba(255,210,74,.03) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 0,#1a1608,#05080d 75%);font-size:13px;scrollbar-color:#2c3a4c transparent}
 .brs-shop h2{font-size:16px;color:#ffd24a;letter-spacing:.04em;margin:14px 0 6px}
-.brs-shop .sh-bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:0 0 8px}
-.brs-shop .sh-bar label{display:flex;gap:6px;align-items:center;color:#c4cdd9;cursor:pointer}
-.brs-shop .sh-bar input{width:16px;height:16px;cursor:pointer}
+.brs-shop .sh-bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:flex-start;margin:0 0 8px}
+.brs-shop .sh-bar label{display:inline-flex!important;flex:none!important;width:auto!important;gap:6px;align-items:center;color:#c4cdd9;cursor:pointer;margin:0!important;padding:0!important;white-space:nowrap}
+.brs-shop .sh-bar input{flex:none!important;width:16px!important;min-width:0!important;height:16px;margin:0!important;padding:0!important;cursor:pointer}
+.brs-shop .sh-seg{display:inline-flex;margin-left:auto}
 .brs-shop .sh-seg button{all:unset;cursor:pointer;padding:4px 10px;border:1px solid #6b5a24;color:#c4cdd9;font-size:12px}
 .brs-shop .sh-seg button:first-child{border-radius:6px 0 0 6px}.brs-shop .sh-seg button:last-child{border-radius:0 6px 6px 0;border-left:0}
 .brs-shop .sh-seg button.on{background:#ffd24a;color:#1a1400;border-color:#ffd24a}
@@ -40,7 +41,8 @@
   const procsBy = () => { const m = {}; (window.YICPROCS || []).forEach((r) => { m[r[0]] = r; }); return m; };
   function needs(src) {
     const y = Y(), D = y.D || {}, out = []; // {rock, p, a, from}
-    const add = (rock, inp, from, mul) => { if (!rock || !inp) return; for (const p in inp) { const a = inp[p] * (mul || 1); if (a > 0) out.push({ rock: +rock, p: String(p), a, from }); } };
+    const rockId = (r) => { if (r == null || r === '') return 0; if (/^\d+$/.test(String(r))) return +r; const a = (y.asts || []).find((x) => x.name === r), o = (D.owned || []).find((x) => x.Name && x.Name.name === r); return a ? +a.id : o ? +o.id : 0; };
+    const add = (rock, inp, from, mul) => { rock = rockId(rock); if (!rock || !inp) return; for (const p in inp) { const a = inp[p] * (mul || 1); if (a > 0) out.push({ rock, p: String(p), a, from }); } };
     // Production plans (Logistics Hub › Production): inputs for the runs not started yet, leaving out what the plan makes itself
     if (src.plans) {
       let plans = []; try { plans = JSON.parse(localStorage.getItem('sk_prod_plans') || '[]'); } catch (e) {}
