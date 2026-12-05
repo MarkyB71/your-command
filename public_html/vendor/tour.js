@@ -276,7 +276,6 @@
   // 🧭 Hub tour button beside "Check the game again" in the Hub's header
   // ONE 🧭 Tour button in the Hub (Mark, 30 Nov: "too many tours") – LIVE 30 Nov. On the Hub's main screen
   // (What needs doing) it gives the Hub tour then What needs doing; on any other console, that console's tour.
-  const BETA = true; // live 30 Nov 2026 (was ?beta=1 only)
   const one = (L) => L.map((x) => x.b ? Object.assign({}, x, { b: x.b.replace(/press 🧭 Tour this console/g, 'press 🧭 Tour').replace(/press Tour this console/g, 'press 🧭 Tour') }) : x);
   function oneTour() { const m = hubMode(); start(one(m === 'home' || !CONSOLE[m] ? HUB.slice(0, -1).filter((x) => x.s !== '#dk-ov .lb-chair').concat(CONSOLE.home) : CONSOLE[m])); }
   function hubBtn() {
@@ -284,22 +283,12 @@
     if (!rc || document.getElementById('yt-hbtn')) return;
     css();
     const b = document.createElement('button');
-    b.id = 'yt-hbtn'; b.type = 'button'; b.className = rc.className; b.textContent = BETA ? '🧭 Tour' : '🧭 Hub tour'; b.title = BETA ? 'A quick tour – of the whole Hub here, or of the console you have open' : 'Take a quick tour of the Logistics Hub';
+    b.id = 'yt-hbtn'; b.type = 'button'; b.className = rc.className; b.textContent = '🧭 Tour'; b.title = 'A quick tour – of the whole Hub here, or of the console you have open';
     b.style.marginLeft = '6px';
-    b.addEventListener('click', (e) => { e.stopPropagation(); if (BETA) oneTour(); else start(HUB); });
+    b.addEventListener('click', (e) => { e.stopPropagation(); oneTour(); });
     rc.after(b);
   }
-  // 🧭 Tour this console – in the Hub header beside 🧭 Hub tour (Mark, 29 Nov: on the viewscreen it covered the page)
-  function conBtn() {
-    const hb = document.getElementById('yt-hbtn');
-    if (BETA || !hb || document.getElementById('yt-cbtn')) return;
-    const b = document.createElement('button');
-    b.id = 'yt-cbtn'; b.type = 'button'; b.className = hb.className; b.textContent = '🧭 Tour this console'; b.title = 'A quick tour of the console on the viewscreen';
-    b.style.marginLeft = '6px';
-    b.addEventListener('click', (e) => { e.stopPropagation(); start(CONSOLE[hubMode()] || CONSOLE.home); });
-    hb.after(b);
-  }
-  setInterval(() => { btn(); hubBtn(); conBtn(); }, 1000);
+  setInterval(() => { btn(); hubBtn(); }, 1000);
   // first visit: wait for the decks to load, then offer the tour once
   const t0 = Date.now();
   const wait = setInterval(() => {

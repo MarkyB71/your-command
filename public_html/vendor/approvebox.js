@@ -23,9 +23,8 @@
 
   // ⏳ (Mark, 2 Dec 20:02 – LIVE 2 Dec 2026) hold the button while the last approval isn't all showing in the game yet –
   // the 📡 Sent list stays too, so the player can see what was just sent. Finish all has its own (live).
-  const HOLD = true; // LIVE 2 Dec 2026 (tested on ?beta=1)
   function holdFor(kind) {
-    if (!HOLD || !window.YICSENT || !window.YICSENT.state) return '';
+    if (!window.YICSENT || !window.YICSENT.state) return '';
     const h = window.YICSENT.state(kind);
     return h.s === 'wait' ? '⏳ WAITING FOR THE GAME TO SHOW YOUR LAST APPROVAL (' + h.got + ' OF ' + h.n + ')…' : '';
   }

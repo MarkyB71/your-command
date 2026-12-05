@@ -175,11 +175,9 @@
   // 📌 Start page (Mark, 29 Nov – LIVE 29 Nov 2026, tested on ?beta=1 – Mark): each player picks which screen the Hub opens on.
   // Saved in this browser only (localStorage) – nothing held on the server.
   const SPKEY = 'sk_hub_start', SPOK = ['home', 'tidy', 'feed', 'make', 'ship', 'mine', 'core', 'fin'];
-  const SPBETA = true;
   function startGet() { try { const v = localStorage.getItem(SPKEY); return SPOK.includes(v) ? v : ''; } catch (e) { return ''; } }
   function startPin(lb, mode, render) {
     let b = lb.querySelector('.lb-pin');
-    if (!SPBETA) { if (b) b.remove(); return; }
     if (!b) {
       b = document.createElement('button'); b.type = 'button'; b.className = 'lb-pin';
       b.style.cssText = 'all:unset;box-sizing:border-box;position:absolute;z-index:3;right:16px;bottom:12px;cursor:pointer;padding:4px 10px;border-radius:7px;border:1px solid #6b4e24;background:rgba(20,14,6,.92);color:#ffd28a;font:600 12px/1.2 system-ui,sans-serif';
@@ -207,7 +205,7 @@
   // called at the top of dock.js render(): draws the bridge, returns the viewscreen to draw the tool into
   function screen(main, S, render) {
     if (!document.getElementById('lb-css')) { const st = document.createElement('style'); st.id = 'lb-css'; st.textContent = CSS; document.head.appendChild(st); }
-    if (!S.mode) S.mode = (SPBETA && startGet()) || 'tidy'; // Storage opens first (LIVE 21 Nov 2026) unless the player picked a 📌 start page
+    if (!S.mode) S.mode = startGet() || 'tidy'; // Storage opens first (LIVE 21 Nov 2026) unless the player picked a 📌 start page
     const mode = S.mode === 'ship' || S.mode === 'feed' || S.mode === 'home' || S.mode === 'tidy' || (S.mode === 'mine' && window.YICMINE) || (S.mode === 'core' && window.YICCORE) || (S.mode === 'fin' && window.YICFINALL) ? S.mode : 'make';
     let lb = main.querySelector('.lb');
     if (!lb) {

@@ -12,7 +12,6 @@
   // 🗒️ Sticky from anywhere (Mark, 29 Nov 2026 – LIVE 29 Nov, tested on ?beta=1): window.YICSTK(text, rock, label) gives the HTML of a small
   // 🗒️ button (empty string when not in test); one click handler below puts a to-do note on Skippys Sticky Wall.
   // rock = asteroid id or name (or nothing). Saved in this browser only, like the wall itself.
-  const STKON = true;
   const stkRock = (r) => {
     if (r == null || r === '') return [null, null];
     let own = []; try { own = (window.YIC && window.YIC.D && window.YIC.D.owned) || []; } catch (e) {}
@@ -42,7 +41,7 @@
   const STKCSS = '.yic-stkl{display:inline-flex!important;align-items:center!important;gap:4px!important;width:auto!important;min-width:0!important;height:auto!important;margin:2px 4px!important;padding:3px 10px!important;font:700 12.5px/1.2 system-ui,sans-serif!important;color:#ffd94f!important;background:rgba(255,217,79,.1)!important;border:1px solid #ffd94f!important;border-radius:6px!important;box-shadow:0 0 8px -2px rgba(255,217,79,.55)!important;cursor:pointer!important;white-space:nowrap!important;vertical-align:middle!important;align-self:center!important;text-transform:none!important;letter-spacing:normal!important;flex:none!important}.yic-stkl:hover{background:rgba(255,217,79,.22)!important;box-shadow:0 0 12px -1px rgba(255,217,79,.8)!important}';
   window.YICSTKCSS = () => { try { if (document.getElementById('yic-stk-css')) return; const st = document.createElement('style'); st.id = 'yic-stk-css'; st.textContent = STKCSS; (document.body || document.documentElement).appendChild(st); } catch (e) {} };
   const stkEsc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  window.YICSTK = (text, rock, label) => STKON && text ? (window.YICSTKCSS(), '') + '<button type="button" class="yic-stk yic-stkl" data-stk="' + stkEsc(text) + '" data-stkr="' + stkEsc(rock == null ? '' : rock) + '" title="Put this on Skippys Sticky Wall as a to-do">🗒️' + (label === '' ? '' : ' ' + stkEsc(label || 'Sticky')) + '</button>' : '';
+  window.YICSTK = (text, rock, label) => text ? (window.YICSTKCSS(), '') + '<button type="button" class="yic-stk yic-stkl" data-stk="' + stkEsc(text) + '" data-stkr="' + stkEsc(rock == null ? '' : rock) + '" title="Put this on Skippys Sticky Wall as a to-do">🗒️' + (label === '' ? '' : ' ' + stkEsc(label || 'Sticky')) + '</button>' : '';
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('button.yic-stk'); if (!b) return;
     e.preventDefault(); e.stopPropagation();
@@ -237,7 +236,6 @@
   }; // note showing its "which building?" picker
   // 🧮 Sticky Wall transport lists (Fristy, 23 Nov – LIVE 29 Nov 2026): boxes on the same rock share its stock in
   // board order – each box only counts what the boxes before it haven't already used. And 📦 can add several at once.
-  const STK = true; // LIVE 29 Nov 2026 (was ?beta=1)
   const inpOf = (x) => {
     if (x.kind === 'proc') { const pr = procs().find((q) => q[0] === x.proc), n = Math.max(1, +x.runs || 1); if (!pr) return null; const o = {}; Object.keys(pr[2]).forEach((p) => { o[p] = pr[2][p] * n; }); return o; }
     if (x.kind === 'needs') { const BL = window.YICBL; return BL && BL[x.bld] ? BL[x.bld][1] : null; }
@@ -247,7 +245,7 @@
   let NO = {}; // box number on its rock (board order) – "1 of 6" (Mark, 29 Nov)
   const usedBefore = (all) => {
     const run = {}, out = {}; NO = {};
-    if (!STK) return out;
+    
     all.forEach((x) => {
       if ((x.kind !== 'needs' && x.kind !== 'proc') || !x.rock) return;
       const r = run[x.rock] || (run[x.rock] = {});
@@ -355,7 +353,7 @@
     const all = load(), done = all.filter((x) => x.done).length, UB = usedBefore(all);
     const R = rocks(), opts = (sel) => '<option value="">No rock</option>' + R.map((r) => '<option value="' + r.id + '"' + (sel === r.id ? ' selected' : '') + '>' + esc(r.name) + '</option>').join('');
     const needCard = (x) => '<div class="cl-note cl-need" data-n="' + esc(x.id) + '" style="left:' + (x.x || 0) + '%;top:' + (x.py != null ? x.py + 'px' : (x.y || 0) + '%') + ';--rot:0deg' + (x.rock ? ';--rc:' + rockCol(x.rock, R) : '') + '">' +
-      '<span class="rk">' + esc((R.find((r) => r.id === x.rock) || {}).name || x.rockName || '') + (STK && NO[x.id] && NO[x.rock] > 1 ? ' · ' + NO[x.id] + ' of ' + NO[x.rock] : '') + '</span><span class="t">' + (x.kind === 'proc' ? '⚙ ' + esc(x.proc) + ' <i class="nd-x">× ' + (+x.runs || 1) + (((procs().find((q) => q[0] === x.proc) || [])[1]) ? ' · ' + PT[procs().find((q) => q[0] === x.proc)[1]] : '') + '</i>' : (x.kind === 'total' ? '🧮 Total for the rock' : '📦 ' + esc(bName(x.bld)))) + '</span>' + needsBody(x, UB[x.id]) +
+      '<span class="rk">' + esc((R.find((r) => r.id === x.rock) || {}).name || x.rockName || '') + (NO[x.id] && NO[x.rock] > 1 ? ' · ' + NO[x.id] + ' of ' + NO[x.rock] : '') + '</span><span class="t">' + (x.kind === 'proc' ? '⚙ ' + esc(x.proc) + ' <i class="nd-x">× ' + (+x.runs || 1) + (((procs().find((q) => q[0] === x.proc) || [])[1]) ? ' · ' + PT[procs().find((q) => q[0] === x.proc)[1]] : '') + '</i>' : (x.kind === 'total' ? '🧮 Total for the rock' : '📦 ' + esc(bName(x.bld)))) + '</span>' + needsBody(x, UB[x.id]) +
       '<span class="ft"><span style="flex:1"></span><button type="button" class="ln" data-ln="' + esc(x.id) + '" title="Link to another note">🔗</button><button type="button" class="rm" data-rm="' + esc(x.id) + '" title="Remove this box">✕</button></span></div>';
     const note = (x) => (x.kind === 'needs' || x.kind === 'proc' || x.kind === 'total') ? needCard(x) : '<div class="cl-note' + (x.done ? ' done' : '') + (linkFrom === x.id ? ' linking' : '') + '" data-n="' + esc(x.id) + '" title="' + (x.done ? 'Done ' + day(x.doneAt) : 'Added ' + day(x.added)) + '" style="left:' + (x.x || 0) + '%;top:' + (x.py != null ? x.py + 'px' : (x.y || 0) + '%') + ';--rot:' + (x.rot || 0) + 'deg' + (x.rock ? ';--rc:' + rockCol(x.rock, R) : '') + (needsFor === x.id || procFor === x.id ? ';z-index:60' : '') + '">' +
       (x.rock ? '<span class="rk">' + esc((R.find((r) => r.id === x.rock) || {}).name || x.rockName || 'Asteroid #' + x.rock) + '</span>' : '') +
@@ -364,11 +362,11 @@
       '<input type="checkbox" data-id="' + esc(x.id) + '"' + (x.done ? ' checked' : '') + ' title="' + (x.done ? 'Not done after all' : 'Tick when done') + '">' +
       (x.rock ? '<button type="button" class="nd" data-nd="' + esc(x.id) + '" title="Show what a building still needs on this rock">📦</button>' : '') +
       (x.rock ? '<button type="button" class="nd" data-pr="' + esc(x.id) + '" title="Show what a process still needs on this rock">⚙</button>' : '') +
-      (x.rock && STK ? '<button type="button" class="nd" data-tot="' + esc(x.id) + '" title="Add a total box: everything all the boxes on this rock still need">🧮</button>' : '') +
+      (x.rock ? '<button type="button" class="nd" data-tot="' + esc(x.id) + '" title="Add a total box: everything all the boxes on this rock still need">🧮</button>' : '') +
       ('<button type="button" class="ln" data-ed="' + esc(x.id) + '" title="' + (editFor === x.id ? 'Save' : 'Edit this note') + '">' + (editFor === x.id ? '✓' : '✎') + '</button>') +
       '<button type="button" class="ln" data-ln="' + esc(x.id) + '" title="Link to another note – then click the other note">🔗</button>' +
       (procFor === x.id ? '<span class="ndp"><input list="cl-procs" data-prn="' + esc(x.id) + '" placeholder="Type to search processes…" value="' + esc(guessP(x.text)) + '"><input type="number" min="1" max="9999" value="1" data-prr="' + esc(x.id) + '" title="How many runs" style="flex:0 0 70px">runs<span style="flex:1"></span><button type="button" data-prgo="' + esc(x.id) + '">Show</button></span>' : '') +
-      (needsFor === x.id ? '<span class="ndp"><select data-ndb="' + esc(x.id) + '">' + BTYPES.map((k) => '<option value="' + k + '"' + (k === guessB(x.text) ? ' selected' : '') + '>' + esc(bName(k)) + '</option>').join('') + '</select>' + (STK ? '<input type="number" min="1" max="20" value="1" data-ndc="' + esc(x.id) + '" title="How many of this building" style="flex:0 0 56px">' : '') + '<button type="button" data-ndgo="' + esc(x.id) + '">Show</button></span>' : '') +
+      (needsFor === x.id ? '<span class="ndp"><select data-ndb="' + esc(x.id) + '">' + BTYPES.map((k) => '<option value="' + k + '"' + (k === guessB(x.text) ? ' selected' : '') + '>' + esc(bName(k)) + '</option>').join('') + '</select>' + ('<input type="number" min="1" max="20" value="1" data-ndc="' + esc(x.id) + '" title="How many of this building" style="flex:0 0 56px">') + '<button type="button" data-ndgo="' + esc(x.id) + '">Show</button></span>' : '') +
       '<button type="button" class="rm" data-rm="' + esc(x.id) + '" title="Remove this note">✕</button></span></div>';
     scr.innerHTML = '<div class="cl-head"><div class="cl-roll">📋 Captain\'s log ▾</div><div class="cl-bar"><div class="h"><b>📋 Captain\'s log</b><span>Saved in this browser only</span></div>' + TABS() +
       '<div class="cl-act"><form class="cl-add"><input type="text" maxlength="200" placeholder="e.g. Build a Habitat on TRCS CMS" aria-label="New note">' + (R.length ? '<select aria-label="Rock">' + opts(lastRock) + '</select>' : '') + '<button type="submit">Add</button></form>' +
@@ -439,7 +437,7 @@
     scr.querySelectorAll('button[data-ndgo]').forEach((b) => b.addEventListener('click', () => {
       const a = load(), x = a.find((y) => y.id === b.dataset.ndgo), sel = scr.querySelector('select[data-ndb="' + b.dataset.ndgo + '"]');
       if (!x || !sel) return;
-      const cnt = STK ? Math.max(1, Math.min(20, Math.round(+((scr.querySelector('input[data-ndc="' + b.dataset.ndgo + '"]') || {}).value) || 1))) : 1, L = loadL();
+      const cnt = Math.max(1, Math.min(20, Math.round(+((scr.querySelector('input[data-ndc="' + b.dataset.ndgo + '"]') || {}).value) || 1))), L = loadL();
       // several of the same building land almost on top of each other – drag them apart to see them all (Fristy)
       for (let i = 0; i < cnt; i++) {
         const id = Date.now().toString(36) + i + Math.random().toString(36).slice(2, 6);
