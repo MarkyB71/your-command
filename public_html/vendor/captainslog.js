@@ -581,7 +581,6 @@
     const h = map && map.style.display !== 'none' ? map.offsetHeight : 0;
     if (h > 0) scr.style.height = h + 'px';
     if (map) map.style.display = 'none';
-    rolled = false; // header starts rolled down each time the log opens
     plate.textContent = "CAPTAIN'S LOG";
     if (btn) btn.classList.add('on');
     draw(scr);
