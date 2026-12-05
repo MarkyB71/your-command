@@ -263,9 +263,9 @@ export function drawBuildPlan(m){
     '<details style="margin:8px 0 6px"><summary class="a" style="cursor:pointer">Things you\'d make along the way ('+Object.keys(made).length+')</summary>'+lst(made,k=>' <span class="a">– '+esc(USED[k][0])+' ('+esc(PTYPE[USED[k][1]])+')</span>')+'</details>';
   const psHTML=()=>{if(!PSL||!PSL.length)return'';const tl=s=>!s.exp?'–':s.exp<=s.now?'<span class="none">expired</span>':Y.tLeft?esc(Y.tLeft(s.exp,s.now))+' left':'reserved';
     /* folded by default (Mark 5 Dec: 127 sites on one rock is very long); open/closed remembered while the page is open */
-    if(!window.__bpPSL){window.__bpPSL=1;document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='bpPS')window.__bpPSO=e.target.open},true)}
+    if(!window.__bpPSL){window.__bpPSL=1;document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='bpPSL')window.__bpPSO=e.target.open},true)}
     const rdy=PSL.filter(s=>!Object.keys(s.left).length).length,exl=PSL.filter(s=>s.exp&&s.exp<=s.now).length;
-    return'<details id="bpPS"'+(window.__bpPSO?' open':'')+' style="margin:4px 0 8px"><summary style="cursor:pointer"><h2 style="display:inline;margin:0">🏗️ Planned sites on '+esc(here.name)+' ('+PSL.length+')</h2> <span class="a">– '+rdy+' ready to build'+(exl?', <span class="none">'+exl+' expired</span>':'')+' · click to show or hide the list</span></summary><div class="wrap"><table><thead><tr><th>Site</th><th class="num">Lot</th><th class="num">Delivered</th><th>Reservation</th><th>Still to deliver</th></tr></thead><tbody>'+
+    return'<details id="bpPSL"'+(window.__bpPSO?' open':'')+' style="margin:4px 0 8px"><summary style="cursor:pointer"><h2 style="display:inline;margin:0">🏗️ Planned sites on '+esc(here.name)+' ('+PSL.length+')</h2> <span class="a">– '+rdy+' ready to build'+(exl?', <span class="none">'+exl+' expired</span>':'')+' · click to show or hide the list</span></summary><div class="wrap"><table><thead><tr><th>Site</th><th class="num">Lot</th><th class="num">Delivered</th><th>Reservation</th><th>Still to deliver</th></tr></thead><tbody>'+
     PSL.map(s=>{const L=Object.keys(s.left).sort((x,y)=>kgOf(y,s.left[y])-kgOf(x,s.left[x]));return'<tr><td><img src="bimg.php?t='+s.bt+'" alt="" data-hide>'+esc(s.name)+(window.GL?window.GL('/building/'+s.b.id,'Open this site in the game'):'')+(s.b.Name&&s.b.Name.name?' <span class="a">'+esc(BLDS[s.bt][0])+'</span>':'')+'</td><td class="num">'+(s.lot||'?')+'</td>'+
       '<td class="num"><span class="'+(s.pct>=0.9999?'ok':s.pct>0?'part':'none')+'">'+Math.floor(s.pct*100)+'%</span></td><td>'+tl(s)+'</td>'+
       '<td>'+(L.length?'<details><summary class="a" style="cursor:pointer">'+L.length+' material'+(L.length>1?'s':'')+'</summary>'+L.map(id=>'<div>'+amt(id,s.left[id])+' '+esc(nm(id))+'</div>').join('')+'</details>':'<span class="ok">✓ Ready to build</span>')+'</td></tr>'}).join('')+'</tbody></table></div></details>'};
@@ -365,7 +365,7 @@ export function drawBuildPlan(m){
       x.onchange=set});
     if(calc){calc.onclick=()=>drawBuildPlan(m)}
     const cl=m.querySelector('#bpClr');if(cl)cl.onclick=()=>{S.cnt={};S.ps=false;drawBuildPlan(m)}
-    const ps=m.querySelector('#bpPS');if(ps)ps.onclick=()=>{S.ps=!S.ps;drawBuildPlan(m)}
+    const ps=m.querySelector('#bpPS');if(ps)ps.onclick=()=>{S.ps=!S.ps;if(S.ps){ps.disabled=true;ps.textContent='⏳ Adding up your planned sites…';setTimeout(()=>drawBuildPlan(m),30)}else drawBuildPlan(m)} /* show it's working straight away (Mark 5 Dec: ~1 s delay with 127 sites) */
     /* 🗒️ Sticky – the plan onto Skippys Sticky Wall: a note for the rock plus a 📦 box per building (shared helper in captainslog.js). LIVE 29 Nov 2026 (tested on ?beta=1 – Mark) */
     const st=m.querySelector('#bpStk');if(st)st.onclick=()=>{const ks=bKeys.filter(k=>(S.cnt[k]||0)>0),say=t=>window.YICSTKSAY&&window.YICSTKSAY(st,t);
       if(!ks.length)return say('Pick a building first');if(!window.YICSTKADD)return say('Couldn’t save');
