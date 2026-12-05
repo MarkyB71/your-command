@@ -112,6 +112,7 @@
 /* 0.7.8 testing: Resources card (Mark, 5 Dec) – same look as Buildings, left of it */
 #yic-restop{position:fixed;top:10px;right:718px;width:230px;z-index:50;font-family:system-ui,sans-serif;cursor:pointer}
 #yic-restop .scr{box-sizing:border-box;height:62px;padding:4px 8px;border-radius:2px 2px 6px 6px;overflow:hidden;background:linear-gradient(0deg,rgba(255,255,255,.03),rgba(0,0,0,.2)),repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px),#0a1119;
+ border:1px solid #2a3646;border-bottom:2px solid var(--dc);box-shadow:0 0 12px -5px var(--dc),inset 0 0 18px -9px var(--dc);transition:filter .2s,transform .2s}
 #yic-restop:hover .scr{filter:drop-shadow(0 0 10px var(--dc));transform:translateY(2px)}
 #yic-restop .h{display:flex;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-items:center;gap:4px;font:700 10px/1.2 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--dc)}
 #yic-restop .led{margin-left:auto;flex:0 0 6px;height:6px;border-radius:50%;background:var(--dc);box-shadow:0 0 6px var(--dc);animation:yicLed 2.6s ease-in-out infinite}
