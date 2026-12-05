@@ -82,8 +82,8 @@
 #yic-strip.ah:hover .st .scr{opacity:1;transform:none}
 #yic-strip.ah .st .base{opacity:0;transition:opacity .25s}
 #yic-strip.ah:hover .st .base{opacity:1}
-#yic-strip.ah::after{content:'COMMAND DECK';position:absolute;bottom:0;left:50%;transform:translateX(-50%);padding:5px 22px 4px;font:700 9px/1 system-ui,sans-serif;letter-spacing:.18em;color:#57d5ff;text-shadow:0 0 6px #57d5ff;white-space:nowrap;
- background:linear-gradient(180deg,#1f2a38,#0d131b);border-top:2px solid #57d5ff;box-shadow:0 -3px 8px -4px #57d5ff;clip-path:polygon(0 0,100% 0,92% 100%,8% 100%);pointer-events:none;transition:opacity .25s}
+#yic-strip.ah::after{content:'COMMAND DECK';position:absolute;bottom:0;left:50%;transform:translateX(-50%);padding:5px 22px 4px;font:700 9px/1 system-ui,sans-serif;letter-spacing:.18em;color:#ffd24a;text-shadow:0 0 6px #ffd24a;white-space:nowrap;
+ background:linear-gradient(180deg,#1f2a38,#0d131b);border-top:2px solid #ffd24a;box-shadow:0 -3px 8px -4px #ffd24a;clip-path:polygon(0 0,100% 0,92% 100%,8% 100%);pointer-events:none;transition:opacity .25s}
 #yic-strip.ah:hover::after{opacity:0}
 #yic-asttop{position:fixed;top:10px;right:250px;width:230px;z-index:50;font-family:system-ui,sans-serif;cursor:pointer}
 #yic-asttop .scr{box-sizing:border-box;height:62px;padding:4px 8px;border-radius:2px 2px 6px 6px;overflow:hidden;background:linear-gradient(0deg,rgba(255,255,255,.03),rgba(0,0,0,.2)),repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px),#0a1119;
