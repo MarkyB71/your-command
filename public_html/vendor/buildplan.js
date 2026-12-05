@@ -70,9 +70,9 @@ export function drawBuildPlan(m){
   {const sel=bKeys.filter(k=>(S.cnt[k]||0)>0);inp={};sel.forEach(k=>{const c=S.cnt[k];for(const id in BL[k][1])inp[id]=(inp[id]||0)+BL[k][1][id]*c});N=1;
     bName=sel.length===1?BL[sel[0]][0]:(sel.some(isShip)?'things':'buildings');bLab=sel.map(k=>plur(S.cnt[k],BL[k][0])).join(', ')||'nothing yet'}
   window.YICBPNOW=Object.keys(inp).length?{ast:S.ast,inp:Object.assign({},inp),lab:bLab}:null; /* 🛒 Shopping list (test, 5 Dec 2026): what the Construction planner has picked right now */
-  /* 🏗️ My planned sites (TEST ?beta=1, Mark 2 Dec 2026): every planned site on this rock – what its building needs,
+  /* 🏗️ My planned sites (LIVE 5 Dec 2026, tested on ?beta=1 – Mark; built 2 Dec): every planned site on this rock – what its building needs,
      less what's already been delivered to the site – added up into one list (then the planner works as normal) */
-  const PSB=/[?&]beta=1\b/.test(location.search);let PSL=null;
+  const PSB=true;let PSL=null;
   if(PSB&&S.ps&&S.mode!=="prod"){const now=Date.now()/1000;
     PSL=(D.allB||[]).filter(b=>{const B=b.Building;return B&&B.status===1&&BLDS[B.buildingType]&&(((b.Location||{}).locations||[]).find(x=>x.label===3)||{}).id===S.ast}).map(b=>{
       const bt=b.Building.buildingType,req=BLDS[bt][1],got={},left={};let tn=0,td=0;
