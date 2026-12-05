@@ -365,7 +365,7 @@ export function drawBuildPlan(m){
       x.onchange=set});
     if(calc){calc.onclick=()=>drawBuildPlan(m)}
     const cl=m.querySelector('#bpClr');if(cl)cl.onclick=()=>{S.cnt={};S.ps=false;drawBuildPlan(m)}
-    const ps=m.querySelector('#bpPS');if(ps)ps.onclick=()=>{S.ps=!S.ps;if(S.ps){ps.disabled=true;ps.textContent='⏳ Adding up your planned sites…';setTimeout(()=>drawBuildPlan(m),30)}else drawBuildPlan(m)} /* show it's working straight away (Mark 5 Dec: ~1 s delay with 127 sites) */
+    const ps=m.querySelector('#bpPS');if(ps){const busy=()=>{ps.textContent=S.ps?'⏳ Clearing…':'⏳ Adding up your planned sites…';ps.style.color='#ffd24a'};ps.onpointerdown=busy;ps.onclick=()=>{busy();ps.disabled=true;S.ps=!S.ps;requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>drawBuildPlan(m),0)))}} /* show it's working straight away (Mark 5 Dec: ~1 s delay with 127 sites) */
     /* 🗒️ Sticky – the plan onto Skippys Sticky Wall: a note for the rock plus a 📦 box per building (shared helper in captainslog.js). LIVE 29 Nov 2026 (tested on ?beta=1 – Mark) */
     const st=m.querySelector('#bpStk');if(st)st.onclick=()=>{const ks=bKeys.filter(k=>(S.cnt[k]||0)>0),say=t=>window.YICSTKSAY&&window.YICSTKSAY(st,t);
       if(!ks.length)return say('Pick a building first');if(!window.YICSTKADD)return say('Couldn’t save');
