@@ -69,6 +69,7 @@ export function drawBuildPlan(m){
   const BORD=[2,1,10,3,5,7,9,6,4,8],bKeys=Object.keys(BL).sort((x,y)=>{const i=BORD.indexOf(+x),j=BORD.indexOf(+y);return(i<0?99:i)-(j<0?99:j)});
   {const sel=bKeys.filter(k=>(S.cnt[k]||0)>0);inp={};sel.forEach(k=>{const c=S.cnt[k];for(const id in BL[k][1])inp[id]=(inp[id]||0)+BL[k][1][id]*c});N=1;
     bName=sel.length===1?BL[sel[0]][0]:(sel.some(isShip)?'things':'buildings');bLab=sel.map(k=>plur(S.cnt[k],BL[k][0])).join(', ')||'nothing yet'}
+  window.YICBPNOW=Object.keys(inp).length?{ast:S.ast,inp:Object.assign({},inp),lab:bLab}:null; /* 🛒 Shopping list (test, 5 Dec 2026): what the Construction planner has picked right now */
   /* 📐 My planned sites (TEST ?beta=1, Mark 2 Dec 2026): every planned site on this rock – what its building needs,
      less what's already been delivered to the site – added up into one list (then the planner works as normal) */
   const PSB=/[?&]beta=1\b/.test(location.search);let PSL=null;
