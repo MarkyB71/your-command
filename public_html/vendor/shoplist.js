@@ -1,4 +1,4 @@
-/* 🛒 Shopping list – the Bridge (Mark, 5 Dec 2026) – TEST on ?beta=1
+/* 🚀 Supply Run (was Shopping list – renamed by Mark 5 Dec) – the Bridge (Mark, 5 Dec 2026) – TEST on ?beta=1
    "Everything you're short of, across your plans and rocks, in one list."
    Mark's choices: needs come from Production plans, Skippys Sticky Wall boxes, the Construction planner and planned
    sites – each with a tick box; its own gold button on the Bridge (opens on the viewscreen); for each short item ALL the
@@ -137,7 +137,7 @@
     if (window.BELTDATA && !window.BELTDATA.data) window.BELTDATA.get(() => { if (OPEN && box.isConnected) draw(box); });
     const all = needs(st.src), rocks = [...new Set(all.map((x) => x.rock))].sort((a, b) => rockName(a).localeCompare(rockName(b)));
     const tick = (k, label) => '<label><input type="checkbox" data-shs="' + k + '"' + (st.src[k] ? ' checked' : '') + '>' + label + '</label>';
-    let h = '<h2>🛒 Shopping list</h2><div class="sh-hint">Everything your plans still need that you don\'t have in storage, and every way to get it. Nothing is sent to the game.</div>' +
+    let h = '<h2>🚀 Supply Run</h2><div class="sh-hint">Everything your plans still need that you don\'t have in storage, and every way to get it. Nothing is sent to the game.</div>' +
       '<div class="sh-bar">' + tick('plans', 'Production plans') + tick('wall', 'Sticky Wall') + tick('bp', 'Construction planner') + tick('sites', 'Planned sites') +
       '<span class="sh-seg"><button type="button" data-shv="rock"' + (st.view === 'rock' ? ' class="on"' : '') + '>By rock</button><button type="button" data-shv="all"' + (st.view === 'all' ? ' class="on"' : '') + '>All rocks</button></span></div>';
     if (st.src.bp && !window.YICBPNOW) h += '<div class="sh-hint">Construction planner: nothing picked in it right now (it doesn\'t save – pick buildings there first).</div>';
@@ -158,7 +158,7 @@
     const vs = document.querySelector('.brs-vs'); if (!vs) return;
     if (!document.getElementById('shop-css')) { const s = document.createElement('style'); s.id = 'shop-css'; s.textContent = CSS; document.head.appendChild(s); }
     let b = vs.querySelector('.shop-btn');
-    if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'shop-btn'; b.textContent = '🛒 Shopping list'; b.title = 'Everything you\'re short of, and where to get it'; b.addEventListener('click', () => { OPEN = !OPEN; sync(); }); vs.appendChild(b); }
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'shop-btn'; b.textContent = '🚀 Supply Run'; b.title = 'Everything you\'re short of, and where to get it'; b.addEventListener('click', () => { OPEN = !OPEN; sync(); }); vs.appendChild(b); }
     const plate = vs.querySelector('.brs-plate'), map = vs.querySelector(':scope > div:not(.brs-plate):not(.brs-log):not(.brs-shop)');
     let box = vs.querySelector('.brs-shop');
     if (OPEN && vs.querySelector('.brs-log')) { const ch = document.querySelector('.brs-chair'); if (ch) { selfClick = true; ch.click(); selfClick = false; } } // the captain's chair view closes first
@@ -170,11 +170,11 @@
         draw(box); box.scrollTop = keepTop;
       }
       if (map) map.style.display = 'none';
-      if (plate) plate.textContent = 'SHOPPING LIST';
+      if (plate) plate.textContent = 'SUPPLY RUN';
     } else if (box) {
       box.remove();
       if (map && !vs.querySelector('.brs-log')) map.style.display = '';
-      if (plate && plate.textContent === 'SHOPPING LIST') plate.textContent = 'VIEWSCREEN';
+      if (plate && plate.textContent === 'SUPPLY RUN') plate.textContent = 'VIEWSCREEN';
     }
   }
   // the chair opening the workload while the list is open closes the list
