@@ -1,5 +1,5 @@
 // Skippy's Command Deck – slim deck strip at the bottom of the game (0.6.8 testing).
-// 0.7.8 (testing): a Resources card left of the Buildings card – what's in your storage on the rock on screen.
+// 0.7.8: a Resources card left of the Buildings card – what's in your storage on the rock on screen.
 // 0.7.5 (testing): a small ✅ Finish all link on the Logistics Hub card – opens the Hub's Finish all page.
 // 0.7.4: an Asteroids card right of the Buildings card – your rocks, Adalia Prime and any you add.
 // Shows the Bridge's station consoles in the empty space between the game's
@@ -115,7 +115,7 @@
 #yic-restop.ah .scr,#yic-rocktop.ah .scr,#yic-asttop.ah .scr{position:absolute;top:0;left:50%;width:230px;margin-left:-115px;pointer-events:none}
 #yic-restop.ah:hover .scr,#yic-restop.ah.open .scr,#yic-rocktop.ah:hover .scr,#yic-rocktop.ah.open .scr,#yic-asttop.ah:hover .scr,#yic-asttop.ah.open .scr{pointer-events:auto}
 #yic-restop.ah,#yic-rocktop.ah,#yic-asttop.ah{height:62px}
-/* 0.7.8 testing: Resources card (Mark, 5 Dec) – same look as Buildings, left of it */
+/* 0.7.8: Resources card (Mark, 5 Dec) – same look as Buildings, left of it */
 #yic-restop{position:fixed;top:10px;right:718px;width:230px;z-index:50;font-family:system-ui,sans-serif;cursor:pointer}
 #yic-restop .scr{box-sizing:border-box;height:62px;padding:4px 8px;border-radius:2px 2px 6px 6px;overflow:hidden;background:linear-gradient(0deg,rgba(255,255,255,.03),rgba(0,0,0,.2)),repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px),#0a1119;
  border:1px solid #2a3646;border-bottom:2px solid var(--dc);box-shadow:0 0 12px -5px var(--dc),inset 0 0 18px -9px var(--dc);transition:filter .2s,transform .2s}
@@ -303,7 +303,7 @@
     if (astc.innerHTML !== html) astc.innerHTML = html;
   }
 
-  // ---- Resources card (0.7.8 testing, Mark 5 Dec: "a button like Buildings and Asteroids that shows products") ----
+  // ---- Resources card (0.7.8, Mark 5 Dec: "a button like Buildings and Asteroids that shows products") ----
   // Everything in your working warehouses and tank farms on the rock on screen, added up. Click an item to see which
   // storage holds it; click a storage to jump to it in the game (the same link as the Buildings card). No game actions.
   const PRD = () => self.YICPRODUCTS || {};
