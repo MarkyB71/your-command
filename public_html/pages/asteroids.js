@@ -364,7 +364,7 @@
     if (!APP.BELTO && !APP.beltOLoad)
       APP.beltOLoad = Promise.all(
         [0, 200, 400].map((s) =>
-          fetch('orbits.php?ids=' + ids.slice(s, s + 200).join(','))
+          fetch('orbits.php?' + (/[?&]beta=1\b/.test(location.search) || window.__YICBETA ? 'c=1&' : '') + 'ids=' + ids.slice(s, s + 200).join(',')) // c=1: browser keeps it (test, ?beta=1 – 5 Dec 2026)
             .then((r) => r.json())
             .then((j) => j.orbits || {})
             .catch(() => ({})),

@@ -21,6 +21,8 @@ if ($miss) {
   foreach ($r[0] as $a) if (!empty($a['Orbit'])) $all[intval($a['id'])] = ['o' => $a['Orbit'], 'n' => $a['Name']['name'] ?? null];
   @file_put_contents($cf, json_encode($all), LOCK_EX);
 }
+// ?c=1 (test, 5 Dec 2026): orbits never change, so let the browser keep the answer for 30 days instead of asking again every visit
+if (!empty($_GET['c'])) header('Cache-Control: public, max-age=2592000');
 $out = [];
 foreach ($ids as $i) if (isset($all[$i])) $out[$i] = $all[$i];
 echo json_encode(['orbits' => (object)$out]);
