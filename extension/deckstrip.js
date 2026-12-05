@@ -56,26 +56,26 @@
 #yic-rocktop .go{position:absolute;right:0;bottom:2px;font:700 9px/1 system-ui,sans-serif;letter-spacing:.18em;color:var(--dc);text-shadow:none;white-space:nowrap}
 #yic-rocktop .l{font-size:11px;color:#c4cdd9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 #yic-pop{position:fixed;z-index:51;width:330px;max-height:min(460px,60vh);display:flex;flex-direction:column;box-sizing:border-box;padding:8px;border-radius:6px;font:12px/1.35 system-ui,sans-serif;color:#e6ebf2;
- background:#0a1119;border:1px solid #2a3646;border-top:2px solid #57d5ff;box-shadow:0 0 16px -4px #57d5ff}
+ background:#0a1119;border:1px solid #2a3646;border-top:2px solid #ffd24a;box-shadow:0 0 16px -4px #ffd24a}
 #yic-pop{max-height:min(460px,calc(100vh - 110px))}
-#yic-pop .t{display:flex;align-items:center;gap:6px;font:700 10px/1.2 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#57d5ff;margin-bottom:6px}
+#yic-pop .t{display:flex;align-items:center;gap:6px;font:700 10px/1.2 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#ffd24a;margin-bottom:6px}
 #yic-pop .t b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #yic-pop .x{cursor:pointer;color:#c4cdd9;font-size:14px;padding:0 4px}
 #yic-pop input[type=search]{box-sizing:border-box;width:100%;margin-bottom:6px;padding:4px 6px;border-radius:4px;border:1px solid #2a3646;background:#05090e;color:#e6ebf2;font:12px system-ui,sans-serif}
 #yic-pop .hp{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:12px;color:#c4cdd9;cursor:pointer}
-#yic-pop .hp input{width:auto;margin:0;padding:0;accent-color:#57d5ff}
+#yic-pop .hp input{width:auto;margin:0;padding:0;accent-color:#ffd24a}
 #yic-pop .ls{overflow-y:auto;flex:1}
 #yic-pop .g{margin:6px 0 2px;font:700 10px/1.2 system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#8a96a6}
 #yic-pop .b{display:flex;align-items:center;gap:6px;padding:3px 5px;border-radius:3px;cursor:pointer}
-#yic-pop .b:hover{background:rgba(87,213,255,.14)}
+#yic-pop .b:hover{background:rgba(255,210,74,.14)}
 #yic-pop .b i{flex:0 0 7px;height:7px;border-radius:50%;background:#2a3646}
 #yic-pop .b span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #yic-pop .b em{font-style:normal;color:#8a96a6;font-size:11px}
 #yic-pop .none{color:#8a96a6;padding:6px}
 #yic-rocktop.ah .scr{opacity:0;transform:translateY(-20px);transition:opacity .25s,transform .25s}
 #yic-rocktop.ah:hover .scr,#yic-rocktop.ah.open .scr{opacity:1;transform:none}
-#yic-rocktop.ah::before{content:'BUILDINGS';position:absolute;top:-10px;left:50%;transform:translateX(-50%);padding:4px 18px 5px;font:700 9px/1 system-ui,sans-serif;letter-spacing:.18em;color:#57d5ff;text-shadow:0 0 6px #57d5ff;white-space:nowrap;
- background:linear-gradient(0deg,#1f2a38,#0d131b);border-bottom:2px solid #57d5ff;box-shadow:0 3px 8px -4px #57d5ff;clip-path:polygon(0 0,100% 0,92% 100%,8% 100%);transition:opacity .25s}
+#yic-rocktop.ah::before{content:'BUILDINGS';position:absolute;top:-10px;left:50%;transform:translateX(-50%);padding:4px 18px 5px;font:700 9px/1 system-ui,sans-serif;letter-spacing:.18em;color:#ffd24a;text-shadow:0 0 6px #ffd24a;white-space:nowrap;
+ background:linear-gradient(0deg,#1f2a38,#0d131b);border-bottom:2px solid #ffd24a;box-shadow:0 3px 8px -4px #ffd24a;clip-path:polygon(0 0,100% 0,92% 100%,8% 100%);transition:opacity .25s}
 #yic-rocktop.ah:hover::before,#yic-rocktop.ah.open::before{opacity:0}
 #yic-strip.ah{pointer-events:auto}
 #yic-strip.ah .st .scr{opacity:0;transform:translateY(40px);transition:opacity .25s,transform .25s}
@@ -97,15 +97,15 @@
 #yic-asttop .l{font-size:11px;color:#c4cdd9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 #yic-asttop.ah .scr{opacity:0;transform:translateY(-20px);transition:opacity .25s,transform .25s}
 #yic-asttop.ah:hover .scr,#yic-asttop.ah.open .scr{opacity:1;transform:none}
-#yic-asttop.ah::before{content:'ASTEROIDS';position:absolute;top:-10px;left:50%;transform:translateX(-50%);padding:4px 18px 5px;font:700 9px/1 system-ui,sans-serif;letter-spacing:.18em;color:#57d5ff;text-shadow:0 0 6px #57d5ff;white-space:nowrap;
- background:linear-gradient(0deg,#1f2a38,#0d131b);border-bottom:2px solid #57d5ff;box-shadow:0 3px 8px -4px #57d5ff;clip-path:polygon(0 0,100% 0,92% 100%,8% 100%);transition:opacity .25s}
+#yic-asttop.ah::before{content:'ASTEROIDS';position:absolute;top:-10px;left:50%;transform:translateX(-50%);padding:4px 18px 5px;font:700 9px/1 system-ui,sans-serif;letter-spacing:.18em;color:#ffd24a;text-shadow:0 0 6px #ffd24a;white-space:nowrap;
+ background:linear-gradient(0deg,#1f2a38,#0d131b);border-bottom:2px solid #ffd24a;box-shadow:0 3px 8px -4px #ffd24a;clip-path:polygon(0 0,100% 0,92% 100%,8% 100%);transition:opacity .25s}
 #yic-asttop.ah:hover::before,#yic-asttop.ah.open::before{opacity:0}
-#yic-pop .b.here span{color:#57d5ff}
+#yic-pop .b.here span{color:#ffd24a}
 #yic-pop .b .rm{flex:0 0 auto;padding:0 4px;color:#8a96a6;font-size:12px}
 #yic-pop .b .rm:hover{color:#ff564d}
 #yic-pop .add{display:flex;gap:6px;margin-top:6px;padding-top:6px;border-top:1px solid #2a3646}
 #yic-pop .add input{flex:1;min-width:0;box-sizing:border-box;padding:4px 6px;border-radius:4px;border:1px solid #2a3646;background:#05090e;color:#e6ebf2;font:12px system-ui,sans-serif}
-#yic-pop .add button{cursor:pointer;padding:3px 10px;border-radius:4px;border:1px solid #57d5ff;background:rgba(87,213,255,.12);color:#57d5ff;font:700 11px system-ui,sans-serif}
+#yic-pop .add button{cursor:pointer;padding:3px 10px;border-radius:4px;border:1px solid #ffd24a;background:rgba(255,210,74,.12);color:#ffd24a;font:700 11px system-ui,sans-serif}
 #yic-pop .msg{min-height:14px;margin-top:3px;font-size:11px;color:#ff7a7a}
 /* 0.7.8: tucked away, the three tabs sit side by side and each card opens centred right under its own tab (Mark, 5 Dec).
    The hidden cards overlap, so only the tab catches the mouse until its card is showing. */
@@ -128,14 +128,14 @@
 #yic-restop .l{font-size:11px;color:#c4cdd9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 #yic-restop.ah .scr{opacity:0;transform:translateY(-20px);transition:opacity .25s,transform .25s}
 #yic-restop.ah:hover .scr,#yic-restop.ah.open .scr{opacity:1;transform:none}
-#yic-restop.ah::before{content:'RESOURCES';position:absolute;top:-10px;left:50%;transform:translateX(-50%);padding:4px 18px 5px;font:700 9px/1 system-ui,sans-serif;letter-spacing:.18em;color:#57d5ff;text-shadow:0 0 6px #57d5ff;white-space:nowrap;
- background:linear-gradient(0deg,#1f2a38,#0d131b);border-bottom:2px solid #57d5ff;box-shadow:0 3px 8px -4px #57d5ff;clip-path:polygon(0 0,100% 0,92% 100%,8% 100%);transition:opacity .25s}
+#yic-restop.ah::before{content:'RESOURCES';position:absolute;top:-10px;left:50%;transform:translateX(-50%);padding:4px 18px 5px;font:700 9px/1 system-ui,sans-serif;letter-spacing:.18em;color:#ffd24a;text-shadow:0 0 6px #ffd24a;white-space:nowrap;
+ background:linear-gradient(0deg,#1f2a38,#0d131b);border-bottom:2px solid #ffd24a;box-shadow:0 3px 8px -4px #ffd24a;clip-path:polygon(0 0,100% 0,92% 100%,8% 100%);transition:opacity .25s}
 #yic-restop.ah:hover::before,#yic-restop.ah.open::before{opacity:0}
 #yic-pop .r{display:flex;align-items:center;gap:6px;padding:3px 5px;border-radius:3px;cursor:pointer}
-#yic-pop .r:hover{background:rgba(87,213,255,.14)}
+#yic-pop .r:hover{background:rgba(255,210,74,.14)}
 #yic-pop .r span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #yic-pop .r em{font-style:normal;color:#e6ebf2;font:12px ui-monospace,Menlo,monospace}
-#yic-pop .r.op span{color:#57d5ff}
+#yic-pop .r.op span{color:#ffd24a}
 #yic-pop .hd{padding:0 0 4px 18px}
 #yic-pop .hd .b{font-size:11px}
 @keyframes yicLed{0%,100%{opacity:1}50%{opacity:.35}}
@@ -277,7 +277,7 @@
   function listAst() {
     if (!pop || pop.dataset.kind !== 'ast') return;
     const here = rock ? Number(rock.ast) : 0;
-    const row = (a, rm) => '<div class="b' + (a.id === here ? ' here' : '') + '" data-ast="' + a.id + '" title="Go to it in the game"><i' + (a.id === here ? ' style="background:#57d5ff"' : '') + '></i><span>' + esc(a.name) + '</span>' +
+    const row = (a, rm) => '<div class="b' + (a.id === here ? ' here' : '') + '" data-ast="' + a.id + '" title="Go to it in the game"><i' + (a.id === here ? ' style="background:#ffd24a"' : '') + '></i><span>' + esc(a.name) + '</span>' +
       '<em>' + (a.id === here ? 'on screen' : '#' + a.id.toLocaleString()) + '</em>' + (rm ? '<span class="rm" data-rm="' + a.id + '" title="Take it off the list">✕</span>' : '') + '</div>';
     const own = rocks.own || [], extra = (rocks.extra || []).filter(a => extraIds.includes(a.id));
     const byName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true });
@@ -296,7 +296,7 @@
     }
     const n = (rocks.own || []).length + 1 + extraIds.length;
     const nowOn = rock ? rock.name : 'Pick a rock';
-    const html = '<div class="st rk" style="--dc:#57d5ff" title="Your asteroids, Adalia Prime and any you add – pick one to go to it"><div class="scr">' +
+    const html = '<div class="st rk" style="--dc:#ffd24a" title="Your asteroids, Adalia Prime and any you add – pick one to go to it"><div class="scr">' +
       '<div class="h"><span>' + esc(nowOn) + '</span><i class="led"></i></div>' +
       '<div class="n"><span>Asteroids</span><span class="go">PICK ▾</span></div>' +
       '<div class="l">' + n + ' rocks to pick from</div></div></div>';
@@ -360,7 +360,7 @@
       document.body.appendChild(resc);
     }
     const n = Object.keys(stock()).length, w = stores().length;
-    const html = '<div class="st rk" style="--dc:#57d5ff" title="What’s in your storage on this rock – pick one to see where it is"><div class="scr">' +
+    const html = '<div class="st rk" style="--dc:#ffd24a" title="What’s in your storage on this rock – pick one to see where it is"><div class="scr">' +
       '<div class="h"><span>' + esc(rock.name) + '</span><i class="led"></i></div>' +
       '<div class="n"><span>Resources</span><span class="go">LOOK ▾</span></div>' +
       '<div class="l">' + n + ' products in ' + w + ' storage' + (w === 1 ? '' : 's') + '</div></div></div>';
@@ -397,7 +397,7 @@
       top.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openPop(top); });
       document.body.appendChild(top);
     }
-    top.innerHTML = '<div class="st rk" style="--dc:#57d5ff" title="Your buildings on this rock – pick one to jump to it"><div class="scr">' +
+    top.innerHTML = '<div class="st rk" style="--dc:#ffd24a" title="Your buildings on this rock – pick one to jump to it"><div class="scr">' +
       '<div class="h"><span>' + esc(rock.name) + '</span><i class="led"></i></div>' +
       '<div class="n"><span>Buildings</span><span class="go">PICK ▾</span></div>' +
       '<div class="l">' + shownB().length + ' of your buildings</div></div></div>';
