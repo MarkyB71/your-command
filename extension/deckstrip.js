@@ -347,6 +347,7 @@
   function drawRes() {
     if (!rock || !on || !document.body) { if (resc) { resc.remove(); resc = null; } return; }
     if (!resc) {
+      css();
       resc = document.createElement('div'); resc.id = 'yic-restop';
       resc.classList.toggle('ah', autoHide);
       resc.addEventListener('click', e => { if (pop && pop.contains(e.target)) return; e.preventDefault(); e.stopPropagation(); openRes(resc); });
@@ -363,13 +364,15 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const go = id => { try { chrome.runtime.sendMessage({ type: 'yic-deck', id }); } catch (e) {} };
 
+  // the strip's styles – replaced each time, so an extension reload doesn't leave the old version's styles behind (0.7.8)
+  function css() {
+    let st = document.getElementById('yic-strip-css');
+    if (!st) { st = document.createElement('style'); st.id = 'yic-strip-css'; (document.head || document.documentElement).appendChild(st); }
+    if (st.textContent !== CSS) st.textContent = CSS;
+  }
   function build() {
     if (bar || !on || !document.body) return;
-    if (!document.getElementById('yic-strip-css')) {
-      const st = document.createElement('style');
-      st.id = 'yic-strip-css'; st.textContent = CSS;
-      (document.head || document.documentElement).appendChild(st);
-    }
+    css();
     bar = document.createElement('div');
     bar.id = 'yic-strip';
     bar.classList.toggle('ah', autoHide);
