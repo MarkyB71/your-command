@@ -157,7 +157,7 @@ function navGroups(){
   let raf=0,prev=0;const loop=t=>{raf=requestAnimationFrame(loop);if(t-prev<33)return;prev=t;draw(t)};
   let BG=null;
   {const ids=[];for(let i=1;ids.length<600;i++){const id=1+((i*104729)%249999);if(!ids.includes(id))ids.push(id)}
-   setTimeout(()=>{Promise.all([import('./vendor/travel.js?v='+VER),...(ORB1?[beltOnce(ids)]:[0,200,400].map(s=>fetch('orbits.php?ids='+ids.slice(s,s+200).join(',')).then(r=>r.json()).then(j=>j.orbits||{}).catch(()=>({}))))]).then(([T,...os])=>{
+   setTimeout(()=>{Promise.all([import('./vendor/travel.js?v='+VER),beltOnce(ids)]).then(([T,...os])=>{
     const t=(Date.now()/1000-1609459200)/3600,AU=1.495978707e11,pts=[];let R=0;
     os.forEach(o=>Object.values(o).forEach(x=>{try{const p=T.pos(x.o,t);const q=[p[0]/AU,p[1]/AU,p[2]/AU];R=Math.max(R,Math.hypot(q[0],q[1]));pts.push(q)}catch(e){}}));
     if(pts.length)BG={pts,R:R||4};if(calm)draw(0)}).catch(()=>{})},1500)}
@@ -214,9 +214,8 @@ function navGroups(){
 }
 
 let BELTO=null,beltOLoad=null;
-// ORB1 (test, ?beta=1 – 5 Dec 2026): the 600 belt orbits were downloaded twice (the background stars here AND the belt map in pages/asteroids.js).
+// ORB1 (LIVE 5 Dec 2026, tested on ?beta=1 – Mark): the 600 belt orbits were downloaded twice (the background stars here AND the belt map in pages/asteroids.js).
 // Now one shared download (beltOLoad / BELTO), and orbits.php tells the browser to keep it (&c=1 – orbits never change).
-const ORB1=/[?&]beta=1\b/.test(location.search)||!!window.__YICBETA;
 function beltOnce(ids){if(!BELTO&&!beltOLoad)beltOLoad=Promise.all([0,200,400].map(s=>fetch('orbits.php?c=1&ids='+ids.slice(s,s+200).join(',')).then(r=>r.json()).then(j=>j.orbits||{}).catch(()=>({})))).then(a=>(BELTO=Object.assign({},...a)));return BELTO?Promise.resolve(BELTO):beltOLoad}
 
 let DLV=null,dlvLoad=null;
