@@ -29,6 +29,8 @@
   // NMALL (test, ?beta=1 – Mark, 5 Dec 2026): click an item's name in Load a ship / Storage Management's list = the same as its ALL button (CLEAR when it already has an amount)
   const NMALL = /[?&]beta=1\b/.test(location.search) || !!window.__YICBETA, NMTD = NMALL ? ' data-nm title="Click to pick all of it – same as ALL"' : '';
   const nmWire = (m) => { if (NMALL) m.querySelectorAll('td[data-nm]').forEach((td) => { td.style.cursor = 'pointer'; td.addEventListener('click', () => { const b = td.parentNode.querySelector('[data-sall],[data-sclr],[data-mall]'); if (b && !b.disabled) b.click(); }); }); };
+  // MSKIP (test, ?beta=1 – Mark, 5 Dec 2026): Storage Management step 5 – a tick box on each building the moves come from; untick it to leave that building out
+  const MSKIP = NMALL;
   const BETA = true; // storage-aware plans are live – kept as a switch so the old rules can be put back (false)
   const RKEY = 'sk_prod_recipe';
   function recGet() { try { return JSON.parse(localStorage.getItem(RKEY) || '{}'); } catch (e) { return {}; } }
@@ -1361,14 +1363,22 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
       if (!cl.find((c) => c.id === S.mover)) S.mover = (cl[0] || {}).id || 0; // best free crew first (hub's own order)
       S.moverObj = cl.find((c) => c.id === S.mover);
       const cp = CAP[dest.Building.buildingType], u = used(dest);
-      let fg = cp[0] * 0.95 - u[0], fv = cp[1] * 0.95 - u[1], cut = false; const mv = {};
-      picked.forEach((p) => {
-        let n = Math.min(want(p), Math.floor(fg / g(p)), Math.floor(fv / v(p))); if (n < want(p)) cut = true; if (n <= 0) return;
-        fg -= n * g(p); fv -= n * v(p);
-        stock[p].map(([b, hv]) => [b, hv, k.kmBetween(k.lotOf(b), k.lotOf(dest), ast) ?? 1e9]).sort((a, b) => a[2] - b[2]).forEach(([b, hv]) => {
-          if (n <= 0) return; const q = Math.min(n, hv); n -= q; (mv[b.id] = mv[b.id] || { b, items: [] }).items.push([p, q]);
+      const skip = MSKIP ? (P.mskip = P.mskip || {}) : {};
+      const alloc = (sk) => {
+        let fg = cp[0] * 0.95 - u[0], fv = cp[1] * 0.95 - u[1], cut = false; const mv = {};
+        picked.forEach((p) => {
+          const src = stock[p].filter(([b]) => !sk[b.id]), have = src.reduce((t, [, hv]) => t + hv, 0);
+          let n = Math.min(want(p), have, Math.floor(fg / g(p)), Math.floor(fv / v(p))); if (n < want(p)) cut = true; if (n <= 0) return;
+          fg -= n * g(p); fv -= n * v(p);
+          src.map(([b, hv]) => [b, hv, k.kmBetween(k.lotOf(b), k.lotOf(dest), ast) ?? 1e9]).sort((a, b) => a[2] - b[2]).forEach(([b, hv]) => {
+            if (n <= 0) return; const q = Math.min(n, hv); n -= q; (mv[b.id] = mv[b.id] || { b, items: [] }).items.push([p, q]);
+          });
         });
-      });
+        return { mv, cut };
+      };
+      const { mv, cut } = alloc(skip);
+      // buildings left out still listed (unticked) so they can be put back
+      const left = MSKIP ? Object.values(alloc({}).mv).filter((x) => skip[x.b.id] && !mv[x.b.id]) : [];
       S.calls = Object.keys(mv).map((id) => ({ from: +id, to: dest.id, items: mv[id].items }));
       const lg = S.calls.reduce((t, c) => t + c.items.reduce((s2, [p, a]) => s2 + a * g(p), 0), 0);
       const after = Math.round(Math.max((u[0] + lg) / cp[0], (u[1] + S.calls.reduce((t, c) => t + c.items.reduce((s2, [p, a]) => s2 + a * v(p), 0), 0)) / cp[1]) * 100);
@@ -1377,11 +1387,13 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
       S.feedCalls = [];
       const FBL = window.YICFEEDBOX; // 🍽 shared feed section
       const mFeed = () => { const r = FBL.row({ c: S.moverObj, rock: S.rock, food: FBL.pool(), state: P.feed, key: 'l', attr: 'data-feed' }); if (r.call) S.feedCalls = [r.call]; return r.html; };
-      h += `<div class="card"><h2><span class="n">${5}</span>Move it</h2>` + (!S.calls.length ? `<div class="src" style="color:var(--amber)">⚠ Nothing fits – ${esc(k.nm(dest))} is full. Pick another storage.</div>` :
+      const skBox = (id, on) => MSKIP ? `<input type="checkbox" data-mskip="${id}"${on ? ' checked' : ''} title="${on ? 'Untick to leave this building out' : 'Tick to use this building again'}" style="margin:0 6px 0 0;vertical-align:-2px;cursor:pointer">` : '';
+      const leftHTML = left.map((x) => `<div style="margin:6px 0;opacity:.55">${skBox(x.b.id, false)}<b>${esc(k.nm(x.b))}</b> <span class="src">· left out</span></div>`).join('');
+      h += `<div class="card"><h2><span class="n">${5}</span>Move it</h2>` + (!S.calls.length ? `<div class="src" style="color:var(--amber)">⚠ ${left.length ? 'Nothing to move – every building is left out.' : 'Nothing fits – ' + esc(k.nm(dest)) + ' is full. Pick another storage.'}</div>` + (left.length ? `<div style="margin:6px 0 0 4px">${leftHTML}</div>` : '') :
         `<div class="src">These moves put <b>${k.tonnes(lg / 1000)}</b> into ${esc(k.nm(dest))} (${Math.round(full(dest) * 100)}% → <b>${after}%</b> full):</div>` +
-        (cut ? `<div class="src" style="margin-top:4px;color:var(--amber)">⚠ Not all of it fits – ${esc(k.nm(dest))} takes what it has room for (up to 95%).</div>` : '') +
-        `<div style="margin:6px 0 0 4px;padding-left:12px;border-left:2px solid #ffb03b55">` + Object.keys(mv).map((id) => { const km = k.kmBetween(k.lotOf(mv[id].b), k.lotOf(dest), ast); return `<div style="margin:6px 0"><b>${esc(k.nm(mv[id].b))}</b> → 🗄 ${esc(k.nm(dest))}${km != null ? ' <span class="src">· ' + k.kmTxt(km) + '</span>' : ''}` +
-          mv[id].items.map(([p, a]) => `<div class="src" style="margin-left:16px">└ ${esc(k.pname(p))} <b>${k.amt(p, a)}</b></div>`).join('') + '</div>'; }).join('') + '</div>' +
+        (cut ? `<div class="src" style="margin-top:4px;color:var(--amber)">⚠ ${left.length ? 'Not all of it is moved – some buildings are left out' + (alloc({}).cut ? ', and ' + esc(k.nm(dest)) + ' only takes what it has room for (up to 95%)' : '') + '.' : 'Not all of it fits – ' + esc(k.nm(dest)) + ' takes what it has room for (up to 95%).'}</div>` : '') +
+        `<div style="margin:6px 0 0 4px;padding-left:12px;border-left:2px solid #ffb03b55">` + Object.keys(mv).map((id) => { const km = k.kmBetween(k.lotOf(mv[id].b), k.lotOf(dest), ast); return `<div style="margin:6px 0">${skBox(id, true)}<b>${esc(k.nm(mv[id].b))}</b> → 🗄 ${esc(k.nm(dest))}${km != null ? ' <span class="src">· ' + k.kmTxt(km) + '</span>' : ''}` +
+          mv[id].items.map(([p, a]) => `<div class="src" style="margin-left:16px">└ ${esc(k.pname(p))} <b>${k.amt(p, a)}</b></div>`).join('') + '</div>'; }).join('') + leftHTML + '</div>' +
         (cl.length ? `<div class="row" style="margin-top:6px"><span class="src">Crew doing the moving</span>${window.YICPICK.crew({ id: 'pp-mcrew', list: cl, sel: S.mover })}</div>` +
           mFeed() : `<div class="src" style="color:var(--red)">No crew on ${esc(r)} to do the moving.</div>`) +
         `${window.YICAPPROVE.html({ id: 'pp-mgo', label: 'APPROVE IN WALLET (move to ' + esc(k.nm(dest)) + ')', can: cl.length, busy: S.busy, msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr, style: 'margin-top:10px' })}`) + '</div>';
@@ -1414,7 +1426,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     }
     m.innerHTML = h;
     const on = (id, ev, fn) => { const e = m.querySelector('#' + id); if (e) e.addEventListener(ev, fn); };
-    on('pp-mr', 'change', (e) => { S.rock = e.target.value; P.mdest = 0; P.mq = {}; P.gm = []; P.gr = {}; P.gq = {}; S.msg = ''; k.render(); });
+    on('pp-mr', 'change', (e) => { S.rock = e.target.value; P.mdest = 0; P.mq = {}; P.mskip = {}; P.gm = []; P.gr = {}; P.gq = {}; S.msg = ''; k.render(); });
     on('pp-md', 'change', (e) => { P.mdest = +e.target.value; S.msg = ''; k.render(); });
     on('pp-mfind', 'input', (e) => { P.mfind = e.target.value; const pos = e.target.selectionStart; k.render(); const n = document.getElementById('pp-mfind'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } });
     m.querySelectorAll('[data-mq]').forEach((e) => e.addEventListener('change', () => { const p = e.dataset.mq; P.mq[p] = Object.assign(P.mq[p] || {}, { q: e.value }); k.render(); }));
@@ -1426,6 +1438,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     }));
     nmWire(m);
     on('pp-mcrew', 'change', (e) => { S.mover = +e.target.value; P.mfeed = false; delete P.feed.l; k.render(); });
+    m.querySelectorAll('[data-mskip]').forEach((e) => e.addEventListener('change', () => { P.mskip = P.mskip || {}; if (e.checked) delete P.mskip[e.dataset.mskip]; else P.mskip[e.dataset.mskip] = 1; k.render(); }));
     on('pp-mfeed', 'change', (e) => { P.mfeed = e.target.checked; k.render(); });
     m.querySelectorAll('[data-feed]').forEach((e) => e.addEventListener('change', () => { P.feed[e.dataset.feed] = e.checked; k.render(); })); // 🍽 shared feed box (test)
     on('pp-mgo', 'click', () => k.approve());
