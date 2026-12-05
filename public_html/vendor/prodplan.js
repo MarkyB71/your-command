@@ -26,11 +26,10 @@
   // 2 the player can swap the recipe on any step (remembered per product in this browser)
   // 3 a plan that won't fit can be split into rounds that each fit
   const stkCss = () => { if (window.YICSTKCSS) window.YICSTKCSS(); return ''; }; // 🗒️ Sticky buttons (Steps card, Load a ship) – LIVE 29 Nov 2026 (Mark, 29 Nov 2026)
-  // NMALL (test, ?beta=1 – Mark, 5 Dec 2026): click an item's name in Load a ship / Storage Management's list = the same as its ALL button (CLEAR when it already has an amount)
-  const NMALL = /[?&]beta=1\b/.test(location.search) || !!window.__YICBETA, NMTD = NMALL ? ' data-nm title="Click to pick all of it – same as ALL"' : '';
-  const nmWire = (m) => { if (NMALL) m.querySelectorAll('td[data-nm]').forEach((td) => { td.style.cursor = 'pointer'; td.addEventListener('click', () => { const b = td.parentNode.querySelector('[data-sall],[data-sclr],[data-mall]'); if (b && !b.disabled) b.click(); }); }); };
-  // MSKIP (test, ?beta=1 – Mark, 5 Dec 2026): Storage Management step 5 – a tick box on each building the moves come from; untick it to leave that building out
-  const MSKIP = NMALL;
+  // NMALL (LIVE 5 Dec 2026, tested on ?beta=1 – Mark): click an item's name in Load a ship / Storage Management's list = the same as its ALL button (CLEAR when it already has an amount)
+  const NMTD = ' data-nm title="Click to pick all of it – same as ALL"';
+  const nmWire = (m) => { m.querySelectorAll('td[data-nm]').forEach((td) => { td.style.cursor = 'pointer'; td.addEventListener('click', () => { const b = td.parentNode.querySelector('[data-sall],[data-sclr],[data-mall]'); if (b && !b.disabled) b.click(); }); }); };
+  // MSKIP (LIVE 5 Dec 2026, tested on ?beta=1 – Mark): Storage Management step 5 – a tick box on each building the moves come from; untick it to leave that building out
   const BETA = true; // storage-aware plans are live – kept as a switch so the old rules can be put back (false)
   const RKEY = 'sk_prod_recipe';
   function recGet() { try { return JSON.parse(localStorage.getItem(RKEY) || '{}'); } catch (e) { return {}; } }
@@ -1363,7 +1362,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
       if (!cl.find((c) => c.id === S.mover)) S.mover = (cl[0] || {}).id || 0; // best free crew first (hub's own order)
       S.moverObj = cl.find((c) => c.id === S.mover);
       const cp = CAP[dest.Building.buildingType], u = used(dest);
-      const skip = MSKIP ? (P.mskip = P.mskip || {}) : {};
+      const skip = (P.mskip = P.mskip || {});
       const alloc = (sk) => {
         let fg = cp[0] * 0.95 - u[0], fv = cp[1] * 0.95 - u[1], cut = false; const mv = {};
         picked.forEach((p) => {
@@ -1378,7 +1377,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
       };
       const { mv, cut } = alloc(skip);
       // buildings left out still listed (unticked) so they can be put back
-      const left = MSKIP ? Object.values(alloc({}).mv).filter((x) => skip[x.b.id] && !mv[x.b.id]) : [];
+      const left = Object.values(alloc({}).mv).filter((x) => skip[x.b.id] && !mv[x.b.id]);
       S.calls = Object.keys(mv).map((id) => ({ from: +id, to: dest.id, items: mv[id].items }));
       const lg = S.calls.reduce((t, c) => t + c.items.reduce((s2, [p, a]) => s2 + a * g(p), 0), 0);
       const after = Math.round(Math.max((u[0] + lg) / cp[0], (u[1] + S.calls.reduce((t, c) => t + c.items.reduce((s2, [p, a]) => s2 + a * v(p), 0), 0)) / cp[1]) * 100);
@@ -1387,7 +1386,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
       S.feedCalls = [];
       const FBL = window.YICFEEDBOX; // 🍽 shared feed section
       const mFeed = () => { const r = FBL.row({ c: S.moverObj, rock: S.rock, food: FBL.pool(), state: P.feed, key: 'l', attr: 'data-feed' }); if (r.call) S.feedCalls = [r.call]; return r.html; };
-      const skBox = (id, on) => MSKIP ? `<input type="checkbox" data-mskip="${id}"${on ? ' checked' : ''} title="${on ? 'Untick to leave this building out' : 'Tick to use this building again'}" style="margin:0 6px 0 0;vertical-align:-2px;cursor:pointer">` : '';
+      const skBox = (id, on) => `<input type="checkbox" data-mskip="${id}"${on ? ' checked' : ''} title="${on ? 'Untick to leave this building out' : 'Tick to use this building again'}" style="margin:0 6px 0 0;vertical-align:-2px;cursor:pointer">`;
       const leftHTML = left.map((x) => `<div style="margin:6px 0;opacity:.55">${skBox(x.b.id, false)}<b>${esc(k.nm(x.b))}</b> <span class="src">· left out</span></div>`).join('');
       h += `<div class="card"><h2><span class="n">${5}</span>Move it</h2>` + (!S.calls.length ? `<div class="src" style="color:var(--amber)">⚠ ${left.length ? 'Nothing to move – every building is left out.' : 'Nothing fits – ' + esc(k.nm(dest)) + ' is full. Pick another storage.'}</div>` + (left.length ? `<div style="margin:6px 0 0 4px">${leftHTML}</div>` : '') :
         `<div class="src">These moves put <b>${k.tonnes(lg / 1000)}</b> into ${esc(k.nm(dest))} (${Math.round(full(dest) * 100)}% → <b>${after}%</b> full):</div>` +

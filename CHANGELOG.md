@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 5 Dec 2026 – Load one ship and Storage Management: click an item's name to pick all of it (same as ALL). Storage Management › Move it: untick a building to leave it out of the moves.
+
 ## 5 Dec 2026 – Logistics Hub › Finish all: if your last approval still isn't all showing in the game after 5 minutes, the amber warning (with a link to the transaction) now shows – it never did before. Also a code tidy: old switches and code that never ran removed (no visible change).
 
 ## 4 Dec 2026 – One shared "what has to be flown in?" check (vendor/flyin.js), counting stock on the rock all the way down the chain. Construction planner: the ⛽ propellant line says what to fly in to make propellant on the build rock (TRCS CMS no longer wrongly said it can't). Travel: rocks that could refuel name what to fly in. SkippyChain: pick a rock and a line says it can make the product, or what to fly in.
