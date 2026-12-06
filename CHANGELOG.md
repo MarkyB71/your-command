@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 6 Dec 2026 – Fix: after a tab was left idle for a long time, the top bar filled up with repeated Refresh Game Data, Search and Help buttons.
+
 ## 5 Dec 2026 – New: Construction planner › 🏗️ My planned sites – adds up what all your planned sites on a rock still need (less what's already delivered), with a folded list of each site, its delivery % and reservation time left.
 
 ## 5 Dec 2026 – New: 🚀 Supply Run on the Bridge (gold button, top left of the viewscreen) – everything your Production plans, Sticky Wall, Construction planner and planned sites still need that you don't have, with every way to get each item: mine, make, fly in from your other rocks, or buy. By rock or all rocks. Read only.

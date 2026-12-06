@@ -672,12 +672,17 @@ body:has(#deckbar .dk-hubtab) #dkhub{display:none!important}
     }
     const sub = db.querySelector('.dk-sub');
     if (sub && tray.parentNode !== sub) sub.appendChild(tray);
-    const want = [document.querySelector('[data-srch="2"]'), document.getElementById('play'), document.getElementById('cdx'), document.getElementById('dkhub'), document.getElementById('wc-top')];
+    // FIX 6 Dec 2026 (Mark): after a tab sat idle the site redrew the bar, the tray was off the page for a moment,
+    // so Refresh / Help / Search were made again each time and piled up. Wait until the tray is back on the page.
+    if (!tray.isConnected) return;
+    // keep only the newest search box (the redrawn one is the live one)
+    { const ss = [...document.querySelectorAll('[data-srch="2"]')]; if (ss.length > 1) { const keep = ss.find((x) => !tray.contains(x)) || ss[ss.length - 1]; ss.forEach((x) => x !== keep && x.remove()); } }
+    const want =[document.querySelector('[data-srch="2"]'), document.getElementById('play'), document.getElementById('cdx'), document.getElementById('dkhub'), document.getElementById('wc-top')];
     want.forEach((el) => {
       if (el && el.parentNode !== tray) tray.appendChild(el);
     });
     // never two of the same button (one could be made while the row was being redrawn)
-    ['play', 'cdx', 'dkhub', 'wc-top'].forEach((id) => {
+    ['play', 'cdx', 'dkhub', 'wc-top', 'dkrf', 'dkhelp'].forEach((id) => {
       const all = document.querySelectorAll('[id="' + id + '"]');
       if (all.length > 1) [...all].slice(1).forEach((x) => x.remove());
     });
