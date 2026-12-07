@@ -22,7 +22,7 @@ const SITE = 'https://your-command.adalia.academy';
 const GAME = 'https://game.influenceth.io';
 
 // What the extension is allowed to ask for. Growing this list is a deliberate change.
-const ALLOWED_PERMS = ['scripting', 'storage'];
+const ALLOWED_PERMS = ['scripting', 'storage', 'alarms', 'notifications']; // alarms + notifications: production plan alerts (0.8.0, Mark OK'd 7 Dec)
 const ALLOWED_HOSTS = [GAME + '/*', SITE + '/*'];
 
 let fails = 0, warns = 0;

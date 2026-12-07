@@ -899,6 +899,7 @@
     if (cargo && (P.cmode === 'stock' || (P.cmode === 'fleet'))) return stockPage(m);
     // step 10 (now live): a saved plan open → show where it's up to; otherwise the list of plans goes above step 1
     P.snap = null;
+    if (!cargo && window.YICPRODTRACK) { P.track = window.YICPRODTRACK; window.YICPRODTRACK = null; }
     if (!cargo && P.track) { const pl = myPlans().find((x) => x.id === P.track); if (pl) return finish(m, trackHTML(pl)); P.track = ''; }
     const types = new Set(k.onRock().map((b) => b.Building.buildingType));
     const canHere = (p) => k.recipes().some((r) => r.out[p] && !/Unbundling/.test(r.name) && types.has(k.FBT[r.type]));
@@ -1683,6 +1684,23 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     });
     on('pp-rounds', 'click', () => { const q = P.roundTo; if (!q) return; if (k.bulk(P.p)) { P.unit = q >= 1e6 ? 'kt' : q >= 1000 ? 't' : 'kg'; P.q = Math.ceil(q / UNITS[P.unit] * 1000) / 1000; } else P.q = q; P.maxTxt = ''; k.render(); });
   }
+
+  // ⚙ PLAN ALERTS (Mark, 7 Dec 2026 – TEST on ?beta=1, with extension 0.8.0): every minute, once the hub has the game data,
+  // send the extension a short summary of each unfinished plan – when its running step finishes, how many steps are ready
+  // or waiting to be finished, how many are left – so it can pop up an alert and number the icon (extension/site.js + background.js).
+  function planSum() {
+    try {
+      const k = K(); if (!k || !k.S.ready || !document.documentElement.dataset.yicGameExt || !isBeta()) return;
+      const out = myPlans().slice(0, 30).map((pl) => {
+        const ss = planStatus(pl), t = tally(ss);
+        if (t.done === ss.length) return null;
+        const next = Math.min(...ss.filter((x) => x.s === 'run' && x.runningFin).map((x) => x.runningFin), Infinity);
+        return { id: pl.id, name: k.pname(pl.p) + ' ' + k.amt(pl.p, pl.qty) + ' on ' + pl.rock, next: next === Infinity ? 0 : next, col: t.col, ready: t.ready, left: ss.length - t.done, beta: true };
+      }).filter(Boolean);
+      window.postMessage({ type: 'yic-plan-sum', plans: out }, location.origin);
+    } catch (e) {}
+  }
+  setInterval(planSum, 60000); setTimeout(planSum, 15000);
 
   window.YICPROD = { render, work, planStatus, maxMake, store: storePage, empty: emptyPage };
 })();

@@ -182,3 +182,54 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   flightList().then(f => reply({ ok: true, ...f }), e => reply({ ok: false, error: String(e && e.message || e) }));
   return true;
 });
+
+// ⚙ Production plan alerts (0.8.0, Mark 7 Dec): the Command Deck (site.js) saves a summary of your production plans.
+// An alarm is set for when each plan's running step finishes; then a pop-up says so and the icon shows how many plans
+// have a step to finish or start. Clicking the pop-up opens that plan in the Logistics Hub (?dock=1&plan=…).
+// Nothing is ever sent to the game from here.
+const PLAN_ALARM = 'yicplan:';
+async function planAlertsOn() { const o = await chrome.storage.sync.get({ planAlerts: true }); return !!o.planAlerts; }
+async function planRefresh() {
+  const { planSum, planSeen = {} } = await chrome.storage.local.get(['planSum', 'planSeen']);
+  const on = await planAlertsOn(), plans = (planSum && planSum.plans) || [], now = Date.now() / 1000;
+  const old = (await chrome.alarms.getAll()).filter(a => a.name.startsWith(PLAN_ALARM));
+  for (const a of old) await chrome.alarms.clear(a.name);
+  { const keep = {}; plans.forEach(p => { Object.keys(planSeen).forEach(k => { if (k.startsWith(p.id + ':')) keep[k] = 1; }); }); await chrome.storage.local.set({ planSeen: keep }); }
+  if (!on) { await chrome.action.setBadgeText({ text: '' }); return; }
+  for (const p of plans) if (p.next > now) chrome.alarms.create(PLAN_ALARM + p.id + ':' + p.next, { when: p.next * 1000 + 30000 }); // 30 s after, so the game has it
+  // icon number: plans with a step to finish or start (a finished step counts once its alarm has gone off)
+  const n = plans.filter(p => p.col || p.ready || (p.next && p.next <= now) || planSeen[p.id + ':' + p.next]).length;
+  await chrome.action.setBadgeBackgroundColor({ color: '#ff8c1a' });
+  await chrome.action.setBadgeText({ text: n ? String(n) : '' });
+}
+chrome.storage.onChanged.addListener((ch, area) => { if ((area === 'local' && ch.planSum) || (area === 'sync' && ch.planAlerts)) planRefresh(); });
+chrome.runtime.onStartup.addListener(planRefresh);
+chrome.runtime.onInstalled.addListener(planRefresh);
+chrome.alarms.onAlarm.addListener(async (a) => {
+  if (!a.name.startsWith(PLAN_ALARM) || !(await planAlertsOn())) return;
+  const [, id, next] = a.name.split(':');
+  const { planSum, planSeen = {} } = await chrome.storage.local.get(['planSum', 'planSeen']);
+  const p = ((planSum && planSum.plans) || []).find(x => x.id === id);
+  if (!p || String(p.next) !== next) return; // the plan has moved on since
+  planSeen[id + ':' + next] = 1; await chrome.storage.local.set({ planSeen });
+  chrome.notifications.create('yicplan:' + id + ':' + (p.beta ? 1 : 0), {
+    type: 'basic', iconUrl: 'icons/icon128.png', title: '⚙ A production step has finished',
+    message: p.name + (p.left > 1 ? ' – finish it and start the next step (' + p.left + ' steps to go).' : ' – finish it and start the next step.'),
+    priority: 2
+  });
+  planRefresh();
+});
+chrome.notifications.onClicked.addListener(async (nid) => {
+  if (!nid.startsWith('yicplan:')) return;
+  const [, id, beta] = nid.split(':');
+  chrome.notifications.clear(nid);
+  if (!/^p\d{1,15}$/.test(id)) return;
+  const tabs = await chrome.tabs.query({ url: SITE + '/*' });
+  const t = tabs.find(x => x.active) || tabs[0];
+  let u; try { u = new URL(t ? t.url : SITE + '/'); } catch (e) { u = new URL(SITE + '/'); }
+  if (u.origin !== SITE) u = new URL(SITE + '/');
+  ['mk', 'q', 'rock', 'feed', 'fin'].forEach(x => u.searchParams.delete(x));
+  u.searchParams.set('dock', '1'); u.searchParams.set('plan', id); if (beta === '1') u.searchParams.set('beta', '1'); u.hash = '';
+  if (t) { await chrome.tabs.update(t.id, { url: u.toString(), active: true }); await chrome.windows.update(t.windowId, { focused: true }); }
+  else await chrome.tabs.create({ url: u.toString() });
+});

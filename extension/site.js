@@ -24,7 +24,7 @@ window.addEventListener('message', e => {
 // friend / foe tags, and send back changes. Only the known settings are accepted; nothing else
 // on the page is read, and everything stays saved in this browser only.
 (() => {
-  const DEFAULTS = { sideButton: true, lotColours: true, hideUsedDeposits: true, autoSample: true, chainLink: true, deckStrip: true, statusDots: true, crewFood: true, shipProp: true, mapTags: true, mapMarkets: true, mapFlights: true, flightsFriendly: true, flightsNeutral: true, flightsHostile: true, flightsOther: true, tagCol_friendly: '#88e675', tagCol_neutral: '#ffd94f', tagCol_hostile: '#ff564d' };
+  const DEFAULTS = { planAlerts: true, sideButton: true, lotColours: true, hideUsedDeposits: true, autoSample: true, chainLink: true, deckStrip: true, statusDots: true, crewFood: true, shipProp: true, mapTags: true, mapMarkets: true, mapFlights: true, flightsFriendly: true, flightsNeutral: true, flightsHostile: true, flightsOther: true, tagCol_friendly: '#88e675', tagCol_neutral: '#ffd94f', tagCol_hostile: '#ff564d' };
   const TAG = { friendly: 1, neutral: 1, hostile: 1 };
   const alive = () => { try { return !!(chrome.runtime && chrome.runtime.id); } catch (e) { return false; } };
   const reply = () => {
@@ -73,5 +73,23 @@ window.addEventListener('message', e => {
       out[k] = { v, s: str(x.s, 30), w: str(x.w, 40) };
     });
     chrome.storage.local.set({ deckSummary: out });
+  });
+})();
+
+// ⚙ Production plan alerts (0.8.0): the Command Deck sends a short summary of your production plans – id, a name, when
+// the next running step finishes, and how many steps are ready / waiting to be finished. Only those plain numbers and a
+// short name are kept, in this browser only; the background uses them for the pop-up and the icon number.
+(() => {
+  window.addEventListener('message', e => {
+    if (e.source !== window || e.origin !== location.origin) return;
+    const m = e.data;
+    if (!m || m.type !== 'yic-plan-sum' || !Array.isArray(m.plans)) return;
+    try { if (!chrome.runtime || !chrome.runtime.id) return; } catch (err) { return; }
+    const n = (x) => Number.isFinite(x) ? Math.max(0, Math.min(4e9, Math.round(x))) : 0;
+    const out = m.plans.slice(0, 30).filter(p => p && typeof p.id === 'string' && /^p\d{1,15}$/.test(p.id)).map(p => ({
+      id: p.id, name: typeof p.name === 'string' ? p.name.slice(0, 80) : 'Production plan',
+      next: n(p.next), col: n(p.col), ready: n(p.ready), left: n(p.left), beta: !!p.beta
+    }));
+    chrome.storage.local.set({ planSum: { at: Date.now(), plans: out } });
   });
 })();

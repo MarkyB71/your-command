@@ -1,11 +1,13 @@
 {
   "manifest_version": 3,
   "name": "Skippy's Command Deck",
-  "version": "0.7.9",
+  "version": "0.8.0",
   "description": "Links the Command Deck to your Influence game tab and adds helpers: status dots, food/fuel bars, map tags, markets, ships in flight.",
   "permissions": [
     "scripting",
-    "storage"
+    "storage",
+    "alarms",
+    "notifications"
   ],
   "host_permissions": [
     "https://game.influenceth.io/*",
