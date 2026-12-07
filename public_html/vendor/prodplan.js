@@ -131,6 +131,22 @@
       // WLB (Mark, 23 Nov – now live): link to the building it's waiting on – the one making the missing input,
       // else the materials store it has to reach
       o.wb = (lack.map((ip) => runB[String(ip)]).find(Boolean)) || (org && org.id) || 0;
+      // PARTRUN (Mark, 7 Dec 2026 – TEST ?beta=1): "giving that option would be nice, but … the player needs to know they
+      // need more for this process" – offer to start as many runs as the stock here covers (unticked by default), and
+      // always say how much more of each input is still needed for the rest
+      if (PPBETA && lackW.length) {
+        const can = Math.min(one.runs, ...Object.keys(r.inp).map((ip) => Math.floor((pool[ip] || 0) / r.inp[ip])));
+        o.need = lackW.slice(0, 3).map((ip) => k.pname(+ip) + ' ' + k.amt(+ip, pool[ip] || 0) + ' of ' + k.amt(+ip, r.inp[ip] * one.runs) + ' here – ' + k.amt(+ip, r.inp[ip] * one.runs - (pool[ip] || 0)) + ' more needed').join(', ');
+        const pb = can >= 1 && on.filter((x) => x.Building.buildingType === bt && k.freeSlot(x) && !used.has(x.id))[0];
+        if (pb) {
+          const to = st.ship ? { ship: true, id: st.to, slot: 1, Name: { name: 'the ship’s tank' } } : (byId(st.to) || mat);
+          used.add(pb.id); Object.keys(r.inp).forEach((ip) => { pool[ip] -= r.inp[ip] * can; });
+          o.part = 1; o.why = 'option: start ' + can.toLocaleString('en-GB') + ' of the ' + left.toLocaleString('en-GB') + ' runs now with what’s here';
+          o.start = { i, b: pb, slot: k.freeSlot(pb), r, p: st.p, runs: can, from: org, to };
+          return o;
+        }
+        if (busy) return o;
+      }
       // NEEDWT (Mark, 7 Dec 2026 – TEST ?beta=1): "runs can be misleading" – say how much is there of how much is needed
       if (lackW.length) return nope(PPBETA ? 'waiting for ' + lackW.slice(0, 3).map((ip) => k.pname(+ip) + ' – ' + k.amt(+ip, pool[ip] || 0) + ' of ' + k.amt(+ip, r.inp[ip] * one.runs) + ' here').join(', ') + (lackW.length > 3 ? '…' : '') : 'waiting for ' + nm3(lackW));
       // COMMS (Mark, 23 Nov – now live): a bit of fun – the step is done, the game just hasn't told us yet
@@ -186,8 +202,8 @@
     // ticked by default; only the ticked ones go in the approval. "Ready" already means its inputs are there and a building
     // is free, so nothing ticked here waits on another process finishing.
     P.noStart = P.noStart || {};
-    const pick = (i) => !(P.noStart[plan.id + ':' + i]);
-    const ready = ss.filter((x) => x.start && pick(x.i)).map((x) => Object.assign(x.start, { crew: P.runner }));
+    const pick = (x) => { const v = P.noStart[plan.id + ':' + x.i]; return v === undefined ? !x.part : !v; }; // a part start (PARTRUN) is unticked until chosen
+    const ready = ss.filter((x) => x.start && pick(x)).map((x) => Object.assign(x.start, { crew: P.runner }));
     S.rock = plan.rock; S.calls = []; S.feedCalls = []; S.feed = false; S.mover = P.runner; S.moverObj = runner;
     S.startList = ready;
     const fixes = [].concat(...ss.filter((x) => x.fix && x.fix.length).map((x) => x.fix));
@@ -214,12 +230,13 @@
         const cap = x.start && x.start.capTxt ? '<br><span class="src">⏱ ' + esc(x.start.capTxt) + '</span>' : '';
         const extra = x.s === 'run' ? ' · finishes ' + esc(whenTxt(x.runningFin)) + (x.game ? ' · started in the game' : '') : x.s === 'ready' ? ' · ' + esc(k.nm(b)) + cap : '';
         const more = x.start && x.s !== 'ready' ? '<br><span class="ok">▶ ' + esc(x.why) + ' in ' + esc(k.nm(b)) + '</span>' + cap : '';
-        const tick = x.start ? `<input type="checkbox" data-pick="${plan.id}:${x.i}"${pick(x.i) ? ' checked' : ''} title="Start this one" style="margin:0 6px 0 0">` : '';
+        const tick = x.start ? `<input type="checkbox" data-pick="${plan.id}:${x.i}"${pick(x) ? ' checked' : ''} title="${x.part ? 'Tick to start these runs now with what’s here' : 'Start this one'}" style="margin:0 6px 0 0">` : '';
         const c = colOf(x), rs = ` style="box-shadow:inset 4px 0 0 ${c}"`, ss2 = ` style="color:${c}"`;
         const icon = `<b style="color:${c};font-weight:600">${{ done: '✓ done', run: '⚙ running', collect: '✓ finished – collect it in the game', ready: '▶ ready to start', wait: '⏳ waiting' }[x.s] || ''}</b>`;
-        return `<tr${rs}><td>${tick}${x.i + 1}</td><td>${esc(st.name)}</td><td>${esc(k.pname(st.p))}</td><td class="num">${PPBETA && x.r ? needWt(x) : st.runs.toLocaleString('en-GB') + (x.left && x.left < st.runs ? '<br><span class="src">' + x.left.toLocaleString('en-GB') + ' left</span>' : '')}</td><td>${icon}<span${ss2}>${extra}</span>${more || (x.why ? '<br><span class="src"' + ss2 + '>' + esc(x.why) + '</span>' : '')}${wLink(x)}${cLink(x)}</td></tr>`;
+        return `<tr${rs}><td>${tick}${x.i + 1}</td><td>${esc(st.name)}</td><td>${esc(k.pname(st.p))}</td><td class="num">${PPBETA && x.r ? needWt(x) : st.runs.toLocaleString('en-GB') + (x.left && x.left < st.runs ? '<br><span class="src">' + x.left.toLocaleString('en-GB') + ' left</span>' : '')}</td><td>${icon}<span${ss2}>${extra}</span>${x.need ? '<br><span class="src" style="color:' + COL.wait + '">' + esc(x.need) + '</span>' : ''}${more || (x.why ? '<br><span class="src"' + ss2 + '>' + esc(x.why) + '</span>' : '')}${wLink(x)}${cLink(x)}</td></tr>`;
       }).join('') + '</tbody></table>' +
       ((t.ready > 1) ? '<div class="hint">Tick the ready processes you want to start – only those go in the approval.</div>' : '') +
+      (ss.some((x) => x.part) ? '<div class="hint">“Option” rows can start some of their runs now with what’s here – tick to include them. The rest of that step still waits until the “more needed” amount arrives.</div>' : '') +
       (t.col ? '<div class="hint" style="color:var(--amber)">Finished processes must be collected in the game before their outputs can be used and the building is free.' + finBtn() + '</div>' : '') + '</div>';
     // 🚚 the moves for this plan, with in-game links to finish them (Mark, 14 Nov – now live): processes sat
     // "waiting for stock" and there was no quick way to the crew that sent the moves. Deliveries into the materials
@@ -1583,7 +1600,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     on('pp-use', 'change', (e) => { P.use = e.target.value; P.n = 1; fillFor(); k.render(); });
     on('pp-n', 'change', (e) => { P.n = e.target.value; fillFor(); k.render(); });
     on('pp-u', 'change', (e) => { P.unit = e.target.value; k.render(); });
-    m.querySelectorAll('[data-pick]').forEach((e) => e.addEventListener('change', () => { if (e.checked) delete P.noStart[e.dataset.pick]; else P.noStart[e.dataset.pick] = 1; k.render(); }));
+    m.querySelectorAll('[data-pick]').forEach((e) => e.addEventListener('change', () => { P.noStart[e.dataset.pick] = e.checked ? 0 : 1; k.render(); }));
     m.querySelectorAll('[data-illmine]').forEach((b) => b.addEventListener('click', () => { const n = mineGet(), p = +b.dataset.illmine; if (!n.includes(p)) n.push(p); minePut(n); P.maxTxt = ''; k.render(); }));
     m.querySelectorAll('[data-mkagain]').forEach((b) => b.addEventListener('click', () => { minePut(mineGet().filter((x) => x !== +b.dataset.mkagain)); P.maxTxt = ''; k.render(); }));
     // storage-aware plans (TEST): swap a step's recipe · back to best · make it in rounds
