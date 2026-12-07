@@ -96,7 +96,7 @@
         if (!seen.has(b.id)) {
           const e = { id: b.id, lot: L.lot, t: BT[B.buildingType] || 'Building', st: B.status, n: (b.Name && b.Name.name) || '', c: c || '' };
           // 0.7.8: what's in each working warehouse / tank farm, for the deck strip's Resources card (Mark, 5 Dec)
-          if ((B.buildingType === 1 || B.buildingType === 10) && B.status === 3) { const st = {}; (b.Inventories || []).forEach(i => (i.contents || []).forEach(x => { if (x && x.product && x.amount) st[x.product] = (st[x.product] || 0) + x.amount; })); e.s = st; }
+          if ((B.buildingType === 1 || B.buildingType === 10) && B.status === 3) { const st = {}; (b.Inventories || []).forEach(i => i && i.status === 1 && (i.contents || []).forEach(x => { if (x && x.product && x.amount) st[x.product] = (st[x.product] || 0) + x.amount; })); e.s = st; } // status 1 = in use; skips the old construction-site slot (Tank Farm modules showed up – player report 7 Dec)
           seen.set(b.id, e);
         }
       });
