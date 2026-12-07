@@ -3,6 +3,9 @@
 The browser extension for https://your-command.adalia.academy and the Influence game.
 Newest first. Get it from the [Chrome Web Store](https://chromewebstore.google.com/detail/pbiobnkpgohjcpednldpopbkedlhgpcd) – updates arrive automatically.
 
+## 0.7.9 – 7 Dec 2026
+- **Resources card fix** – tank farms no longer show 2 Fluids Automation Modules each. Those were the building's own construction materials, not stock. Thanks to the player who spotted it.
+
 ## 0.7.8 – 5 Dec 2026
 - **Resources card** – a new card at the top of the game, left of the Buildings card. It adds up everything in your working warehouses and tank farms on the rock on screen. Click an item to see which storage holds it, and click a storage to jump to it in the game. Nothing is sent to the game.
 - **SkipCoin Gold** – the Resources, Buildings and Asteroids cards, their lists and the COMMAND DECK tab are now gold, so they're easy to tell apart from the game's own screens. Tucked away, the three tabs sit side by side and each card opens right under its own tab.
