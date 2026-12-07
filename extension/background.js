@@ -233,3 +233,27 @@ chrome.notifications.onClicked.addListener(async (nid) => {
   if (t) { await chrome.tabs.update(t.id, { url: u.toString(), active: true }); await chrome.windows.update(t.windowId, { focused: true }); }
   else await chrome.tabs.create({ url: u.toString() });
 });
+
+// 🧪 Test copy marker (0.8.0, Mark 7 Dec): a copy loaded with "Load unpacked" draws a red dot on its toolbar icon and says
+// TEST in its tooltip, so it's easy to tell from the Web Store version. The store copy is never changed.
+async function markTestCopy() {
+  try {
+    const me = await chrome.management.getSelf();
+    if (me.installType !== 'development') return;
+    const sizes = [16, 32], imageData = {};
+    for (const s of sizes) {
+      const img = await createImageBitmap(await (await fetch(chrome.runtime.getURL('icons/icon' + s + '.png'))).blob());
+      const c = new OffscreenCanvas(s, s), x = c.getContext('2d');
+      x.drawImage(img, 0, 0, s, s);
+      const r = s * 0.24;
+      x.beginPath(); x.arc(s - r, s - r, r, 0, Math.PI * 2); x.fillStyle = '#e0282e'; x.fill();
+      x.lineWidth = Math.max(1, s / 16); x.strokeStyle = '#fff'; x.stroke();
+      imageData[s] = x.getImageData(0, 0, s, s);
+    }
+    await chrome.action.setIcon({ imageData });
+    await chrome.action.setTitle({ title: "TEST COPY – Skippy's Command Deck " + chrome.runtime.getManifest().version });
+  } catch (e) {}
+}
+chrome.runtime.onStartup.addListener(markTestCopy);
+chrome.runtime.onInstalled.addListener(markTestCopy);
+markTestCopy();
