@@ -229,7 +229,8 @@
         const st = x.st, b = x.start && x.start.b;
         const cap = x.start && x.start.capTxt ? '<br><span class="src">⏱ ' + esc(x.start.capTxt) + '</span>' : '';
         const extra = x.s === 'run' ? ' · finishes ' + esc(whenTxt(x.runningFin)) + (x.game ? ' · started in the game' : '') : x.s === 'ready' ? ' · ' + esc(k.nm(b)) + cap : '';
-        const more = x.start && x.s !== 'ready' ? '<br><span class="ok">▶ ' + esc(x.why) + ' in ' + esc(k.nm(b)) + '</span>' + cap : '';
+        // PARTRUN: the green option text ticks/unticks it too (Mark, 7 Dec: "trying to click on the green text and missed the tick box")
+        const more = x.start && x.s !== 'ready' ? (x.part ? '<br><span class="ok" data-picktxt="' + plan.id + ':' + x.i + '" style="cursor:pointer;text-decoration:underline dotted" title="Click to ' + (pick(x) ? 'leave these runs out' : 'start these runs now') + '">' + (pick(x) ? '☑ ' : '☐ ') + esc(x.why) + ' in ' + esc(k.nm(b)) + '</span>' : '<br><span class="ok">▶ ' + esc(x.why) + ' in ' + esc(k.nm(b)) + '</span>') + cap : '';
         const tick = x.start ? `<input type="checkbox" data-pick="${plan.id}:${x.i}"${pick(x) ? ' checked' : ''} title="${x.part ? 'Tick to start these runs now with what’s here' : 'Start this one'}" style="margin:0 6px 0 0">` : '';
         const c = colOf(x), rs = ` style="box-shadow:inset 4px 0 0 ${c}"`, ss2 = ` style="color:${c}"`;
         const icon = `<b style="color:${c};font-weight:600">${{ done: '✓ done', run: '⚙ running', collect: '✓ finished – collect it in the game', ready: '▶ ready to start', wait: '⏳ waiting' }[x.s] || ''}</b>`;
@@ -1601,6 +1602,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     on('pp-n', 'change', (e) => { P.n = e.target.value; fillFor(); k.render(); });
     on('pp-u', 'change', (e) => { P.unit = e.target.value; k.render(); });
     m.querySelectorAll('[data-pick]').forEach((e) => e.addEventListener('change', () => { P.noStart[e.dataset.pick] = e.checked ? 0 : 1; k.render(); }));
+    m.querySelectorAll('[data-picktxt]').forEach((e) => e.addEventListener('click', () => { const cb = m.querySelector('[data-pick="' + e.dataset.picktxt + '"]'); if (cb) { cb.checked = !cb.checked; cb.dispatchEvent(new Event('change')); } }));
     m.querySelectorAll('[data-illmine]').forEach((b) => b.addEventListener('click', () => { const n = mineGet(), p = +b.dataset.illmine; if (!n.includes(p)) n.push(p); minePut(n); P.maxTxt = ''; k.render(); }));
     m.querySelectorAll('[data-mkagain]').forEach((b) => b.addEventListener('click', () => { minePut(mineGet().filter((x) => x !== +b.dataset.mkagain)); P.maxTxt = ''; k.render(); }));
     // storage-aware plans (TEST): swap a step's recipe · back to best · make it in rounds
