@@ -131,7 +131,7 @@
       // WLB (Mark, 23 Nov – now live): link to the building it's waiting on – the one making the missing input,
       // else the materials store it has to reach
       o.wb = (lack.map((ip) => runB[String(ip)]).find(Boolean)) || (org && org.id) || 0;
-      // PARTRUN (Mark, 7 Dec 2026 – TEST ?beta=1): "giving that option would be nice, but … the player needs to know they
+      // PARTRUN (Mark, 7 Dec 2026 – LIVE 7 Dec, tested on ?beta=1): "giving that option would be nice, but … the player needs to know they
       // need more for this process" – offer to start as many runs as the stock here covers (unticked by default), and
       // always say how much more of each input is still needed for the rest
       if (PPBETA && lackW.length) {
@@ -147,7 +147,7 @@
         }
         if (busy) return o;
       }
-      // NEEDWT (Mark, 7 Dec 2026 – TEST ?beta=1): "runs can be misleading" – say how much is there of how much is needed
+      // NEEDWT (Mark, 7 Dec 2026 – LIVE 7 Dec, tested on ?beta=1): "runs can be misleading" – say how much is there of how much is needed
       if (lackW.length) return nope(PPBETA ? 'waiting for ' + lackW.slice(0, 3).map((ip) => k.pname(+ip) + ' – ' + k.amt(+ip, pool[ip] || 0) + ' of ' + k.amt(+ip, r.inp[ip] * one.runs) + ' here').join(', ') + (lackW.length > 3 ? '…' : '') : 'waiting for ' + nm3(lackW));
       // COMMS (Mark, 23 Nov – now live): a bit of fun – the step is done, the game just hasn't told us yet
       // Mark (24 Nov): still showing 10+ minutes after accepting – some of it may be there but not enough. Say how much.
@@ -177,8 +177,8 @@
       return o;
     });
   }
-  // NEEDWT (Mark, 7 Dec 2026 – TEST ?beta=1): the Runs column shows the weight of each input still needed instead
-  const PPBETA = /[?&]beta=1\b/.test(location.search);
+  // NEEDWT (Mark, 7 Dec 2026 – LIVE 7 Dec, tested on ?beta=1): the Runs column shows the weight of each input still needed instead
+  const PPBETA = true; // NEEDWT + PARTRUN – LIVE 7 Dec 2026 (tested on ?beta=1 – Mark)
   const needWt = (x) => { const k = K(), n = x.left || x.st.runs; return Object.keys(x.r.inp).map((ip) => '<span style="white-space:nowrap">' + k.esc(k.pname(+ip)) + ' ' + k.amt(+ip, x.r.inp[ip] * n) + '</span>').join('<br>') + (x.left && x.left < x.st.runs ? '<br><span class="src">still to start</span>' : '') || '–'; };
   const tally = (ss) => ({ done: ss.filter((x) => x.s === 'done').length, run: ss.filter((x) => x.s === 'run').length, col: ss.filter((x) => x.s === 'collect').length, ready: ss.filter((x) => x.start).length, wait: ss.filter((x) => x.s === 'wait').length });
   const whenTxt = (t) => new Date(t * 1000).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
