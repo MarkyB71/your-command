@@ -196,6 +196,9 @@
         if (pb) {
           o.need = lack.slice(0, 3).map((ip) => k.pname(+ip) + ' ' + k.amt(+ip, pool[ip] || 0) + ' of ' + k.amt(+ip, r.inp[ip] * one.runs) + ' in ' + k.nm(org) + ' – ' + k.amt(+ip, r.inp[ip] * one.runs - (pool[ip] || 0)) + ' short').join(', ');
           const to = st.ship ? { ship: true, id: st.to, slot: 1, Name: { name: 'the ship’s tank' } } : (byId(st.to) || mat);
+          // shorter green line (Mark, 8 Dec: "a little complex to read"): the amount here of what runs short, and the building
+          const lim = lack.slice().sort((a2, b2) => (pool[a2] || 0) / r.inp[a2] - (pool[b2] || 0) / r.inp[b2])[0];
+          o.partTxt = 'option: start now with the ' + k.amt(+lim, pool[lim] || 0) + ' here (' + k.nm(pb) + ')';
           used.add(pb.id); Object.keys(r.inp).forEach((ip) => { pool[ip] -= r.inp[ip] * can; });
           o.part = 1; o.why = 'option: start ' + can.toLocaleString('en-GB') + ' of the ' + left.toLocaleString('en-GB') + ' runs now with what’s here';
           o.start = { i, b: pb, slot: k.freeSlot(pb), r, p: st.p, runs: can, from: org, to };
@@ -274,7 +277,7 @@
         const cap = x.start && x.start.capTxt ? '<br><span class="src">⏱ ' + esc(x.start.capTxt) + '</span>' : '';
         const extra = x.s === 'run' ? ' · finishes ' + esc(whenTxt(x.runningFin)) + (x.game ? ' · started in the game' : '') : x.s === 'ready' ? ' · ' + esc(k.nm(b)) + cap : '';
         // PARTRUN: the green option text ticks/unticks it too (Mark, 7 Dec: "trying to click on the green text and missed the tick box")
-        const more = x.start && x.s !== 'ready' ? (x.part ? '<br><span class="ok" data-picktxt="' + plan.id + ':' + x.i + '" style="cursor:pointer" title="Click to ' + (pick(x) ? 'leave these runs out' : 'start these runs now') + '">' + (pick(x) ? '☑ ' : '☐ ') + esc(x.why) + ' in ' + esc(k.nm(b)) + '</span>' : '<br><span class="ok">▶ ' + esc(x.why) + ' in ' + esc(k.nm(b)) + '</span>') + cap : '';
+        const more = x.start && x.s !== 'ready' ? (x.part ? '<br><span class="ok" data-picktxt="' + plan.id + ':' + x.i + '" style="cursor:pointer" title="Click to ' + (pick(x) ? 'leave these runs out' : 'start these runs now') + '">' + (pick(x) ? '☑ ' : '☐ ') + (x.partTxt ? esc(x.partTxt) : esc(x.why) + ' in ' + esc(k.nm(b))) + '</span>' : '<br><span class="ok">▶ ' + esc(x.why) + ' in ' + esc(k.nm(b)) + '</span>') + cap : '';
         const tick = x.start ? `<input type="checkbox" data-pick="${plan.id}:${x.i}"${pick(x) ? ' checked' : ''} title="${x.part ? 'Tick to start these runs now with what’s here' : 'Start this one'}" style="margin:0 6px 0 0">` : '';
         const c = colOf(x), rs = ` style="box-shadow:inset 4px 0 0 ${c}"`, ss2 = ` style="color:${c}"`;
         const icon = `<b style="color:${c};font-weight:600">${{ done: '✓ done', run: '⚙ running', collect: '✓ finished – collect it in the game', ready: '▶ ready to start', wait: '⏳ waiting' }[x.s] || ''}</b>`;
