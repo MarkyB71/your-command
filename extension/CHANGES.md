@@ -5,6 +5,7 @@ Newest first. Get it from the [Chrome Web Store](https://chromewebstore.google.c
 
 ## 0.8.0 – (testing)
 - **Production plan alerts** – when a step of one of your production plans (Logistics Hub › Production) finishes, you get a pop-up and a number on the extension's icon, even when the Command Deck isn't open. Click the pop-up to open that plan, finish the step and start the next one – nothing is sent until you approve it in your wallet. Needs the new "Display notifications" permission. Switch it off in Options.
+- **Command Deck strip fix** – with auto-hide on, the strip no longer flickers open and shut when the mouse sits just below it. Only hovering the strip or its COMMAND DECK tab opens it now.
 
 ## 0.7.9 – 7 Dec 2026
 - **Resources card fix** – tank farms no longer show 2 Fluids Automation Modules each. Those were the building's own construction materials, not stock. Thanks to the player who spotted it.
