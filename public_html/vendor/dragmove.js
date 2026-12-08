@@ -1,4 +1,4 @@
-/* 🖐 Drag & drop moves – Logistics Hub › Storage console – TEST (?beta=1 only), Mark 8 Dec 2026.
+/* 🖐 Drag & drop moves – Logistics Hub › Storage console – LIVE 8 Dec 2026 (Mark; tested on ?beta=1 first).
    "A page in storage where I can drag and drop resources from one storage to another, then approve them all in one go."
    One rock: every warehouse and tank farm on it is a box with its resources. Drag a resource onto another box (or click it,
    then click the box – works on touch screens too) and it joins the list at ALL of what's left; change the amount in the
@@ -8,8 +8,6 @@
    slot 2, as shipload.js / dock.js x.ship). Ship ids can match building ids, so a target is kept as { to, ship }. */
 (function () {
   'use strict';
-  const BETA = /[?&]beta=1\b/.test(location.search);
-  if (!BETA) return;
 
   const K = () => window.YICDOCK;
   const L = { rock: '', list: [], pick: null, sentAt: 0, err: '' }; // list: { from, to, ship, p, q }
@@ -49,7 +47,7 @@
     const shipAfter = (sh) => { let gm = sh.useM, vv = sh.useV; L.list.forEach((x) => { if (x.ship && x.to === sh.id) { gm += x.q * g(x.p); vv += x.q * v(x.p); } }); return Math.max(gm / sh.capM, vv / sh.capV); };
     const over = stores.filter((b) => after(b) > 1).map((b) => k.nm(b)).concat(ships.filter((x) => shipAfter(x) > 1).map((x) => x.name));
 
-    let h = `<div class="card"><h2><span class="n">1</span>Rock <span style="font-size:12px;color:#ffb547">TEST</span></h2>${window.YICPICK.rock({ id: 'dm-r', list: rl, sel: r })}</div>`;
+    let h = `<div class="card"><h2><span class="n">1</span>Rock</h2>${window.YICPICK.rock({ id: 'dm-r', list: rl, sel: r })}</div>`;
     // 🎨 GAME LOOK (Mark, 8 Dec: "ships as game images with a full level bar under them, buildings shaped like warehouses and
     // tank farms – so it looks like you are dragging from the building to the ship"). Game pictures: shipimg.php?g=1 (in-game
     // ship), bimg.php (building), rimg.php (resource icon). Level bar: now (solid) and after the listed moves (lighter).
