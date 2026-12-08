@@ -50,28 +50,54 @@
     const over = stores.filter((b) => after(b) > 1).map((b) => k.nm(b)).concat(ships.filter((x) => shipAfter(x) > 1).map((x) => x.name));
 
     let h = `<div class="card"><h2><span class="n">1</span>Rock <span style="font-size:12px;color:#ffb547">TEST</span></h2>${window.YICPICK.rock({ id: 'dm-r', list: rl, sel: r })}</div>`;
-    // ship tiles – drop only (Mark, 8 Dec). Small tiles in one strip above the storage (Mark: "the screen is way too busy"):
-    // name + how full; a full hold is greyed out; what's in it shows on hover.
-    const shipBoxes = ships.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">` + ships.map((sh) => {
-      const pa = Math.round(Math.max(sh.useM / sh.capM, sh.useV / sh.capV) * 100), pb = Math.round(shipAfter(sh) * 100), fullUp = pa >= 100 && pb === pa, on = !!L.pick && !fullUp;
+    // 🎨 GAME LOOK (Mark, 8 Dec: "ships as game images with a full level bar under them, buildings shaped like warehouses and
+    // tank farms – so it looks like you are dragging from the building to the ship"). Game pictures: shipimg.php?g=1 (in-game
+    // ship), bimg.php (building), rimg.php (resource icon). Level bar: now (solid) and after the listed moves (lighter).
+    if (!document.getElementById('dm-css')) {
+      const st = document.createElement('style'); st.id = 'dm-css';
+      st.textContent = '.dm-bar{position:relative;height:7px;border-radius:4px;background:#0b0f17;border:1px solid #2a3646;overflow:hidden;margin:4px 0 2px}' +
+        '.dm-bar i{position:absolute;top:0;bottom:0;left:0}.dm-bar .a{background:#57ff6555}.dm-bar .n{background:var(--c)}' +
+        '.dm-ships{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}' +
+        '.dm-ship{width:112px;text-align:center;padding:4px 6px 6px;border-radius:10px;border:1px solid transparent;transition:border-color .15s,background .15s}' +
+        '.dm-ship img{width:100px;height:64px;object-fit:contain;display:block;margin:0 auto;filter:drop-shadow(0 0 6px #36a7cd55)}' +
+        '.dm-ship .nm{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+        '.dm-ship.hot{border-color:#57ff65;background:#57ff650d;cursor:pointer}.dm-ship.full{opacity:.35}' +
+        '.dm-bld{border-radius:10px 10px 6px 6px;border:1px solid #ffb03b55;background:linear-gradient(180deg,#141a24,#0b0f17 60px);padding:0 8px 8px;min-height:90px;transition:border-color .15s,background .15s}' +
+        '.dm-bld.tank{border-radius:40px 40px 8px 8px;border-color:#36a7cd77}' +
+        '.dm-bld .pic{height:78px;margin:0 -8px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;border-radius:10px 10px 0 0}' +
+        '.dm-bld.tank .pic{border-radius:40px 40px 0 0}' +
+        '.dm-bld .pic img{height:84px;mix-blend-mode:screen;-webkit-mask-image:radial-gradient(ellipse 70% 80% at 50% 55%,#000 55%,transparent 100%);mask-image:radial-gradient(ellipse 70% 80% at 50% 55%,#000 55%,transparent 100%)}' +
+        '.dm-bld.hot{border-color:#57ff65;background:linear-gradient(180deg,#57ff6514,#0b0f17 60px);cursor:pointer}.dm-bld.over{border-color:var(--red)}' +
+        '.dm-chip{display:flex;align-items:center;gap:6px;margin:3px 0;padding:2px 6px;border-radius:5px;border:1px solid #2a3646;background:#0d131b;cursor:grab}' +
+        '.dm-chip img{width:20px;height:20px;flex:0 0 20px}.dm-chip .q{margin-left:auto;white-space:nowrap}' +
+        '.dm-chip.on{border-color:#57ff65;background:#57ff6522}.dm-chip.used{opacity:.45;cursor:default}';
+      document.head.appendChild(st);
+    }
+    const col = (f) => (f > 1 ? '#ff564d' : f > 0.9 ? '#ffb03b' : '#57ff65');
+    const bar = (f0, f1) => `<div class="dm-bar" style="--c:${col(Math.max(f0, f1))}" title="${Math.round(f0 * 100)}% full${Math.round(f1 * 100) !== Math.round(f0 * 100) ? ' → ' + Math.round(f1 * 100) + '% after these moves' : ''}">` +
+      `<i class="a" style="width:${Math.min(100, Math.max(f0, f1) * 100)}%"></i><i class="n" style="width:${Math.min(100, Math.min(f0, f1) * 100)}%"></i></div>`;
+    const pct = (f0, f1) => `<div class="src" style="font-size:11px">${Math.round(f0 * 100)}%${Math.round(f1 * 100) !== Math.round(f0 * 100) ? ` → <b style="color:${f1 > 1 ? 'var(--red)' : 'inherit'}">${Math.round(f1 * 100)}%</b>` : ''}</div>`;
+    // ships – drop only; a full hold is greyed out; what's in it shows on hover
+    const shipBoxes = ships.length ? `<div class="dm-ships">` + ships.map((sh) => {
+      const f0 = Math.max(sh.useM / sh.capM, sh.useV / sh.capV), f1 = shipAfter(sh), fullUp = f0 >= 0.995 && Math.round(f1 * 100) === Math.round(f0 * 100), on = !!L.pick && !fullUp;
       const cg = Object.keys(sh.cg || {}).map(Number).filter((p) => sh.cg[p] > 0).map((p) => k.pname(p) + ' ' + amt(p, sh.cg[p]));
-      return `<div data-dmbox="${fullUp ? '' : 's' + sh.id}" title="${esc(sh.type + ' · ' + (sh.place || '') + (cg.length ? '\nIn the hold: ' + cg.join(', ') : '\nHold empty'))}" style="padding:4px 10px;border-radius:7px;border:1px solid ${pb > 100 ? 'var(--red)' : on ? '#57ff65' : 'var(--cyan)'};${on ? 'cursor:pointer;background:#57ff650d;' : ''}${fullUp ? 'opacity:.4;' : ''}white-space:nowrap">` +
-        `🚀 ${esc(sh.name)} <span class="src">${pa}%${pb !== pa ? ` → <b style="color:${pb > 100 ? 'var(--red)' : 'inherit'}">${pb}%</b>` : ''}</span></div>`;
+      return `<div class="dm-ship${on ? ' hot' : ''}${fullUp ? ' full' : ''}" data-dmbox="${fullUp ? '' : 's' + sh.id}" title="${esc(sh.name + '\n' + sh.type + ' · ' + (sh.place || '') + (cg.length ? '\nIn the hold: ' + cg.join(', ') : '\nHold empty'))}">` +
+        `<img src="shipimg.php?t=${sh.st}&g=1" alt="" loading="lazy" draggable="false" onerror="this.style.visibility='hidden'"><div class="nm">${esc(sh.name)}</div>${bar(f0, f1)}${pct(f0, f1)}</div>`;
     }).join('') + '</div>' : '';
     h += `<div class="card"><h2><span class="n">2</span>Drag and drop</h2><div class="src" style="margin-bottom:8px">Drag a resource onto another storage${ships.length ? ' or a 🚀 ship' : ''} – or click it, then click where it goes. It goes in the list below at ALL of what’s left; change the amount there.${ships.length ? ' Ships can be loaded here, not unloaded.' : ''}</div>` +
       (L.err ? `<div class="src" style="color:var(--amber);margin-bottom:6px">⚠ ${esc(L.err)}</div>` : '') +
-      (stores.length < 2 ? `<div class="src" style="color:var(--amber)">${esc(r)} needs at least two warehouses or tank farms.</div>` :
-        shipBoxes + `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px">` + stores.map((b) => {
-          const pa = Math.round(now(b) * 100), pb = Math.round(after(b) * 100), hot = L.pick && L.pick.from !== b.id;
+      (stores.length < 2 && !ships.length ? `<div class="src" style="color:var(--amber)">${esc(r)} needs at least two warehouses or tank farms.</div>` :
+        shipBoxes + `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;align-items:start">` + stores.map((b) => {
+          const f0 = now(b), f1 = after(b), hot = L.pick && L.pick.from !== b.id, tank = b.Building.buildingType === k.TANK;
           const items = cont(b).slice().sort((a, c) => k.pname(a.product).localeCompare(k.pname(c.product)));
-          return `<div data-dmbox="b${b.id}" style="border:1px solid ${after(b) > 1 ? 'var(--red)' : hot ? '#57ff65' : '#ffb03b55'};border-radius:8px;padding:8px;min-height:90px;${hot ? 'cursor:pointer;background:#57ff650d' : ''}">` +
-            `<div><b>${b.Building.buildingType === k.TANK ? '🛢' : '🗄'} ${esc(k.nm(b))}</b></div>` +
-            `<div class="src" style="margin-bottom:6px">${pa}% full${pb !== pa ? ` → <b style="color:${pb > 100 ? 'var(--red)' : 'inherit'}">${pb}%</b>` : ''}</div>` +
+          return `<div class="dm-bld${tank ? ' tank' : ''}${hot ? ' hot' : ''}${f1 > 1 ? ' over' : ''}" data-dmbox="b${b.id}">` +
+            `<div class="pic"><img src="bimg.php?t=${b.Building.buildingType}" alt="" loading="lazy" draggable="false" onerror="this.style.visibility='hidden'"></div>` +
+            `<div style="text-align:center"><b>${esc(k.nm(b))}</b></div>${bar(f0, f1)}<div style="text-align:center">${pct(f0, f1)}</div>` +
             (items.length ? items.map((c) => {
               const left = c.amount - out(b.id, c.product), on = L.pick && L.pick.from === b.id && L.pick.p === c.product;
-              return `<div draggable="${left > 0}" data-dmp="${c.product}" data-dmfrom="${b.id}" title="${left > 0 ? 'Drag onto another storage, or click then click the storage' : 'All of it is already in the list'}" style="display:flex;justify-content:space-between;gap:6px;margin:3px 0;padding:3px 6px;border-radius:5px;border:1px solid ${on ? '#57ff65' : '#2a3646'};background:${on ? '#57ff6522' : '#0d131b'};cursor:${left > 0 ? 'grab' : 'default'};${left > 0 ? '' : 'opacity:.45'}">` +
-                `<span>${esc(k.pname(c.product))}</span><span class="src">${amt(c.product, left)}</span></div>`;
-            }).join('') : '<div class="src">Empty</div>') + '</div>';
+              return `<div class="dm-chip${on ? ' on' : ''}${left > 0 ? '' : ' used'}" draggable="${left > 0}" data-dmp="${c.product}" data-dmfrom="${b.id}" title="${left > 0 ? 'Drag onto a ship or another storage, or click then click where it goes' : 'All of it is already in the list'}">` +
+                `<img src="rimg.php?p=${c.product}" alt="" loading="lazy" draggable="false" onerror="this.style.visibility='hidden'"><span>${esc(k.pname(c.product))}</span><span class="src q">${amt(c.product, left)}</span></div>`;
+            }).join('') : '<div class="src" style="text-align:center">Empty</div>') + '</div>';
         }).join('') + '</div>');
     h += '</div>';
 
@@ -116,7 +142,7 @@
     };
     on('dm-r', 'change', (e) => { S.rock = e.target.value; S.msg = ''; k.render(); });
     m.querySelectorAll('[data-dmp]').forEach((e) => {
-      e.addEventListener('dragstart', (ev) => { ev.dataTransfer.setData('text/plain', e.dataset.dmfrom + ':' + e.dataset.dmp); ev.dataTransfer.effectAllowed = 'move'; });
+      e.addEventListener('dragstart', (ev) => { ev.dataTransfer.setData('text/plain', e.dataset.dmfrom + ':' + e.dataset.dmp); ev.dataTransfer.effectAllowed = 'move'; const ic = e.querySelector('img'); if (ic && ic.complete && ic.naturalWidth) { try { ev.dataTransfer.setDragImage(ic, 10, 10); } catch (x) {} } });
       e.addEventListener('click', (ev) => {
         ev.stopPropagation();
         const from = +e.dataset.dmfrom, p = +e.dataset.dmp;
@@ -137,7 +163,7 @@
     m.addEventListener('dragend', stopScroll); m.addEventListener('drop', stopScroll);
     m.querySelectorAll('[data-dmbox]:not([data-dmbox=""])').forEach((box) => {
       box.addEventListener('dragover', (ev) => { ev.preventDefault(); box.style.background = '#57ff6514'; });
-      box.addEventListener('dragleave', () => { box.style.background = ''; });
+      box.addEventListener('dragleave', () => { box.style.background = ''; }); // drop highlight
       box.addEventListener('drop', (ev) => {
         ev.preventDefault();
         const [from, p] = (ev.dataTransfer.getData('text/plain') || '').split(':').map(Number);
