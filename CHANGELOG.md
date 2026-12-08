@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 8 Dec 2026 – Production plans: a waiting step now says how much of a missing input is in the rock's other warehouses and tank farms (the two biggest, then "+N more"), with an option to move what's still needed into the materials warehouse in the same approval.
+
 ## 7 Dec 2026 – Production plans: the Runs column now shows the weight of each input needed, and a waiting step says how much is there and how much more is needed. If there's enough for some runs, you can choose to start those now (tick it or click the green option text).
 
 ## 6 Dec 2026 – Fix: after a tab was left idle for a long time, the top bar filled up with repeated Refresh Game Data, Search and Help buttons.

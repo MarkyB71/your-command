@@ -149,10 +149,10 @@
       if (PPBETA && lackW.length) {
         const can = Math.min(one.runs, ...Object.keys(r.inp).map((ip) => Math.floor((pool[ip] || 0) / r.inp[ip])));
         o.need = lackW.slice(0, 3).map((ip) => k.pname(+ip) + ' ' + k.amt(+ip, pool[ip] || 0) + ' of ' + k.amt(+ip, r.inp[ip] * one.runs) + ' here – ' + k.amt(+ip, r.inp[ip] * one.runs - (pool[ip] || 0)) + ' more needed').join(', ');
-        // ELSEWHERE (Mark, 8 Dec 2026 – TEST on ?beta=1): "how do I tell what warehouse this production is using?" – new Olivine had gone
+        // ELSEWHERE (Mark, 8 Dec 2026 – LIVE 8 Dec, tested on ?beta=1): "how do I tell what warehouse this production is using?" – new Olivine had gone
         // to another warehouse. Say how much of each missing input sits in the rock's OTHER stores: a total, the two biggest, "+N more".
-        if (isBeta()) {
-          // MOVEIN (Mark, 8 Dec – TEST on ?beta=1): "can we add the option to move in there as well?" – an unticked option to move
+        {
+          // MOVEIN (Mark, 8 Dec – LIVE 8 Dec, tested on ?beta=1): "can we add the option to move in there as well?" – an unticked option to move
           // what's still needed (biggest stores first) into the materials warehouse in the same approval
           o.mv = [];
           o.els = lackW.slice(0, 3).map((ip) => {
