@@ -23,7 +23,8 @@
     if (L.rock !== S.rock) { L.rock = S.rock; L.list = []; L.pick = null; L.err = ''; }
     if (S.sentAt && S.sentAt !== L.sentAt) { if (L.sentAt) L.list = []; L.sentAt = S.sentAt; } // sent – start a fresh list
     const r = S.rock;
-    const stores = k.allB().filter((b) => k.isStore(b) && k.rockOf(b) === r).sort((a, b) => k.nm(a).localeCompare(k.nm(b)));
+    // empty buildings go last – less scrolling (Mark, 8 Dec)
+    const stores = k.allB().filter((b) => k.isStore(b) && k.rockOf(b) === r).sort((a, b) => (!cont(a).length - !cont(b).length) || k.nm(a).localeCompare(k.nm(b)));
     const byId = {}; stores.forEach((b) => { byId[b.id] = b; });
     L.list = L.list.filter((x) => byId[x.from] && byId[x.to]);
     // what's still free to move out of a store, after the moves already listed
@@ -105,6 +106,17 @@
         L.pick = L.pick && L.pick.from === from && L.pick.p === p ? null : { from, p }; L.err = ''; k.render();
       });
     });
+    // scroll while dragging near the top or bottom of the hub screen (Mark, 8 Dec: "the scroll does not work very well")
+    const scr = m.closest('.lb-scr') || document.scrollingElement;
+    let vy = 0, tick = null;
+    const stopScroll = () => { vy = 0; if (tick) { clearInterval(tick); tick = null; } };
+    m.addEventListener('dragover', (ev) => {
+      const rc = scr === document.scrollingElement ? { top: 0, bottom: innerHeight } : scr.getBoundingClientRect(), edge = 90;
+      vy = ev.clientY < rc.top + edge ? -Math.ceil((rc.top + edge - ev.clientY) / 4) : ev.clientY > rc.bottom - edge ? Math.ceil((ev.clientY - rc.bottom + edge) / 4) : 0;
+      if (vy && !tick) tick = setInterval(() => { if (vy) scr.scrollTop += vy; }, 16);
+      if (!vy && tick) stopScroll();
+    });
+    m.addEventListener('dragend', stopScroll); m.addEventListener('drop', stopScroll);
     m.querySelectorAll('[data-dmbox]').forEach((box) => {
       box.addEventListener('dragover', (ev) => { ev.preventDefault(); box.style.background = '#57ff6514'; });
       box.addEventListener('dragleave', () => { box.style.background = ''; });
