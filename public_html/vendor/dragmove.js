@@ -57,7 +57,8 @@
       const st = document.createElement('style'); st.id = 'dm-css';
       st.textContent = '.dm-bar{position:relative;height:7px;border-radius:4px;background:#0b0f17;border:1px solid #2a3646;overflow:hidden;margin:4px 0 2px}' +
         '.dm-bar i{position:absolute;top:0;bottom:0;left:0}.dm-bar .a{background:#57ff6555}.dm-bar .n{background:var(--c)}' +
-        '.dm-ships{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}' +
+        // ships stay at the top of the viewscreen while you scroll through the buildings (Mark, 8 Dec)
+        '.dm-ships{display:flex;flex-wrap:wrap;gap:8px;margin:0 -10px 12px;padding:6px 10px 8px;position:sticky;top:-30px;z-index:5;background:linear-gradient(180deg,#120e08 85%,rgba(18,14,8,0));max-height:45vh;overflow:auto}' +
         '.dm-ship{width:112px;text-align:center;padding:4px 6px 6px;border-radius:10px;border:1px solid transparent;transition:border-color .15s,background .15s}' +
         '.dm-ship img{width:100px;height:64px;object-fit:contain;display:block;margin:0 auto;filter:drop-shadow(0 0 6px #36a7cd55)}' +
         '.dm-ship .nm{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
