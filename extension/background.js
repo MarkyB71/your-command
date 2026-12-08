@@ -80,7 +80,7 @@ async function openChain(n, r, a) {
 // Toolbar icon: jump back to the Command Deck tab (or open it if none).
 // A deck id (from the deck strip in the game, 0.6.8) also opens that deck on the Command Deck.
 const DECK_IDS = ['flight', 'crew', 'mine', 'sci', 'eng', 'trade', 'chain', 'hub', 'fin'];
-chrome.action.onClicked.addListener(() => goDeck(''));
+chrome.action.onClicked.addListener(async () => { const p = await planToOpen(); if (p) return openPlan(p.id, !!p.beta); goDeck(''); }); // a number on the icon → open that plan (0.8.0, Mark 8 Dec)
 async function goDeck(id) {
   const tabs = await chrome.tabs.query({ url: SITE + '/*' });
   if (!tabs.length) { await chrome.tabs.create({ url: SITE + (id === 'hub' ? '/?dock=1' : id === 'fin' ? '/?dock=1&fin=1' : '/') }); return; }
@@ -219,17 +219,30 @@ chrome.alarms.onAlarm.addListener(async (a) => {
   });
   planRefresh();
 });
-chrome.notifications.onClicked.addListener(async (nid) => {
-  if (!nid.startsWith('yicplan:')) return;
-  const [, id, beta] = nid.split(':');
-  chrome.notifications.clear(nid);
+// open one plan in the Logistics Hub (?dock=1&plan=…) – in the Command Deck tab if there is one
+async function openPlan(id, beta) {
   if (!/^p\d{1,15}$/.test(id)) return;
   const tabs = await chrome.tabs.query({ url: SITE + '/*' });
   const t = tabs.find(x => x.active) || tabs[0];
   let u; try { u = new URL(t ? t.url : SITE + '/'); } catch (e) { u = new URL(SITE + '/'); }
   if (u.origin !== SITE) u = new URL(SITE + '/');
   ['mk', 'q', 'rock', 'feed', 'fin'].forEach(x => u.searchParams.delete(x));
-  u.searchParams.set('dock', '1'); u.searchParams.set('plan', id); if (beta === '1') u.searchParams.set('beta', '1'); u.hash = '';
+  u.searchParams.set('dock', '1'); u.searchParams.set('plan', id); if (beta) u.searchParams.set('beta', '1'); u.hash = '';
   if (t) { await chrome.tabs.update(t.id, { url: u.toString(), active: true }); await chrome.windows.update(t.windowId, { focused: true }); }
   else await chrome.tabs.create({ url: u.toString() });
+}
+chrome.notifications.onClicked.addListener(async (nid) => {
+  if (!nid.startsWith('yicplan:')) return;
+  const [, id, beta] = nid.split(':');
+  chrome.notifications.clear(nid);
+  await openPlan(id, beta === '1');
 });
+// the plan the icon number is about (Mark, 8 Dec: clicking the icon with a number on it should open the plan, not just the
+// Command Deck) – a finished step first (oldest first), then one ready to start, then one to collect
+async function planToOpen() {
+  if (!(await planAlertsOn())) return null;
+  const { planSum, planSeen = {} } = await chrome.storage.local.get(['planSum', 'planSeen']);
+  const now = Date.now() / 1000, plans = (planSum && planSum.plans) || [];
+  const due = (p) => (p.next && p.next <= now) || planSeen[p.id + ':' + p.next];
+  return plans.filter(due).sort((a, b) => (a.next || 0) - (b.next || 0))[0] || plans.find(p => p.ready) || plans.find(p => p.col) || null;
+}
