@@ -12,16 +12,7 @@
   // a button to the Hub's Finish all page – every crew's ready items in one approval
   const finBtn = () => (window.YICFINALL ? ' <button type="button" class="dk-shipbtn" data-gofin="1" style="cursor:pointer;margin-left:6px;color:#3fd68a;border-color:#3fd68a">✅ Finish all ▸</button>' : '');
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-gofin]'); if (!b || !window.YICDOCK) return; e.preventDefault(); window.YICDOCK.S.mode = 'fin'; window.YICDOCK.render(); const sc = document.querySelector('#dk-ov .lb-scr'); if (sc) sc.scrollTop = 0; });
-  // KTKG (Mark, 8 Dec 2026 – TEST on ?beta=1): "can we have kt, t and kg please" – weights in Production read as kt (1,000 t and up),
-  // t, or kg (under 1 t). On beta, K() hands out the hub's helpers with amt() swapped; everything else is the same object underneath.
-  const wt = (kg) => kg >= 1e6 ? (kg / 1e6).toLocaleString('en-GB', { maximumFractionDigits: 2 }) + ' kt' : kg >= 1000 ? (kg / 1000).toLocaleString('en-GB', { maximumFractionDigits: kg >= 1e5 ? 0 : 1 }) + ' t' : Math.round(kg).toLocaleString('en-GB') + ' kg';
-  let KW = null, KWfor = null;
-  const K = () => {
-    const d = window.YICDOCK;
-    if (!d || !/[?&]beta=1/.test(location.search)) return d;
-    if (KWfor !== d) { KW = Object.create(d); KW.amt = (p, a) => (d.bulk(+p) ? wt(+a || 0) : d.amt(p, a)); KWfor = d; }
-    return KW;
-  };
+  const K = () => window.YICDOCK; // weights (kt / t / kg) come from the site's one rule – vendor/numfmt.js YICwt via dock.js amt()
   const P = { p: 0, q: 100, unit: 't', find: '', use: '', n: 1, for: '', runner: 0, feed: {} };
   // Where things go (Mark, 9 Nov): a materials warehouse (inputs gathered here, in-between products land here so the
   // next process finds them), and the finished product goes to the store for what it's for – Stock, Market or Building –
@@ -699,7 +690,7 @@
   const fuelBar = (s) => {
     if (!s || !TANK[s.st]) return '';
     const f = fuelPc(s), c = f > 0.5 ? '#57ff65' : f >= 0.25 ? '#ffd94f' : '#e0282e';
-    return `<span title="Propellant" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span class="src">⛽</span><span style="display:inline-block;width:110px;height:10px;border:1px solid ${c};border-radius:3px;background:rgba(0,0,0,.4);overflow:hidden"><span style="display:block;height:100%;width:${(f * 100).toFixed(1)}%;background:${c}"></span></span><span style="color:${c}">${Math.round(f * 100)}%</span><span class="src">${Math.round(s.prop || 0).toLocaleString('en-GB')} t of ${TANK[s.st].toLocaleString('en-GB')} t</span></span>`;
+    return `<span title="Propellant" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span class="src">⛽</span><span style="display:inline-block;width:110px;height:10px;border:1px solid ${c};border-radius:3px;background:rgba(0,0,0,.4);overflow:hidden"><span style="display:block;height:100%;width:${(f * 100).toFixed(1)}%;background:${c}"></span></span><span style="color:${c}">${Math.round(f * 100)}%</span><span class="src">${window.YICwt((s.prop || 0) * 1000, () => Math.round(s.prop || 0).toLocaleString('en-GB') + ' t')} of ${window.YICwt(TANK[s.st] * 1000, () => TANK[s.st].toLocaleString('en-GB') + ' t')}</span></span>`;
   };
   let TR = null;
   // Mark (9 Nov, 3rd go): "too much on here. I just want to know how many locations i need to fly in from, are there any

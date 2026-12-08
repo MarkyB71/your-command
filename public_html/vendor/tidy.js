@@ -72,7 +72,8 @@
   };
   const sameAddr = (a, b) => { try { return BigInt(a) === BigInt(b); } catch (e) { return false; } };
   const pname = (p) => { try { return (Y().pn && Y().pn(p)) || '#' + p; } catch (e) { return '#' + p; } };
-  const tonnes = (kg) => (kg >= 10000 ? Math.round(kg / 1000).toLocaleString('en-GB') : (kg / 1000).toLocaleString('en-GB', { maximumFractionDigits: 1 })) + ' t';
+  const tonnesOld = (kg) => (kg >= 10000 ? Math.round(kg / 1000).toLocaleString('en-GB') : (kg / 1000).toLocaleString('en-GB', { maximumFractionDigits: 1 })) + ' t';
+  const tonnes = (kg) => window.YICwt(kg, tonnesOld); // ⚖ one weight rule – TEST on ?beta=1
   const amt = (p, a) => ((MV[p] || [1000])[0] === 1000 ? tonnes(a) : a.toLocaleString('en-GB') + (a === 1 ? ' unit' : ' units')); // "units" – LIVE 14 Nov 2026 (tested on ?beta=1 – Mark)
   const lotIdx = (b) => { const l = ((b.Location && b.Location.locations) || []).find((x) => x.label === 4); return l ? Math.floor(l.id / 4294967296) : 0; };
   const nm = (b) => (b && b.Name && b.Name.name) || '';

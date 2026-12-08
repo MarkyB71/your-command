@@ -20,7 +20,8 @@
   const TANK = { 1: 2e8, 2: 4e9, 3: 24e9, 4: 2e9 }; // grams of propellant a full tank holds, by ship type
   let host = null;
 
-  const kgTxt = (kg) => kg >= 1e6 ? (+(kg / 1e6).toFixed(2)).toLocaleString('en-GB') + ' kt' : kg >= 1000 ? (+(kg / 1000).toFixed(kg >= 1e5 ? 0 : 1)).toLocaleString('en-GB') + ' t' : Math.round(kg).toLocaleString('en-GB') + ' kg';
+  const kgTxt = (kg) => window.YICwt(kg, kgTxtOld); // ⚖ one weight rule – TEST on ?beta=1
+  const kgTxtOld = (kg) => kg >= 1e6 ? (+(kg / 1e6).toFixed(2)).toLocaleString('en-GB') + ' kt' : kg >= 1000 ? (+(kg / 1000).toFixed(kg >= 1e5 ? 0 : 1)).toLocaleString('en-GB') + ' t' : Math.round(kg).toLocaleString('en-GB') + ' kg';
   const uG = () => K().grams(PROP) || 1000; // grams per unit of propellant
   const storesOn = (rock) => K().allB().filter((b) => K().isStore(b) && K().rockOf(b) === rock);
   const have = (b) => ((K().inv(b) || { contents: [] }).contents.filter((c) => c.product === PROP).reduce((t, c) => t + c.amount, 0));

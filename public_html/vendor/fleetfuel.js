@@ -18,7 +18,8 @@
   const FF = { rock: '', fl: [], off: {}, ord: [], split: 'even', crew: 0, msg: '', msgErr: false, busy: false, sentAt: 0, cur: null };
   let host = null;
 
-  const kgTxt = (kg) => kg >= 1e6 ? (+(kg / 1e6).toFixed(2)).toLocaleString() + ' kt' : kg >= 1000 ? (+(kg / 1000).toFixed(kg >= 1e5 ? 0 : 1)).toLocaleString() + ' t' : Math.round(kg).toLocaleString() + ' kg';
+  const kgTxt = (kg) => window.YICwt(kg, kgTxtOld); // ⚖ one weight rule – TEST on ?beta=1
+  const kgTxtOld = (kg) => kg >= 1e6 ? (+(kg / 1e6).toFixed(2)).toLocaleString() + ' kt' : kg >= 1000 ? (+(kg / 1000).toFixed(kg >= 1e5 ? 0 : 1)).toLocaleString() + ' t' : Math.round(kg).toLocaleString() + ' kg';
   const uG = () => K().grams(PROP) || 1000; // grams per unit of propellant
   const uKg = (u) => u * uG() / 1000;
   const have = (b) => ((K().inv(b) || { contents: [] }).contents.filter((c) => c.product === PROP).reduce((t, c) => t + c.amount, 0));

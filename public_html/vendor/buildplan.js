@@ -30,7 +30,8 @@ const PTABS=[1,2,3,4];
 let run=0;
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const tkg=n=>{const a=Math.abs(n);if(a>=1e6){const k=n/1e6;return (Math.abs(k)>=100?Math.round(k):+k.toFixed(2)).toLocaleString()+' kt'}if(a>=1000){const t=n/1000;return (Math.abs(t)>=100?Math.round(t):+t.toFixed(1)).toLocaleString()+' t'}return Math.round(n).toLocaleString()+' kg'};
+const tkg=n=>window.YICwt(n,tkgOld); // ⚖ one weight rule – TEST on ?beta=1
+const tkgOld=n=>{const a=Math.abs(n);if(a>=1e6){const k=n/1e6;return (Math.abs(k)>=100?Math.round(k):+k.toFixed(2)).toLocaleString()+' kt'}if(a>=1000){const t=n/1000;return (Math.abs(t)>=100?Math.round(t):+t.toFixed(1)).toLocaleString()+' t'}return Math.round(n).toLocaleString()+' kg'};
 const CSS=`#bpw .bp-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:4px 0 12px}
 #bpw .bp-bar select{font-size:15px;padding:5px 8px}
 #bpw .bp-sum{font-size:16px;margin:0 0 12px}
@@ -184,7 +185,7 @@ export function drawBuildPlan(m){
     /* the plain way first; if that needs something none of your rocks has, try again favouring raws your other rocks hold or mine */
     return HC[key]=tryE(E)||tryE(expand(stk0,mnF(c),[[k,q]],c.ucA||(c.ucA={}),awFor(c)))};
   const helpTxt=h=>'fly in '+h.need.map(n=>amt(n.k,n.q)+' <b>'+esc(nm(n.k))+'</b> from <b>'+esc(n.d.name)+'</b> ('+(n.h==='stock'?'in stock':'mine it')+')').join(', ');
-  const near=(id,q)=>{const tkT=g=>{const t=g/1e6;return t>=1000?(+(t/1000).toFixed(2)).toLocaleString()+' kt':Math.round(t).toLocaleString()+' t'};
+  const near=(id,q)=>{const tkT=g=>window.YICwt(g/1000,g2=>{const t=g2/1000;return t>=1000?(+(t/1000).toFixed(2)).toLocaleString()+' kt':Math.round(t).toLocaleString()+' t'});
     const shipsAt=aid=>(D.ships||[]).filter(sh=>!sh.fl&&sh.dId===aid&&sh.capM>0).sort((x,y)=>(y.prop>0)-(x.prop>0)||(y.capM-y.useM)-(x.capM-x.useM));
     const shipTxt=sh=>'<b>'+esc(sh.name)+'</b>'+(window.GL?window.GL('/ship/'+sh.id,'Open this ship in the game'):'')+' ('+esc(sh.type)+', '+tkT(Math.max(0,sh.capM-sh.useM))+' free, '+(sh.prop>0?Math.round(sh.prop).toLocaleString()+' t propellant':'<span class="none">no propellant</span>')+')';
     const srcs=A.filter(a=>a.id!==S.ast&&a.i!==null&&(Y.tot[a.i]||{})[id]>0).map(a=>({a,have:Y.tot[a.i][id],sp:shipsAt(a.id)}));
