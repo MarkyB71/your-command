@@ -50,19 +50,18 @@
     const over = stores.filter((b) => after(b) > 1).map((b) => k.nm(b)).concat(ships.filter((x) => shipAfter(x) > 1).map((x) => x.name));
 
     let h = `<div class="card"><h2><span class="n">1</span>Rock <span style="font-size:12px;color:#ffb547">TEST</span></h2>${window.YICPICK.rock({ id: 'dm-r', list: rl, sel: r })}</div>`;
-    // ship boxes – drop only (Mark, 8 Dec)
-    const shipBoxes = ships.map((sh) => {
-      const pa = Math.round(Math.max(sh.useM / sh.capM, sh.useV / sh.capV) * 100), pb = Math.round(shipAfter(sh) * 100), on = !!L.pick;
-      const cg = Object.keys(sh.cg || {}).map(Number).filter((p) => sh.cg[p] > 0).sort((a, b) => k.pname(a).localeCompare(k.pname(b)));
-      return `<div data-dmbox="s${sh.id}" style="border:1px solid ${pb > 100 ? 'var(--red)' : on ? '#57ff65' : 'var(--cyan)'};border-radius:8px;padding:8px;min-height:90px;${on ? 'cursor:pointer;background:#57ff650d' : ''}">` +
-        `<div><b>🚀 ${esc(sh.name)}</b></div><div class="src">${esc(sh.type)} · cargo hold · ${pa}% full${pb !== pa ? ` → <b style="color:${pb > 100 ? 'var(--red)' : 'inherit'}">${pb}%</b>` : ''}</div>` +
-        `<div class="src" style="margin-bottom:6px">${esc(sh.place || '')}</div>` +
-        (cg.length ? cg.map((p) => `<div class="src" style="display:flex;justify-content:space-between;gap:6px;margin:3px 0;padding:3px 6px">${esc(k.pname(p))}<span>${amt(p, sh.cg[p])}</span></div>`).join('') : '<div class="src">Hold empty – drop things here to load it</div>') + '</div>';
-    }).join('');
+    // ship tiles – drop only (Mark, 8 Dec). Small tiles in one strip above the storage (Mark: "the screen is way too busy"):
+    // name + how full; a full hold is greyed out; what's in it shows on hover.
+    const shipBoxes = ships.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">` + ships.map((sh) => {
+      const pa = Math.round(Math.max(sh.useM / sh.capM, sh.useV / sh.capV) * 100), pb = Math.round(shipAfter(sh) * 100), fullUp = pa >= 100 && pb === pa, on = !!L.pick && !fullUp;
+      const cg = Object.keys(sh.cg || {}).map(Number).filter((p) => sh.cg[p] > 0).map((p) => k.pname(p) + ' ' + amt(p, sh.cg[p]));
+      return `<div data-dmbox="${fullUp ? '' : 's' + sh.id}" title="${esc(sh.type + ' · ' + (sh.place || '') + (cg.length ? '\nIn the hold: ' + cg.join(', ') : '\nHold empty'))}" style="padding:4px 10px;border-radius:7px;border:1px solid ${pb > 100 ? 'var(--red)' : on ? '#57ff65' : 'var(--cyan)'};${on ? 'cursor:pointer;background:#57ff650d;' : ''}${fullUp ? 'opacity:.4;' : ''}white-space:nowrap">` +
+        `🚀 ${esc(sh.name)} <span class="src">${pa}%${pb !== pa ? ` → <b style="color:${pb > 100 ? 'var(--red)' : 'inherit'}">${pb}%</b>` : ''}</span></div>`;
+    }).join('') + '</div>' : '';
     h += `<div class="card"><h2><span class="n">2</span>Drag and drop</h2><div class="src" style="margin-bottom:8px">Drag a resource onto another storage${ships.length ? ' or a 🚀 ship' : ''} – or click it, then click where it goes. It goes in the list below at ALL of what’s left; change the amount there.${ships.length ? ' Ships can be loaded here, not unloaded.' : ''}</div>` +
       (L.err ? `<div class="src" style="color:var(--amber);margin-bottom:6px">⚠ ${esc(L.err)}</div>` : '') +
       (stores.length < 2 ? `<div class="src" style="color:var(--amber)">${esc(r)} needs at least two warehouses or tank farms.</div>` :
-        `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px">` + shipBoxes + stores.map((b) => {
+        shipBoxes + `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px">` + stores.map((b) => {
           const pa = Math.round(now(b) * 100), pb = Math.round(after(b) * 100), hot = L.pick && L.pick.from !== b.id;
           const items = cont(b).slice().sort((a, c) => k.pname(a.product).localeCompare(k.pname(c.product)));
           return `<div data-dmbox="b${b.id}" style="border:1px solid ${after(b) > 1 ? 'var(--red)' : hot ? '#57ff65' : '#ffb03b55'};border-radius:8px;padding:8px;min-height:90px;${hot ? 'cursor:pointer;background:#57ff650d' : ''}">` +
@@ -136,7 +135,7 @@
       if (!vy && tick) stopScroll();
     });
     m.addEventListener('dragend', stopScroll); m.addEventListener('drop', stopScroll);
-    m.querySelectorAll('[data-dmbox]').forEach((box) => {
+    m.querySelectorAll('[data-dmbox]:not([data-dmbox=""])').forEach((box) => {
       box.addEventListener('dragover', (ev) => { ev.preventDefault(); box.style.background = '#57ff6514'; });
       box.addEventListener('dragleave', () => { box.style.background = ''; });
       box.addEventListener('drop', (ev) => {
