@@ -188,6 +188,20 @@
           o.fix = []; elsewhere.forEach(([ip, x, n]) => { const a = Math.min(n, want[ip]); if (a > 0) { want[ip] -= a; o.fix.push({ from: x.id, to: org.id, items: [[+ip, a]], fromName: k.nm(x), toName: k.nm(org) }); } }); }
         return nope('found it: ' + elsewhere.slice(0, 3).map(([ip, x, n]) => k.pname(+ip) + ' ' + k.amt(+ip, n) + ' in ' + k.nm(x)).join(', ') + ' – move it to ' + k.nm(org)); }
       const partly = lack.filter((ip) => (pool[ip] || 0) > 0);
+      // PARTDONE (Mark, 8 Dec 2026 – TEST on ?beta=1): "the same option as earlier … start a process with what's currently in that storage".
+      // The earlier step is done but only part of its output is here – offer to start the runs it covers (unticked), as PARTRUN.
+      if (isBeta() && partly.length) {
+        const can = Math.min(one.runs, ...Object.keys(r.inp).map((ip) => Math.floor((pool[ip] || 0) / r.inp[ip])));
+        const pb = can >= 1 && on.filter((x) => x.Building.buildingType === bt && k.freeSlot(x) && !used.has(x.id))[0];
+        if (pb) {
+          o.need = lack.slice(0, 3).map((ip) => k.pname(+ip) + ' ' + k.amt(+ip, pool[ip] || 0) + ' of ' + k.amt(+ip, r.inp[ip] * one.runs) + ' in ' + k.nm(org) + ' – ' + k.amt(+ip, r.inp[ip] * one.runs - (pool[ip] || 0)) + ' short').join(', ');
+          const to = st.ship ? { ship: true, id: st.to, slot: 1, Name: { name: 'the ship’s tank' } } : (byId(st.to) || mat);
+          used.add(pb.id); Object.keys(r.inp).forEach((ip) => { pool[ip] -= r.inp[ip] * can; });
+          o.part = 1; o.why = 'option: start ' + can.toLocaleString('en-GB') + ' of the ' + left.toLocaleString('en-GB') + ' runs now with what’s here';
+          o.start = { i, b: pb, slot: k.freeSlot(pb), r, p: st.p, runs: can, from: org, to };
+          return o;
+        }
+      }
       if (partly.length) return nope('short in ' + k.nm(org) + ': ' + partly.map((ip) => k.pname(+ip) + ' ' + k.amt(+ip, pool[ip]) + ' of ' + k.amt(+ip, r.inp[ip] * one.runs)).join(', '));
       if (lack.length) return nope('📡 Confirmation is still crawling here at the speed of light');
       const b = on.filter((x) => x.Building.buildingType === bt && k.freeSlot(x) && !used.has(x.id))[0];
