@@ -15,6 +15,8 @@
   const cont = (b) => ((K().inv(b) || { contents: [] }).contents || []).filter((c) => c.amount > 0);
   const has = (b, p) => cont(b).filter((c) => c.product === p).reduce((t, c) => t + c.amount, 0);
   const used = (b) => { const i = K().inv(b) || { mass: 0, volume: 0 }; return [i.mass + (i.reservedMass || 0), i.volume + (i.reservedVolume || 0)]; };
+  // under 10 t shows in kg – no decimal tonnes (Mark, 8 Dec: "change the decimal t numbers to kg")
+  const amt = (p, a) => K().bulk(p) && a < 10000 ? Math.round(a).toLocaleString('en-GB') + ' kg' : K().amt(p, a);
   const tankNo = (b, p) => b.Building.buildingType === K().TANK && !K().TANKOK.has(p);
 
   function render(m) {
@@ -53,7 +55,7 @@
             (items.length ? items.map((c) => {
               const left = c.amount - out(b.id, c.product), on = L.pick && L.pick.from === b.id && L.pick.p === c.product;
               return `<div draggable="${left > 0}" data-dmp="${c.product}" data-dmfrom="${b.id}" title="${left > 0 ? 'Drag onto another storage, or click then click the storage' : 'All of it is already in the list'}" style="display:flex;justify-content:space-between;gap:6px;margin:3px 0;padding:3px 6px;border-radius:5px;border:1px solid ${on ? '#57ff65' : '#2a3646'};background:${on ? '#57ff6522' : '#0d131b'};cursor:${left > 0 ? 'grab' : 'default'};${left > 0 ? '' : 'opacity:.45'}">` +
-                `<span>${esc(k.pname(c.product))}</span><span class="src">${k.amt(c.product, left)}</span></div>`;
+                `<span>${esc(k.pname(c.product))}</span><span class="src">${amt(c.product, left)}</span></div>`;
             }).join('') : '<div class="src">Empty</div>') + '</div>';
         }).join('') + '</div>');
     h += '</div>';
@@ -72,7 +74,7 @@
           const bulk = k.bulk(x.p), max = x.q + has(byId[x.from], x.p) - out(x.from, x.p);
           return `<tr><td>${esc(k.pname(x.p))}</td><td>${esc(k.nm(byId[x.from]))}</td><td>${esc(k.nm(byId[x.to]))}</td>` +
             `<td><input type="number" min="0" step="any" data-dmq="${i}" value="${bulk ? +(x.q / 1000).toFixed(3) : x.q}" style="width:7em"> <span class="src">${bulk ? 't' : 'units'}</span> ` +
-            `<button type="button" class="dk-shipbtn" data-dmall="${i}" style="cursor:pointer;padding:1px 6px" title="All of it (${k.amt(x.p, max)})">ALL</button></td>` +
+            `<button type="button" class="dk-shipbtn" data-dmall="${i}" style="cursor:pointer;padding:1px 6px" title="All of it (${amt(x.p, max)})">ALL</button></td>` +
             `<td><button type="button" class="dk-shipbtn" data-dmdel="${i}" style="cursor:pointer;padding:1px 6px" title="Take this move out">✕</button></td></tr>`;
         }).join('') + '</tbody></table>' +
         `<div class="src" style="margin-top:6px">${S.calls.length} deliver${S.calls.length === 1 ? 'y' : 'ies'} – each from → to pair is one.</div>` +
