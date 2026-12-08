@@ -223,7 +223,7 @@
     const k = K(), esc = k.esc, S = k.S, ss = planStatus(plan), t = tally(ss);
     const on = k.allB().filter((b) => k.rockOf(b) === plan.rock), byId = (id) => on.find((b) => b.id === +id);
     const cl = k.crews(plan.rock);
-    { const qf = (c) => !!(window.YICPICK.full && window.YICPICK.full(c)), cur = cl.find((c) => c.id === P.runner); // 🚫 QUEUE FULL (8 Dec, ?beta=1)
+    { const qf = (c) => !!(window.YICPICK.full && window.YICPICK.full(c)), cur = cl.find((c) => c.id === P.runner); // 🚫 QUEUE FULL (LIVE 8 Dec)
       if (!cur || (qf(cur) && !cl.every(qf))) P.runner = ((cl.find((c) => !c.busy) || cl.find((c) => !qf(c)) || cl[0]) || {}).id || 0; }
     const runner = cl.find((c) => c.id === P.runner);
     // pick which ready process(es) to start (Mark, 14 Nov – now live): each ready one gets a tick box,
@@ -538,7 +538,7 @@
     // moves crew (Mark, 9 Nov): ranked by the real trip times of THIS plan's moves – free distance and speed
     // (Logistician +5% surface transport speed is in the speed bonus) both count; ready crews first
     const moveSecs = (c) => moves.reduce((t, x) => t + (k.tripSecs(km(x.b, x.tb || mat), c) || 0), 0);
-    // 🚫 QUEUE FULL (Mark, 8 Dec – TEST on ?beta=1): crews with more than 24 h of jobs queued go last and are never the best pick
+    // 🚫 QUEUE FULL (Mark, 8 Dec – LIVE 8 Dec): crews with more than 24 h of jobs queued go last and are never the best pick
     const qf = (c) => !!(window.YICPICK.full && window.YICPICK.full(c)), okId = (id) => { const c = cl.find((x) => x.id === id); return !!c && (!qf(c) || cl.every(qf)); };
     const byM = cl.slice().sort((a, b) => (qf(a) - qf(b)) || (!!a.busy - !!b.busy) || moveSecs(a) - moveSecs(b) || b.free - a.free || b.speed - a.speed);
     if (!P.moverSet || !okId(S.mover)) S.mover = (byM[0] || {}).id || 0;

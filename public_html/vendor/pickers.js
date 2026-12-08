@@ -13,11 +13,10 @@
   'use strict';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  // 🚫 QUEUE FULL (Mark, 8 Dec 2026 – TEST on ?beta=1): "grey out crews that can not do the job" – the game won't take a new job
+  // 🚫 QUEUE FULL (Mark, 8 Dec 2026 – LIVE 8 Dec, tested on ?beta=1): "grey out crews that can not do the job" – the game won't take a new job
   // from a crew with more than 24 hours already queued, so those crews are greyed out (can't be picked) and say "queue full until …".
-  const isBeta = () => !!window.__YICBETA || /[?&]beta=1/.test(location.search);
   const readyAt = (c) => { try { return (window.YICDOCK && window.YICDOCK.crewReady(c)) || 0; } catch (e) { return 0; } };
-  const full = (c) => isBeta() && !!c && readyAt(c) - Date.now() / 1000 > 86400;
+  const full = (c) => !!c && readyAt(c) - Date.now() / 1000 > 86400;
   const when = (t) => new Date(t * 1000).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   function crewLine(c, info) {
     const bits = [];
