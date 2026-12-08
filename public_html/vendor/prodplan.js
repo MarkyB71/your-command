@@ -12,7 +12,16 @@
   // a button to the Hub's Finish all page – every crew's ready items in one approval
   const finBtn = () => (window.YICFINALL ? ' <button type="button" class="dk-shipbtn" data-gofin="1" style="cursor:pointer;margin-left:6px;color:#3fd68a;border-color:#3fd68a">✅ Finish all ▸</button>' : '');
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-gofin]'); if (!b || !window.YICDOCK) return; e.preventDefault(); window.YICDOCK.S.mode = 'fin'; window.YICDOCK.render(); const sc = document.querySelector('#dk-ov .lb-scr'); if (sc) sc.scrollTop = 0; });
-  const K = () => window.YICDOCK;
+  // KTKG (Mark, 8 Dec 2026 – TEST on ?beta=1): "can we have kt, t and kg please" – weights in Production read as kt (1,000 t and up),
+  // t, or kg (under 1 t). On beta, K() hands out the hub's helpers with amt() swapped; everything else is the same object underneath.
+  const wt = (kg) => kg >= 1e6 ? (kg / 1e6).toLocaleString('en-GB', { maximumFractionDigits: 2 }) + ' kt' : kg >= 1000 ? (kg / 1000).toLocaleString('en-GB', { maximumFractionDigits: kg >= 1e5 ? 0 : 1 }) + ' t' : Math.round(kg).toLocaleString('en-GB') + ' kg';
+  let KW = null, KWfor = null;
+  const K = () => {
+    const d = window.YICDOCK;
+    if (!d || !/[?&]beta=1/.test(location.search)) return d;
+    if (KWfor !== d) { KW = Object.create(d); KW.amt = (p, a) => (d.bulk(+p) ? wt(+a || 0) : d.amt(p, a)); KWfor = d; }
+    return KW;
+  };
   const P = { p: 0, q: 100, unit: 't', find: '', use: '', n: 1, for: '', runner: 0, feed: {} };
   // Where things go (Mark, 9 Nov): a materials warehouse (inputs gathered here, in-between products land here so the
   // next process finds them), and the finished product goes to the store for what it's for – Stock, Market or Building –
