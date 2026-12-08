@@ -152,9 +152,14 @@
         // ELSEWHERE (Mark, 8 Dec 2026 – TEST on ?beta=1): "how do I tell what warehouse this production is using?" – new Olivine had gone
         // to another warehouse. Say how much of each missing input sits in the rock's OTHER stores: a total, the two biggest, "+N more".
         if (isBeta()) {
+          // MOVEIN (Mark, 8 Dec – TEST on ?beta=1): "can we add the option to move in there as well?" – an unticked option to move
+          // what's still needed (biggest stores first) into the materials warehouse in the same approval
+          o.mv = [];
           o.els = lackW.slice(0, 3).map((ip) => {
             const hold = on.filter((x) => x.id !== org.id && k.isStore(x)).map((x) => [x, ((k.inv(x) || { contents: [] }).contents || []).reduce((t, c) => t + (c.product === +ip ? c.amount : 0), 0)]).filter((y) => y[1] > 0).sort((a, b) => b[1] - a[1]);
             if (!hold.length) return '';
+            let want = Math.max(0, r.inp[ip] * one.runs - (pool[ip] || 0));
+            hold.forEach(([x, n]) => { const a = Math.min(n, want); if (a > 0) { want -= a; o.mv.push({ from: x.id, to: org.id, items: [[+ip, a]], fromName: k.nm(x), toName: k.nm(org) }); } });
             const tot = hold.reduce((t, y) => t + y[1], 0);
             return k.pname(+ip) + ' ' + k.amt(+ip, tot) + ' in other stores here: ' + hold.slice(0, 2).map(([x, n]) => k.nm(x) + ' ' + k.amt(+ip, n)).join(', ') + (hold.length > 2 ? ' +' + (hold.length - 2) + ' more' : '') + ' – move it to ' + k.nm(org);
           }).filter(Boolean).join(' · ');
@@ -229,7 +234,9 @@
     const ready = ss.filter((x) => x.start && pick(x)).map((x) => Object.assign(x.start, { crew: P.runner }));
     S.rock = plan.rock; S.calls = []; S.feedCalls = []; S.feed = false; S.mover = P.runner; S.moverObj = runner;
     S.startList = ready;
-    const fixes = [].concat(...ss.filter((x) => x.fix && x.fix.length).map((x) => x.fix));
+    P.mvPick = P.mvPick || {};
+    const mvOn = (x) => !!(x.mv && x.mv.length && P.mvPick[plan.id + ':' + x.i]); // MOVEIN – unticked until chosen
+    const fixes = [].concat(...ss.filter((x) => x.fix && x.fix.length).map((x) => x.fix), ...ss.filter(mvOn).map((x) => x.mv));
     if (fixes.length) S.calls = fixes.map((f) => ({ from: f.from, to: f.to, items: f.items }));
     // Colour coding (Mark, 23 Nov – now live): each status its own colour, game palette (theme.js, as used
     // elsewhere on the site): done green, ready bright green, running blue, to collect yellow, waiting orange (no free
@@ -257,9 +264,10 @@
         const tick = x.start ? `<input type="checkbox" data-pick="${plan.id}:${x.i}"${pick(x) ? ' checked' : ''} title="${x.part ? 'Tick to start these runs now with what’s here' : 'Start this one'}" style="margin:0 6px 0 0">` : '';
         const c = colOf(x), rs = ` style="box-shadow:inset 4px 0 0 ${c}"`, ss2 = ` style="color:${c}"`;
         const icon = `<b style="color:${c};font-weight:600">${{ done: '✓ done', run: '⚙ running', collect: '✓ finished – collect it in the game', ready: '▶ ready to start', wait: '⏳ waiting' }[x.s] || ''}</b>`;
-        return `<tr${rs}><td>${tick}${x.i + 1}</td><td>${esc(st.name)}</td><td>${esc(k.pname(st.p))}</td><td class="num">${PPBETA && x.r ? needWt(x) : st.runs.toLocaleString('en-GB') + (x.left && x.left < st.runs ? '<br><span class="src">' + x.left.toLocaleString('en-GB') + ' left</span>' : '')}</td><td>${icon}<span${ss2}>${extra}</span>${x.need ? '<br><span class="src" style="color:' + COL.wait + '">' + esc(x.need) + '</span>' : ''}${x.els ? '<br><span class="src">📦 ' + esc(x.els) + '</span>' : ''}${more || (x.why ? '<br><span class="src"' + ss2 + '>' + esc(x.why) + '</span>' : '')}${wLink(x)}${cLink(x)}</td></tr>`;
+        return `<tr${rs}><td>${tick}${x.i + 1}</td><td>${esc(st.name)}</td><td>${esc(k.pname(st.p))}</td><td class="num">${PPBETA && x.r ? needWt(x) : st.runs.toLocaleString('en-GB') + (x.left && x.left < st.runs ? '<br><span class="src">' + x.left.toLocaleString('en-GB') + ' left</span>' : '')}</td><td>${icon}<span${ss2}>${extra}</span>${x.need ? '<br><span class="src" style="color:' + COL.wait + '">' + esc(x.need) + '</span>' : ''}${x.els ? '<br><span class="src">📦 ' + esc(x.els) + '</span>' : ''}${x.mv && x.mv.length ? '<br><span class="ok" data-mvpick="' + plan.id + ':' + x.i + '" style="cursor:pointer" title="Click to ' + (mvOn(x) ? 'leave the move out' : 'add the move to the approval') + '">' + (mvOn(x) ? '☑ ' : '☐ ') + 'option: move ' + esc(x.mv.map((f) => k.amt(f.items[0][0], f.items[0][1]) + ' ' + k.pname(f.items[0][0]) + ' from ' + f.fromName).slice(0, 2).join(', ') + (x.mv.length > 2 ? ' +' + (x.mv.length - 2) + ' more' : '')) + ' into ' + esc(x.mv[0].toName) + '</span>' : ''}${more || (x.why ? '<br><span class="src"' + ss2 + '>' + esc(x.why) + '</span>' : '')}${wLink(x)}${cLink(x)}</td></tr>`;
       }).join('') + '</tbody></table>' +
       ((t.ready > 1) ? '<div class="hint">Tick the ready processes you want to start – only those go in the approval.</div>' : '') +
+      (ss.some((x) => x.mv && x.mv.length) ? '<div class="hint">“Option: move” – tick to add the move into the materials warehouse to this approval. The process can start once the move is finished in the game.</div>' : '') +
       (ss.some((x) => x.part) ? '<div class="hint">“Option” rows can start some of their runs now with what’s here – tick to include them. The rest of that step still waits until the “more needed” amount arrives.</div>' : '') +
       (t.col ? '<div class="hint" style="color:var(--amber)">Finished processes must be collected in the game before their outputs can be used and the building is free.' + finBtn() + '</div>' : '') + '</div>';
     // 🚚 the moves for this plan, with in-game links to finish them (Mark, 14 Nov – now live): processes sat
@@ -1681,6 +1689,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     on('pp-n', 'change', (e) => { P.n = e.target.value; fillFor(); k.render(); });
     on('pp-u', 'change', (e) => { P.unit = e.target.value; k.render(); });
     m.querySelectorAll('[data-pick]').forEach((e) => e.addEventListener('change', () => { P.noStart[e.dataset.pick] = e.checked ? 0 : 1; k.render(); }));
+    m.querySelectorAll('[data-mvpick]').forEach((e) => e.addEventListener('click', () => { P.mvPick[e.dataset.mvpick] = !P.mvPick[e.dataset.mvpick]; k.render(); }));
     m.querySelectorAll('[data-picktxt]').forEach((e) => e.addEventListener('click', () => { const cb = m.querySelector('[data-pick="' + e.dataset.picktxt + '"]'); if (cb) { cb.checked = !cb.checked; cb.dispatchEvent(new Event('change')); } }));
     m.querySelectorAll('[data-illmine]').forEach((b) => b.addEventListener('click', () => { const n = mineGet(), p = +b.dataset.illmine; if (!n.includes(p)) n.push(p); minePut(n); P.maxTxt = ''; k.render(); }));
     m.querySelectorAll('[data-mkagain]').forEach((b) => b.addEventListener('click', () => { minePut(mineGet().filter((x) => x !== +b.dataset.mkagain)); P.maxTxt = ''; k.render(); }));
