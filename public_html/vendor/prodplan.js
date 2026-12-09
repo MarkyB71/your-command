@@ -690,7 +690,7 @@
   const fuelBar = (s) => {
     if (!s || !TANK[s.st]) return '';
     const f = fuelPc(s), c = f > 0.5 ? '#57ff65' : f >= 0.25 ? '#ffd94f' : '#e0282e';
-    return `<span title="Propellant" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span class="src">⛽</span><span style="display:inline-block;width:110px;height:10px;border:1px solid ${c};border-radius:3px;background:rgba(0,0,0,.4);overflow:hidden"><span style="display:block;height:100%;width:${(f * 100).toFixed(1)}%;background:${c}"></span></span><span style="color:${c}">${Math.round(f * 100)}%</span><span class="src">${window.YICwt((s.prop || 0) * 1000, () => Math.round(s.prop || 0).toLocaleString('en-GB') + ' t')} of ${window.YICwt(TANK[s.st] * 1000, () => TANK[s.st].toLocaleString('en-GB') + ' t')}</span></span>`;
+    return `<span title="Propellant" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span class="src">⛽</span><span style="display:inline-block;width:110px;height:10px;border:1px solid ${c};border-radius:3px;background:rgba(0,0,0,.4);overflow:hidden"><span style="display:block;height:100%;width:${(f * 100).toFixed(1)}%;background:${c}"></span></span><span style="color:${c}">${Math.round(f * 100)}%</span><span class="src">${window.YICwt((s.prop || 0) * 1000)} of ${window.YICwt(TANK[s.st] * 1000)}</span></span>`;
   };
   let TR = null;
   // Mark (9 Nov, 3rd go): "too much on here. I just want to know how many locations i need to fly in from, are there any

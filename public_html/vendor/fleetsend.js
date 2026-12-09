@@ -26,8 +26,7 @@
   const busyFor = (c) => Math.max(0, ((c && c.Crew && c.Crew.readyAt) || 0) - Date.now() / 1000);
   const when = (unix) => new Date(unix * 1000).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const hrs = (s) => { const h = s / 3600; return h < 48 ? (+h.toFixed(1)) + ' h' : (+(h / 24).toFixed(1)) + ' days'; };
-  const tTxt = (g) => window.YICwt(g / 1000, (kg) => tTxtOld(kg * 1000)); // ⚖ one weight rule – TEST on ?beta=1
-  const tTxtOld = (g) => { const t = g / 1e6; return t >= 1000 ? (+(t / 1000).toFixed(2)).toLocaleString() + ' kt' : (+t.toFixed(t < 10 ? 2 : 1)).toLocaleString() + ' t'; };
+  const tTxt = (g) => window.YICwt(g / 1000); // grams in – the site's one weight rule (vendor/numfmt.js)
 
   function inOrbit() {
     const d = K().D() || {};

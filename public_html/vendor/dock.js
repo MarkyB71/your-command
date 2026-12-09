@@ -51,8 +51,7 @@
   const pname = (p) => NAMES[p] || (Y().pn && Y().pn(p)) || '#' + p;
   const grams = (p) => (MV[p] || [1000, 1000])[0];
   const bulk = (p) => grams(p) === 1000;
-  const tonnesOld = (kg) => (kg >= 10000 ? Math.round(kg / 1000).toLocaleString('en-GB') : (+(kg / 1000).toFixed(kg >= 1000 ? 1 : 3)).toLocaleString('en-GB')) + ' t';
-  const tonnes = (kg) => window.YICwt(kg, tonnesOld); // ⚖ one weight rule – TEST on ?beta=1 (vendor/numfmt.js)
+  const tonnes = (kg) => window.YICwt(kg); // ⚖ the site's one weight rule – kt / t / kg (vendor/numfmt.js)
   const amt = (p, u) => (bulk(p) ? tonnes(u) : (Math.ceil(u).toLocaleString('en-GB') + (Math.ceil(u) === 1 ? ' unit' : ' units'))); // 1 unit of a bulk product = 1 kg
 
   // Load a ship (Mark, 9 Nov 2026) – LIVE 9 Nov 2026: vendor/shipload.js fills #dk-ship under "Short on this rock"

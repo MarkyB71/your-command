@@ -132,8 +132,7 @@ const mineHTML=(id,ai,nr,q)=>{if(ai===null)return '';const Y=window.YIC||{},a=(Y
   const ok=(c.scanStatus||0)>=4&&c.abundances&&Y.astAbund?(Y.astAbund(c.abundances)[id]||0)>0:!!((Y.SPEC||{})[c.celestialType]&&Y.SPEC[c.celestialType][1].includes(+id));
   return ok?'':'<div class="pc-fac no">✗ Can\'t mine this on '+String(a.name||'').replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';')+(nr?' – pick a recipe or fly it in':' – fly it in')+(()=>{const t=window.YICSRCTXT?window.YICSRCTXT(id,q||0,a.id):'';return t?' <b>('+t+')</b>':''})()+'</div>'};
 const SW=id=>('<div class="pc-sw"><a href="#" data-fid="'+id+'" data-m="from">◂ Made from</a><a href="#" data-fid="'+id+'" data-m="use">Used in ▸</a></div>');
-const tkg=n=>window.YICwt(n,tkgOld); // ⚖ one weight rule – TEST on ?beta=1
-const tkgOld=n=>{const a=Math.abs(n);if(a>=1e6){const k=n/1e6;return (Math.abs(k)>=100?Math.round(k):+k.toFixed(2)).toLocaleString()+' kt'}if(a>=1000){const t=n/1000;return (Math.abs(t)>=100?Math.round(t):+t.toFixed(1)).toLocaleString()+' t'}return (a>=1||a===0?Math.round(n):+n.toPrecision(2)).toLocaleString()+' kg'};
+const tkg=n=>window.YICwt(n); // ⚖ the site's one weight rule (vendor/numfmt.js)
 const isB=id=>(id<1000)&&!CNT.has(+id),fu=(id,n)=>{if(!isB(id))return fmt(n);return tkg(n)};
 const S={mode:'from',prod:170,amt:1e6,unit:'kt',choice:{},closed:new Set(),opened:new Set(),all:false,use:null}; /* use = asteroid index whose stock is used, or null */
 const fmt=n=>n>=100?Math.round(n).toLocaleString():(+n.toPrecision(3)).toLocaleString();

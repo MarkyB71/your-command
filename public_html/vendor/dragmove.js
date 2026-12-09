@@ -16,8 +16,7 @@
   const cont = (b) => ((K().inv(b) || { contents: [] }).contents || []).filter((c) => c.amount > 0);
   const has = (b, p) => cont(b).filter((c) => c.product === p).reduce((t, c) => t + c.amount, 0);
   const used = (b) => { const i = K().inv(b) || { mass: 0, volume: 0 }; return [i.mass + (i.reservedMass || 0), i.volume + (i.reservedVolume || 0)]; };
-  // weights: the site's one rule (vendor/numfmt.js, ?beta=1 for now); off beta, under 10 t shows in kg (Mark, 8 Dec)
-  const amt = (p, a) => (K().bulk(p) ? window.YICwt(a, (kg) => (kg < 10000 ? Math.round(kg).toLocaleString('en-GB') + ' kg' : K().amt(p, kg))) : K().amt(p, a));
+  const amt = (p, a) => K().amt(p, a); // weights: the site's one rule (kt / t / kg) via dock.js
   const tankNo = (b, p) => b.Building.buildingType === K().TANK && !K().TANKOK.has(p);
 
   function render(m) {

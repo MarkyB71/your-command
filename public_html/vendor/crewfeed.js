@@ -23,8 +23,7 @@
   const hex = (n) => '0x' + BigInt(n).toString(16);
   const short = (t) => '0x' + [...t].map((ch) => ch.charCodeAt(0).toString(16).padStart(2, '0')).join('');
   const sameAddr = (a, b) => { try { return BigInt(a) === BigInt(b); } catch (e) { return false; } };
-  const tonnesOld = (kg) => (kg >= 10000 ? Math.round(kg / 1000).toLocaleString('en-GB') : (kg / 1000).toLocaleString('en-GB', { maximumFractionDigits: 1 })) + ' t';
-  const tonnes = (kg) => window.YICwt(kg, tonnesOld); // ⚖ one weight rule – TEST on ?beta=1
+  const tonnes = (kg) => window.YICwt(kg); // ⚖ the site's one weight rule (vendor/numfmt.js)
   const nm = (b) => (b && b.Name && b.Name.name) || 'Building #' + b.id;
   const inv = (b) => (b.Inventories || []).find((x) => x.slot === SLOT && x.status === 1);
   const isStore = (b) => b.Building && (b.Building.buildingType === WAREHOUSE || b.Building.buildingType === TANK);
