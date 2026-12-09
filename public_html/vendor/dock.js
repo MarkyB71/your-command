@@ -494,10 +494,13 @@ ${R.map(route).join('')}
   // as already there for that building – but are never moved on from it until they've arrived.
   const incoming = (b, p) => ((S.inc && S.inc[b.id]) || []).filter((x) => x[0] === p).reduce((t, x) => t + x[1], 0);
   const holds = (b, p) => ((inv(b) || { contents: [] }).contents.filter((c) => c.product === p).reduce((t, c) => t + c.amount, 0)) + incoming(b, p);
-  async function loadDeliveries() {
+  // FRESHDEL (?beta=1, Mark 9 Dec): a delivery finished in the game stayed in Finish all – deliveries.php keeps its answer
+  // for 2 minutes. ↻ Check the game again now asks it for a fresh one (fresh=1).
+  async function loadDeliveries(fresh) {
     const d = D(); if (!d || !d.wallet) return;
     try {
-      const j = await fetch('deliveries.php?wallet=' + encodeURIComponent(d.wallet) + '&t=' + Date.now(), { cache: 'no-store' }).then((r) => r.json());
+      const fr = fresh && /[?&]beta=1\b/.test(location.search) ? '&fresh=1' : '';
+      const j = await fetch('deliveries.php?wallet=' + encodeURIComponent(d.wallet) + fr + '&t=' + Date.now(), { cache: 'no-store' }).then((r) => r.json());
       const inc = {}, list = [];
       // Mark (9 Nov): every row said "ready" though only a couple needed finishing – the list was taking the 7-day
       // list of FINISHED deliveries (status 2 = complete). Not finished yet = status 4 (sent: on its way, or ready
@@ -1000,7 +1003,7 @@ ${`<details class="dkp-fold"${window.YICplanOpen ? ' open' : ''} ontoggle="windo
     [btn, hb].forEach((b) => { if (b) { b.textContent = 'Checking…'; b.disabled = true; } });
     if (rf) rf.click();
     let n = 0; const t = setInterval(() => { n++; if ((D() && D() !== before) || n > 40) { clearInterval(t); S.dataAt = Date.now();
-      loadDeliveries().then(() => { const h = document.getElementById('dk-hrc'); if (h) { h.textContent = '↻ Check the game again'; h.disabled = false; } render(); }); } }, 500);
+      loadDeliveries(true).then(() => { const h = document.getElementById('dk-hrc'); if (h) { h.textContent = '↻ Check the game again'; h.disabled = false; } render(); }); } }, 500);
   }
 
   // ---------- start ----------

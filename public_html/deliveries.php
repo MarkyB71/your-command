@@ -12,7 +12,8 @@ if ($wallet !== $default && !in_array('*', $allowed, true) && !in_array($wallet,
 
 // ---- cache for 2 minutes ----
 $cf = $CACHE . '/deliveries_' . sha1($wallet) . '.json';
-if (is_file($cf) && time() - filemtime($cf) < 120) { readfile($cf); exit; }
+// fresh=1 (↻ Check the game again, Mark 9 Dec): skip the saved copy; the fair-use limit below still applies
+if (empty($_GET['fresh']) && is_file($cf) && time() - filemtime($cf) < 120) { readfile($cf); exit; }
 
 // ---- same fair-use limit as api.php ----
 $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
