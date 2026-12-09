@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 9 Dec 2026 – ⚙ Production plan alerts (needs extension 0.8.1, coming soon): the Command Deck tells the extension when your plan steps finish, so it can pop up an alert and put a number on its icon. Click either to open that plan.
+
 ## 9 Dec 2026 – 🖐 Drag & drop moved to the Cargo bay and now does ships too: your parked ships along the top, storage underneath. Load ships (propellant into the tank, the rest into the hold), unload them, or swap between ships parked together – each drop adds only what fits. One approval for the lot. (The Storage › Drag & drop tab is gone – it's all here now.)
 
 ## 9 Dec 2026 – Production plans: when an earlier step is done but only part of what it made is in the storage, you can start the runs it covers now ("option: start now with the 1,125 t here"), unticked until you choose it.

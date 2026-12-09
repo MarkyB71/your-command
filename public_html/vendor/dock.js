@@ -1003,7 +1003,7 @@ ${`<details class="dkp-fold"${window.YICplanOpen ? ' open' : ''} ontoggle="windo
   function start() {
     if (/[?&]feed=1\b/.test(location.search)) S.mode = 'feed'; // from Crew Quarters' "Feed crews" button
     if (/[?&]fin=1\b/.test(location.search)) S.mode = 'fin';
-    // ⚙ from the extension's production plan alert (0.8.0 – TEST, Mark 7 Dec): ?plan=<id> opens that plan in Production
+    // ⚙ from the extension's production plan alert (extension 0.8.1 – LIVE 9 Dec, Mark 7 Dec): ?plan=<id> opens that plan in Production
     { const u = new URLSearchParams(location.search), pl = u.get('plan'); if (pl && /^p\d{1,15}$/.test(pl)) { S.mode = 'make'; window.YICPRODTRACK = pl; u.delete('plan'); try { history.replaceState(null, '', location.pathname + '?' + u.toString()); } catch (e) {} } } // from the extension's ✅ Finish all card (LIVE 29 Nov)
     // from a Captain's log box (Mark, 13 Nov – now live): ?mk=product&q=amount&rock=name opens Production filled in
     { const u = new URLSearchParams(location.search); if (u.get('mk')) { /* LIVE 13 Nov 2026 */ S.mode = 'make'; window.YICPRODGO = { p: +u.get('mk'), q: +u.get('q') || 0, rock: u.get('rock') || '' }; ['mk', 'q', 'rock'].forEach((x) => u.delete(x)); try { history.replaceState(null, '', location.pathname + '?' + u.toString()); } catch (e) {} } } // used once – a reload opens the Hub normally (Mark, 21 Nov)

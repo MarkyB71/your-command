@@ -1731,17 +1731,17 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     on('pp-rounds', 'click', () => { const q = P.roundTo; if (!q) return; if (k.bulk(P.p)) { P.unit = q >= 1e6 ? 'kt' : q >= 1000 ? 't' : 'kg'; P.q = Math.ceil(q / UNITS[P.unit] * 1000) / 1000; } else P.q = q; P.maxTxt = ''; k.render(); });
   }
 
-  // ⚙ PLAN ALERTS (Mark, 7 Dec 2026 – TEST on ?beta=1, with extension 0.8.0): every minute, once the hub has the game data,
+  // ⚙ PLAN ALERTS (Mark, 7 Dec 2026 – LIVE 9 Dec, tested on ?beta=1; needs extension 0.8.1): every minute, once the hub has the game data,
   // send the extension a short summary of each unfinished plan – when its running step finishes, how many steps are ready
   // or waiting to be finished, how many are left – so it can pop up an alert and number the icon (extension/site.js + background.js).
   function planSum() {
     try {
-      const k = K(); if (!k || !k.S.ready || !document.documentElement.dataset.yicGameExt || !isBeta()) return;
+      const k = K(); if (!k || !k.S.ready || !document.documentElement.dataset.yicGameExt) return;
       const out = myPlans().slice(0, 30).map((pl) => {
         const ss = planStatus(pl), t = tally(ss);
         if (t.done === ss.length) return null;
         const next = Math.min(...ss.filter((x) => x.s === 'run' && x.runningFin).map((x) => x.runningFin), Infinity);
-        return { id: pl.id, name: k.pname(pl.p) + ' ' + k.amt(pl.p, pl.qty) + ' on ' + pl.rock, next: next === Infinity ? 0 : next, col: t.col, ready: t.ready, left: ss.length - t.done, beta: true };
+        return { id: pl.id, name: k.pname(pl.p) + ' ' + k.amt(pl.p, pl.qty) + ' on ' + pl.rock, next: next === Infinity ? 0 : next, col: t.col, ready: t.ready, left: ss.length - t.done, beta: isBeta() }; // beta: the alert's link keeps ?beta=1 only for a test tab
       }).filter(Boolean);
       window.postMessage({ type: 'yic-plan-sum', plans: out }, location.origin);
     } catch (e) {}
