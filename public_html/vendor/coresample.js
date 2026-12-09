@@ -37,8 +37,8 @@
   // on the rock with a drill left is used, shown as plain text.
   const PLBETA = /[?&]beta=1\b/.test(location.search) || !!window.__YICBETA;
   // (Mark, 9 Dec 19:08 – TEST ?beta=1) 8 feeds + 105 samples in one approval → "Paymaster error 169 MAX_L2_GAS_AMOUNT_EXCEEDED".
-  // 48 samples worked (27 Nov), so at most 40 new samples per approval; the rest stay ticked for the next one.
-  const MAXTAKE = 40;
+  // 48 samples worked (27 Nov), so a cap on new samples per approval; the rest stay ticked for the next one.
+  const MAXTAKE = 100; // was 40 – Mark 9 Dec 19:35 "increase … to 100"
   const lotIdx = (id) => Math.floor(id / 4294967296);
 
   function loadSamples(force) {
