@@ -44,6 +44,14 @@
       if (after) L.list.forEach((x) => { const s2 = x.to === sh.id && x.ts === HOLDSLOT ? 1 : x.from === sh.id && x.fs === HOLDSLOT ? -1 : 0; gm += s2 * x.q * g(x.p); vv += s2 * x.q * v(x.p); });
       return Math.max(gm / sh.capM, vv / sh.capV);
     };
+    // FILL (Mark, 9 Dec: "if it's more than the destination can hold, work out how much to send to fill the tank / cargo bay"):
+    // room left in a ship's tank or hold for product p, after the moves already listed (skip = the move being changed)
+    const room = (sh, slot, p, skip) => {
+      let gm = slot === TANKSLOT ? (sh.prop || 0) * 1e6 : sh.useM, vv = slot === TANKSLOT ? 0 : sh.useV;
+      L.list.forEach((x) => { if (x === skip) return; const s2 = x.to === sh.id && x.ts === slot ? 1 : x.from === sh.id && x.fs === slot ? -1 : 0; gm += s2 * x.q * g(x.p); vv += s2 * x.q * v(x.p); });
+      const byM = Math.floor(((slot === TANKSLOT ? TANK[sh.st] : sh.capM) - gm) / g(p));
+      return Math.max(0, slot === TANKSLOT ? byM : Math.min(byM, Math.floor((sh.capV - vv) / v(p))));
+    };
     const over = [];
     ships.forEach((sh) => { if (tank(sh, 1) > 1.0001) over.push(sh.name + ' tank'); if (hold(sh, 1) > 1.0001) over.push(sh.name + ' hold'); });
 
@@ -81,7 +89,7 @@
     let h = `<div class="card"><h2><span class="n">1</span>Rock <span style="font-size:12px;color:#ffb547">TEST</span></h2>` +
       (rl.length ? window.YICPICK.rock({ id: 'sd-r', list: rl, sel: r }) : '<div class="src">None of your cargo ships is parked on a rock right now.</div>') + '</div>';
     const many = Object.values(groups).filter((gr) => gr.length > 1);
-    h += `<div class="card"><h2><span class="n">2</span>Drag and drop</h2><div class="src" style="margin-bottom:8px">Drag propellant or cargo onto another ship parked in the same place – or click it, then click where it goes. It goes in the list below at ALL of it; change the amount there. A tank only takes Hydrogen Propellant.</div>` +
+    h += `<div class="card"><h2><span class="n">2</span>Drag and drop</h2><div class="src" style="margin-bottom:8px">Drag propellant or cargo onto another ship parked in the same place – or click it, then click where it goes. It goes in the list below at ALL of it – or as much as fits; change the amount there. A tank only takes Hydrogen Propellant.</div>` +
       (L.err ? `<div class="src" style="color:var(--amber);margin-bottom:6px">⚠ ${esc(L.err)}</div>` : '') +
       (!many.length ? `<div class="src" style="color:var(--amber)">${ships.length ? 'No two of your ships are parked in the same place on ' + esc(r) + '.' : 'No cargo ship parked on ' + esc(r) + '.'}</div>` :
         many.map((gr) => `<div style="margin:10px 0 4px"><b>🛬 ${esc(gr[0].place || 'Lot #' + gr[0].lot)}</b> <span class="src">· ${gr.length} ships</span></div><div class="sd-grid">` + gr.map((sh) =>
@@ -101,7 +109,7 @@
       const zn = (s) => (s === TANKSLOT ? '⛽ tank' : '📦 hold');
       h += `<div class="card"><h2><span class="n">3</span>Moves (${L.list.length})</h2><table><thead><tr><th>Item</th><th>From</th><th>To</th><th>Amount</th><th></th></tr></thead><tbody>` +
         L.list.map((x, i) => {
-          const bulk = k.bulk(x.p), max = x.q + has(byId[x.from], x.fs, x.p) - out(x.from, x.fs, x.p);
+          const bulk = k.bulk(x.p), max = Math.min(x.q + has(byId[x.from], x.fs, x.p) - out(x.from, x.fs, x.p), room(byId[x.to], x.ts, x.p, x));
           return `<tr><td>${esc(k.pname(x.p))}</td><td>${esc(byId[x.from].name)} <span class="src">${zn(x.fs)}</span></td><td>${esc(byId[x.to].name)} <span class="src">${zn(x.ts)}</span></td>` +
             `<td><input type="number" min="0" step="any" data-sdq="${i}" value="${bulk ? +(x.q / 1000).toFixed(3) : x.q}" style="width:7em"> <span class="src">${bulk ? 't' : 'units'}</span> ` +
             `<button type="button" class="dk-shipbtn" data-sdall="${i}" style="cursor:pointer;padding:1px 6px" title="All of it (${amt(x.p, max)})">ALL</button></td>` +
@@ -123,7 +131,8 @@
       if (!a || !b || to === from) return k.render();
       if (gk(a) !== gk(b)) { L.err = b.name + ' is parked somewhere else – ships can only swap where they sit together.'; return k.render(); }
       if (ts === TANKSLOT && p !== PROP) { L.err = 'A propellant tank only takes Hydrogen Propellant.'; return k.render(); }
-      const left = has(a, fs, p) - out(from, fs, p);
+      const fits = room(b, ts, p), left = Math.min(has(a, fs, p) - out(from, fs, p), fits); // FILL: only what fits
+      if (fits <= 0) { L.err = b.name + '’s ' + (ts === TANKSLOT ? 'tank' : 'hold') + ' is already full.'; return k.render(); }
       if (left <= 0) return k.render();
       const same = L.list.find((x) => x.from === from && x.fs === fs && x.to === to && x.ts === ts && x.p === p);
       if (same) same.q += left; else L.list.push({ from, fs, to, ts, p, q: left });
@@ -163,12 +172,12 @@
     m.querySelectorAll('[data-sdq]').forEach((e) => e.addEventListener('change', () => {
       const x = L.list[+e.dataset.sdq]; if (!x) return;
       const n = k.bulk(x.p) ? Math.round(+e.value * 1000) : Math.floor(+e.value);
-      const max = x.q + has(byId[x.from], x.fs, x.p) - out(x.from, x.fs, x.p);
+      const max = Math.min(x.q + has(byId[x.from], x.fs, x.p) - out(x.from, x.fs, x.p), room(byId[x.to], x.ts, x.p, x));
       x.q = Math.max(0, Math.min(n || 0, max)); S.msg = ''; k.render();
     }));
     m.querySelectorAll('[data-sdall]').forEach((b) => b.addEventListener('click', () => {
       const x = L.list[+b.dataset.sdall]; if (!x) return;
-      x.q = x.q + has(byId[x.from], x.fs, x.p) - out(x.from, x.fs, x.p); S.msg = ''; k.render();
+      x.q = Math.min(x.q + has(byId[x.from], x.fs, x.p) - out(x.from, x.fs, x.p), room(byId[x.to], x.ts, x.p, x)); S.msg = ''; k.render();
     }));
     m.querySelectorAll('[data-sddel]').forEach((b) => b.addEventListener('click', () => { L.list.splice(+b.dataset.sddel, 1); S.msg = ''; k.render(); }));
     on('sd-clear', 'click', () => { L.list = []; L.pick = null; S.msg = ''; k.render(); });
