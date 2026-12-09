@@ -76,7 +76,7 @@ window.addEventListener('message', e => {
   });
 })();
 
-// ⚙ Production plan alerts (0.8.0): the Command Deck sends a short summary of your production plans – id, a name, when
+// ⚙ Production plan alerts (0.8.1): the Command Deck sends a short summary of your production plans – id, a name, when
 // the next running step finishes, and how many steps are ready / waiting to be finished. Only those plain numbers and a
 // short name are kept, in this browser only; the background uses them for the pop-up and the icon number.
 (() => {

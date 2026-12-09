@@ -82,7 +82,7 @@
 #yic-strip.ah:hover .st .scr{opacity:1;transform:none}
 #yic-strip.ah .st .base{opacity:0;transition:opacity .25s}
 #yic-strip.ah:hover .st .base{opacity:1}
-/* 0.8.0 testing (Mark, 8 Dec): the hidden cards sat 40px lower and still caught the mouse, so with the mouse just under the strip it
+/* 0.8.0 (Mark, 8 Dec): the hidden cards sat 40px lower and still caught the mouse, so with the mouse just under the strip it
    opened, slid away from the mouse, shut, slid back and opened again (flicker). Hidden cards now ignore the mouse – the strip/tab opens it. */
 #yic-strip.ah:not(:hover) .st{pointer-events:none}
 #yic-strip.ah::after{content:'COMMAND DECK';position:absolute;bottom:0;left:50%;transform:translateX(-50%);padding:5px 22px 4px;font:700 9px/1 system-ui,sans-serif;letter-spacing:.18em;color:#ffd24a;text-shadow:0 0 6px #ffd24a;white-space:nowrap;

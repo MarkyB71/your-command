@@ -80,7 +80,7 @@ async function openChain(n, r, a) {
 // Toolbar icon: jump back to the Command Deck tab (or open it if none).
 // A deck id (from the deck strip in the game, 0.6.8) also opens that deck on the Command Deck.
 const DECK_IDS = ['flight', 'crew', 'mine', 'sci', 'eng', 'trade', 'chain', 'hub', 'fin'];
-chrome.action.onClicked.addListener(async () => { const p = await planToOpen(); if (p) return openPlan(p.id, !!p.beta); goDeck(''); }); // a number on the icon → open that plan (0.8.0, Mark 8 Dec)
+chrome.action.onClicked.addListener(async () => { const p = await planToOpen(); if (p) return openPlan(p.id, !!p.beta); goDeck(''); }); // a number on the icon → open that plan (0.8.1, Mark 8 Dec)
 async function goDeck(id) {
   const tabs = await chrome.tabs.query({ url: SITE + '/*' });
   if (!tabs.length) { await chrome.tabs.create({ url: SITE + (id === 'hub' ? '/?dock=1' : id === 'fin' ? '/?dock=1&fin=1' : '/') }); return; }
@@ -183,7 +183,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   return true;
 });
 
-// ⚙ Production plan alerts (0.8.0, Mark 7 Dec): the Command Deck (site.js) saves a summary of your production plans.
+// ⚙ Production plan alerts (0.8.1, Mark 7 Dec): the Command Deck (site.js) saves a summary of your production plans.
 // An alarm is set for when each plan's running step finishes; then a pop-up says so and the icon shows how many plans
 // have a step to finish or start. Clicking the pop-up opens that plan in the Logistics Hub (?dock=1&plan=…).
 // Nothing is ever sent to the game from here.
