@@ -25,9 +25,7 @@
   function render(m) {
     const k = K(), esc = k.esc, S = k.S, D = k.D() || {};
     const allShips = (D.ships || []).filter((x) => CARGO[x.st] && x.capM && x.sst === 'd' && x.lot);
-    const rockNames = k.rocks();
-    const shipRock = (x) => rockNames.find((r) => k.astId(r) === x.dId) || '';
-    const rl = [...new Set(rockNames.concat(allShips.map(shipRock).filter(Boolean)))].sort();
+    const rl = k.rocks().slice().sort(); // rocks with your storage (the game data only names rocks you have buildings on)
     if (!rl.includes(S.rock)) S.rock = rl[0] || '';
     if (L.rock !== S.rock) { L.rock = S.rock; L.list = []; L.pick = null; L.open = 0; L.err = ''; }
     if (S.sentAt && S.sentAt !== L.sentAt) { if (L.sentAt) L.list = []; L.sentAt = S.sentAt; }
