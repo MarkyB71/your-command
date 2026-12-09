@@ -1001,6 +1001,14 @@ ${`<details class="dkp-fold"${window.YICplanOpen ? ' open' : ''} ontoggle="windo
   function recheck(btn) {
     const rf = document.getElementById('rf'), before = D(), hb = document.getElementById('dk-hrc');
     [btn, hb].forEach((b) => { if (b) { b.textContent = 'Checking…'; b.disabled = true; } });
+    // QUIETRC (?beta=1, Mark 9 Dec): the Hub "reloaded" 3–6 times after sending core samples – the 📡 Sent watcher presses
+    // Check the game again at 10 s, 20 s, 30 s… and that clicked the site's Refresh link, which rebuilds the whole site
+    // behind the Hub. Now it fetches quietly (the decks' ⟳ Refresh Game Data way) and just redraws the Hub.
+    if (window.YICrefreshNow && /[?&]beta=1\b/.test(location.search)) {
+      const done = () => { S.dataAt = Date.now(); loadDeliveries(true).then(() => { [btn, hb].forEach((b) => { if (b) { b.textContent = '↻ Check the game again'; b.disabled = false; } }); render(); }); };
+      Promise.resolve(window.YICrefreshNow()).catch(() => {}).finally(done);
+      return;
+    }
     if (rf) rf.click();
     let n = 0; const t = setInterval(() => { n++; if ((D() && D() !== before) || n > 40) { clearInterval(t); S.dataAt = Date.now();
       loadDeliveries(true).then(() => { const h = document.getElementById('dk-hrc'); if (h) { h.textContent = '↻ Check the game again'; h.disabled = false; } render(); }); } }, 500);

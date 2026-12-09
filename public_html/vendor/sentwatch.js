@@ -19,8 +19,9 @@
   function freshGame() {
     return new Promise((ok) => {
       const k = K(), before = k.D(), hb = document.getElementById('dk-hrc') || document.getElementById('dk-recheck');
+      const quiet = !!(hb && !hb.disabled && window.YICrefreshNow && /[?&]beta=1\b/.test(location.search)); // QUIETRC (?beta=1): data is updated in place, so wait for the button to come back instead
       if (hb && !hb.disabled) hb.click(); else { const rf = document.getElementById('rf'); if (rf) rf.click(); }
-      let n = 0; const t = setInterval(() => { n++; if ((k.D() && k.D() !== before) || n > 40) { clearInterval(t); k.S.dataAt = Date.now(); setTimeout(ok, 600); } }, 500);
+      let n = 0; const t = setInterval(() => { n++; const h = document.getElementById('dk-hrc'); if ((quiet ? n > 1 && !(h && h.disabled) : (k.D() && k.D() !== before)) || n > 40) { clearInterval(t); k.S.dataAt = Date.now(); setTimeout(ok, 600); } }, 500);
     });
   }
 
