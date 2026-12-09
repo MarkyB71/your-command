@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 9 Dec 2026 – 🧪 Core samples: your 🏗 planned and being-built extractors are listed too, so you can sample their lots before they're built (new 🏗 Planned only button). Each Core Drill now comes from the nearest storage with one – no drop-down. Up to 100 new samples per approval; the rest wait for the next one.
+
 ## 9 Dec 2026 – ⚙ Production plan alerts (needs extension 0.8.1, coming soon): the Command Deck tells the extension when your plan steps finish, so it can pop up an alert and put a number on its icon. Click either to open that plan.
 
 ## 9 Dec 2026 – 🖐 Drag & drop moved to the Cargo bay and now does ships too: your parked ships along the top, storage underneath. Load ships (propellant into the tank, the rest into the hold), unload them, or swap between ships parked together – each drop adds only what fits. One approval for the lot. (The Storage › Drag & drop tab is gone – it's all here now.)

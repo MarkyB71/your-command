@@ -18,7 +18,7 @@
   'use strict';
   const K = () => window.YICDOCK, Y = () => window.YIC || {};
   const DRILL = 175, SAMPLE_SECS = 3600;
-  const M = { feed: {}, done: {}, rock: '', res: 0, pick: {}, rsel: {}, drill: {}, crew: {}, fin: {}, busy: false, msg: '', msgErr: false, samp: null, sampAt: 0, err: '', ab: {} };
+  const M = { feed: {}, done: {}, rock: '', res: 0, pick: {}, rsel: {}, crew: {}, fin: {}, busy: false, msg: '', msgErr: false, samp: null, sampAt: 0, err: '', ab: {} };
   const now = () => Date.now() / 1000;
   // 💾 Saved sets (Mark, 30 Nov: "set it up once and just select that when I need water") – LIVE 30 Nov 2026 (Mark).
   // A named set = the asteroid, the ticked extractors and each one's resource, kept in this browser (localStorage yicCoreSets).
@@ -31,12 +31,12 @@
   // (Mark, 29 Nov 08:50 – LIVE 29 Nov, tested on ?beta=1) a crew with a FULL schedule can still finish – he showed it in the game. So the
   // 24 h queue limit is off for finishing (it still applies to taking new samples).
   const FINLIM = () => Infinity;
-  // 🏗 PLANNED extractors (Mark, 9 Dec 2026 – TEST ?beta=1 only): "I have a lot of extractors planned but not built yet … You can take
+  // 🏗 PLANNED extractors (Mark, 9 Dec 2026 – LIVE 9 Dec, tested on ?beta=1): "I have a lot of extractors planned but not built yet … You can take
   // core samples before the extractor is built". Planned (status 1) and being-built (status 2) extractors' lots are listed too, and
   // ticked if they have no sample. Also on test: no Core Drill drop-down ("just select the nearest storage") – nearest storage
   // on the rock with a drill left is used, shown as plain text.
-  const PLBETA = /[?&]beta=1\b/.test(location.search) || !!window.__YICBETA;
-  // (Mark, 9 Dec 19:08 – TEST ?beta=1) 8 feeds + 105 samples in one approval → "Paymaster error 169 MAX_L2_GAS_AMOUNT_EXCEEDED".
+
+  // (Mark, 9 Dec 19:08 – LIVE 9 Dec) 8 feeds + 105 samples in one approval → "Paymaster error 169 MAX_L2_GAS_AMOUNT_EXCEEDED".
   // 48 samples worked (27 Nov), so a cap on new samples per approval; the rest stay ticked for the next one.
   const MAXTAKE = 100; // was 40 – Mark 9 Dec 19:35 "increase … to 100"
   const lotIdx = (id) => Math.floor(id / 4294967296);
@@ -77,12 +77,12 @@
     // mine or one being taken say so and start unticked
     const seen = new Set();
     // k.allB() is built buildings only – planned ones come from the full list (Mark 9 Dec 19:03: "not seeing planned extractors")
-    const src = PLBETA ? ((k.D() || {}).allB || []) : k.allB();
+    const src = (k.D() || {}).allB || [];
     const astNm = (b) => { const l = ((b.Location || {}).locations || []).find((x) => x.label === 3); return l ? ((Y().asts || []).find((a) => a.id === l.id) || {}).name || '' : ''; };
     src.forEach((b) => {
       const B = b.Building; if (!B) return;
       const built = B.status === 3 && (b.Extractors || []).length;
-      const plan = PLBETA && B.buildingType === 2 && (B.status === 1 || B.status === 2);
+      const plan = B.buildingType === 2 && (B.status === 1 || B.status === 2);
       if (!built && !plan) return;
       const rock = k.rockOf(b) || astNm(b), ast = k.astId(rock), lot = k.lotOf(b), ent = lot * 4294967296 + ast;
       if (!ast || !lot || seen.has(ent)) return;
@@ -174,7 +174,7 @@
       const stores = k.allB().filter((b) => k.isStore(b) && b.Building.status === 3 && k.rockOf(b) === e.rock && k.holds(b, DRILL) > 0);
       stores.forEach((b) => { if (drillsLeft[b.id] == null) drillsLeft[b.id] = Math.floor(k.holds(b, DRILL)); });
       const km = (b) => { const d = k.kmBetween(e.lot, k.lotOf(b), e.ast); return d == null ? 9e9 : d; };
-      let st = (!PLBETA && stores.find((b) => b.id === M.drill[key] && drillsLeft[b.id] > 0)) || stores.filter((b) => drillsLeft[b.id] > 0).sort((a, c) => km(a) - km(c))[0] || null;
+      let st = stores.filter((b) => drillsLeft[b.id] > 0).sort((a, c) => km(a) - km(c))[0] || null;
       const cl = k.crews(e.rock);
       // crew time = trip there + sample time ÷ the crew's Core Sample Time bonus (ability 1) × food + trip back.
       // (Mark's test 27 Nov 21:10: well-fed Skippys Sales Crew, one sample on lot 100 → +32 min.) A hungry crew (food
@@ -183,7 +183,7 @@
       const qEnd = (c) => Q[c.id] != null ? Q[c.id] : Math.max(now(), k.crewReady(c));
       const lim = now() + 86400;
       let crew = null, over = false;
-      const capped = PLBETA && M.pick[key] && calls.length >= MAXTAKE;
+      const capped = M.pick[key] && calls.length >= MAXTAKE;
       if (M.pick[key] && r && st && !capped) {
         const ch = cl.find((c) => c.id === M.crew[key]);
         if (ch) { crew = ch; over = qEnd(ch) > lim; }
@@ -196,15 +196,15 @@
     });
     if (rows.length) {
       const n0 = ready.length || going.length ? 2 : 1;
-      h += `<div class="card"><h2><span class="n">${n0}</span>Take new samples (${rows.length} extractor lot${rows.length === 1 ? '' : 's'})</h2><div class="row" style="gap:8px;margin:0 0 8px"><button type="button" class="dk-shipbtn" id="cs-all" style="cursor:pointer">Select all</button><button type="button" class="dk-shipbtn" id="cs-none" style="cursor:pointer">Clear selected</button>${PLBETA && rows.some((r) => r.e.planned) ? `<button type="button" class="dk-shipbtn" id="cs-plan" style="cursor:pointer">🏗 Planned only (${rows.filter((r) => r.e.planned).length})</button>` : ''}</div><table><thead><tr><th></th><th>Extractor lot</th><th>Sample for</th><th>Core Drill from</th><th>Crew</th></tr></thead><tbody>` +
+      h += `<div class="card"><h2><span class="n">${n0}</span>Take new samples (${rows.length} extractor lot${rows.length === 1 ? '' : 's'})</h2><div class="row" style="gap:8px;margin:0 0 8px"><button type="button" class="dk-shipbtn" id="cs-all" style="cursor:pointer">Select all</button><button type="button" class="dk-shipbtn" id="cs-none" style="cursor:pointer">Clear selected</button>${rows.some((r) => r.e.planned) ? `<button type="button" class="dk-shipbtn" id="cs-plan" style="cursor:pointer">🏗 Planned only (${rows.filter((r) => r.e.planned).length})</button>` : ''}</div><table><thead><tr><th></th><th>Extractor lot</th><th>Sample for</th><th>Core Drill from</th><th>Crew</th></tr></thead><tbody>` +
         rows.map((x) => `<tr><td><input type="checkbox" data-cpick="${x.key}"${M.pick[x.key] ? ' checked' : ''}></td>` +
           `<td><b>${esc(k.nm(x.e.b))}</b><div class="src">${esc(x.e.rock)} · lot ${x.e.lot} · ${x.e.planned ? '<span style="color:var(--cyan)">🏗 ' + (x.e.planned === 2 ? 'being built' : 'planned') + '</span>' : x.e.idle ? '<span style="color:var(--amber)">idle</span>' : 'still mining'}${window.YICSTK ? window.YICSTK('Core sample ' + (x.r ? k.pname(x.r) + ' ' : '') + 'on lot ' + x.e.lot + ' (' + k.nm(x.e.b) + ')', x.e.rock, '') : ''}</div>${x.e.left.length ? `<div class="src" style="white-space:normal;max-width:460px">Sample to mine: ${(() => { const g = {}; x.e.left.forEach((r) => { const o = g[r[1]] = g[r[1]] || [0, 0]; o[0] += r[2]; o[1]++; }); return Object.keys(g).map((p) => esc(k.pname(+p)) + ' ' + k.tonnes(g[p][0]) + (g[p][1] > 1 ? ' (' + g[p][1] + ' samples)' : '')).join(', '); })()}</div>` : ''}${x.e.taking.length ? `<div class="src">Sample being taken: ${x.e.taking.map((r) => esc(k.pname(r[1]))).join(', ')}</div>` : ''}${x.e.res[0] ? `<div class="src" style="color:var(--cyan)">Richest here: <b>${esc(k.pname(x.e.res[0][0]))}</b> ${(x.e.res[0][1] * 100).toFixed(0)}%</div>` : ''}</td>` +
           `<td>${x.e.res.length ? `<select data-cres="${x.key}">${x.e.res.map(([p, v]) => `<option value="${p}"${p === x.r ? ' selected' : ''}>${esc(k.pname(p))} · ${(v * 100).toFixed(v < 0.1 ? 1 : 0)}%${p === x.e.last ? ' (last time)' : ''}</option>`).join('')}</select>` : '<span class="src">no resource scan for this rock</span>'}</td>` +
-          `<td>${x.stores.length && PLBETA ? (x.st ? `${esc(k.nm(x.st))}<div class="src">${Math.floor(k.holds(x.st, DRILL))} drill${Math.floor(k.holds(x.st, DRILL)) === 1 ? '' : 's'} · ${k.kmTxt(x.km(x.st))}</div>` : '<span style="color:var(--amber)">' + (M.pick[x.key] ? 'all its Core Drills are used by the rows above' : 'nearest with a drill') + '</span>') : x.stores.length ? `<select data-cdrill="${x.key}">${x.stores.map((b) => `<option value="${b.id}"${x.st && b.id === x.st.id ? ' selected' : ''}>${esc(k.nm(b))} · ${Math.floor(k.holds(b, DRILL))} drill${Math.floor(k.holds(b, DRILL)) === 1 ? '' : 's'} · ${k.kmTxt(x.km(b))}</option>`).join('')}</select>` + (M.pick[x.key] && !x.st ? '<div class="src" style="color:var(--amber)">all its Core Drills are used by the rows above</div>' : '') : `<span style="color:var(--amber)">no Core Drill on ${esc(x.e.rock)}</span>`}</td>` +
+          `<td>${x.stores.length ? (x.st ? `${esc(k.nm(x.st))}<div class="src">${Math.floor(k.holds(x.st, DRILL))} drill${Math.floor(k.holds(x.st, DRILL)) === 1 ? '' : 's'} · ${k.kmTxt(x.km(x.st))}</div>` : '<span style="color:var(--amber)">' + (M.pick[x.key] ? 'all its Core Drills are used by the rows above' : 'nearest with a drill') + '</span>') : `<span style="color:var(--amber)">no Core Drill on ${esc(x.e.rock)}</span>`}</td>` +
           `<td>${!x.cl.length ? `<span style="color:var(--amber)">no crew on ${esc(x.e.rock)}</span>` : `<select data-ccrew="${x.key}"><option value="">${x.capped ? 'Auto – next approval' : M.pick[x.key] && x.st && !M.crew[x.key] ? (x.crew ? 'Auto – ' + esc(x.crew.name) : 'Auto – no crew has room') : 'Auto'}</option>${x.cl.map((c) => `<option value="${c.id}"${M.crew[x.key] === c.id ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>` +
             (M.pick[x.key] && x.st && !x.crew && !x.capped ? '<div class="src" style="color:var(--amber)">every crew’s 24 h queue is full – take this one later</div>' : '') +
             (x.over ? `<div class="src" style="color:var(--red)">${esc(x.crew.name)}’s queue would go past 24 h</div>` : '')}</td></tr>`).join('') +
-        '</tbody></table><div class="hint">The % is how rich the lot is in that resource (the game’s own maths). Idle' + (PLBETA ? ' and 🏗 planned' : '') + ' extractors with no sample are ticked to start with.' + (PLBETA ? ' Each Core Drill comes from the nearest storage on the rock that has one.' : '') + ' Ones that already have a sample to mine (or one being taken) are listed too, unticked – tick them to take another sample.</div></div>';
+        '</tbody></table><div class="hint">The % is how rich the lot is in that resource (the game’s own maths). Idle and 🏗 planned extractors with no sample are ticked to start with. Each Core Drill comes from the nearest storage on the rock that has one. Ones that already have a sample to mine (or one being taken) are listed too, unticked – tick them to take another sample.</div></div>';
     } else if (!ready.length && !going.length) {
       h += `<div class="card"><div class="src">${M.res ? 'None of your extractor lots without a sample has any ' + esc(k.pname(M.res)) + '.' : 'Every one of your extractor lots has a sample to mine or one being taken.'}</div></div>`;
     }
@@ -235,7 +235,6 @@
     host.querySelectorAll('[data-cfin]').forEach((x) => x.addEventListener('change', () => { M.fin[x.dataset.cfin] = x.checked; re(); }));
     host.querySelectorAll('[data-cpick]').forEach((x) => x.addEventListener('change', () => { M.pick[x.dataset.cpick] = x.checked; re(); }));
     host.querySelectorAll('[data-cres]').forEach((x) => x.addEventListener('change', () => { M.rsel[x.dataset.cres] = +x.value; re(); }));
-    host.querySelectorAll('[data-cdrill]').forEach((x) => x.addEventListener('change', () => { M.drill[x.dataset.cdrill] = +x.value; re(); }));
     host.querySelectorAll('[data-ccrew]').forEach((x) => x.addEventListener('change', () => { if (x.value) M.crew[x.dataset.ccrew] = +x.value; else delete M.crew[x.dataset.ccrew]; re(); }));
     if (q('#cs-rock')) q('#cs-rock').addEventListener('change', (e) => { M.rock = e.target.value; re(); });
     if (q('#cs-res')) q('#cs-res').addEventListener('change', (e) => {
@@ -269,7 +268,7 @@
     if (q('#cs-setdel')) q('#cs-setdel').addEventListener('click', () => { putSets(sets().filter((x) => x.name !== M.setNm)); M.setMsg = '🗑 Deleted “' + M.setNm + '”.'; M.setNm = ''; re(); });
     }
     if (q('#cs-all')) q('#cs-all').addEventListener('click', () => { rows.forEach((r) => { M.pick[r.key] = true; }); re(); });
-    // (Mark, 9 Dec 19:30 – TEST ?beta=1) "pick just the planned extractors" – ticks the planned / being-built ones, unticks the rest
+    // (Mark, 9 Dec 19:30 – LIVE 9 Dec) "pick just the planned extractors" – ticks the planned / being-built ones, unticks the rest
     if (q('#cs-plan')) q('#cs-plan').addEventListener('click', () => { rows.forEach((r) => { M.pick[r.key] = !!r.e.planned; }); re(); });
     if (q('#cs-none')) q('#cs-none').addEventListener('click', () => { rows.forEach((r) => { M.pick[r.key] = false; }); re(); });
     const go = q('#cs-go'); if (go) go.addEventListener('click', () => { if (!M.busy) send(); });
