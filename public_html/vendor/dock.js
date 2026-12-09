@@ -691,7 +691,19 @@ ${R.map(route).join('')}
         : 'Move stock around this rock and start the processes.';
     return `<div class="card"><div class="row" style="gap:8px">${b('make', '🏭 Make on this rock')}${b('ship', '🚀 Load a ship')}${window.YICFEED ? b('feed', '🍽 Feed crews') : ''}</div><div class="hint" style="margin:8px 0 0">${hint}</div></div>`;
   }
+  // KEEPY (?beta=1, Mark 9 Dec): a redraw (e.g. after the 📡 Sent watcher's quiet game check) jumped the viewscreen back
+  // to the top. Keep the viewscreen's and the Hub's scroll place across every redraw. A click that means to go to the
+  // top (console buttons) still sets scrollTop = 0 after this.
   function render() {
+    if (!/[?&]beta=1\b/.test(location.search)) return render0();
+    const sc = document.querySelector('#dk-ov .lb-scr'), ov = document.getElementById('dk-ov'), y = sc ? sc.scrollTop : 0, oy = ov ? ov.scrollTop : 0;
+    const r = render0();
+    const sc2 = document.querySelector('#dk-ov .lb-scr');
+    if (sc2 && y) sc2.scrollTop = y;
+    if (ov && oy) ov.scrollTop = oy;
+    return r;
+  }
+  function render0() {
     let m = document.getElementById('dk-main');
     if (!m || !S.ok) return;
     if (!S.ready) { m.innerHTML = '<div class="card"><div class="src">Loading your command…</div></div>'; return; }
