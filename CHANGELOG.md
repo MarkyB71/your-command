@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 9 Dec 2026 – Production plans: when an earlier step is done but only part of what it made is in the storage, you can start the runs it covers now ("option: start now with the 1,125 t here"), unticked until you choose it.
+
 ## 9 Dec 2026 – Weights read the same everywhere: kg under 1 t, t under 1,000 t, kt above (e.g. 585 kg · 81 t · 3.93 kt). The Logistics Hub tools used to show tonnes only.
 
 ## 8 Dec 2026 – Storage: new 🖐 Drag & drop tab. Drag resources between the warehouses and tank farms on one rock, or into your cargo ships landed or docked there, then approve all the moves in one go. Level bars show how full everything will be.
