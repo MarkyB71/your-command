@@ -73,12 +73,15 @@
     // every extractor lot is listed (Mark, 27 Nov 19:32: "only showing me 1 extractor") – ones with a sample still to
     // mine or one being taken say so and start unticked
     const seen = new Set();
-    k.allB().forEach((b) => {
+    // k.allB() is built buildings only – planned ones come from the full list (Mark 9 Dec 19:03: "not seeing planned extractors")
+    const src = PLBETA ? ((k.D() || {}).allB || []) : k.allB();
+    const astNm = (b) => { const l = ((b.Location || {}).locations || []).find((x) => x.label === 3); return l ? ((Y().asts || []).find((a) => a.id === l.id) || {}).name || '' : ''; };
+    src.forEach((b) => {
       const B = b.Building; if (!B) return;
       const built = B.status === 3 && (b.Extractors || []).length;
       const plan = PLBETA && B.buildingType === 2 && (B.status === 1 || B.status === 2);
       if (!built && !plan) return;
-      const rock = k.rockOf(b), ast = k.astId(rock), lot = k.lotOf(b), ent = lot * 4294967296 + ast;
+      const rock = k.rockOf(b) || astNm(b), ast = k.astId(rock), lot = k.lotOf(b), ent = lot * 4294967296 + ast;
       if (!ast || !lot || seen.has(ent)) return;
       seen.add(ent);
       const idle = !!built && (b.Extractors || []).some((x) => x.status === 0), planned = plan ? B.status : 0;
