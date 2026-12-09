@@ -36,6 +36,9 @@
   // ticked if they have no sample. Also on test: no Core Drill drop-down ("just select the nearest storage") – nearest storage
   // on the rock with a drill left is used, shown as plain text.
   const PLBETA = /[?&]beta=1\b/.test(location.search) || !!window.__YICBETA;
+  // (Mark, 9 Dec 19:08 – TEST ?beta=1) 8 feeds + 105 samples in one approval → "Paymaster error 169 MAX_L2_GAS_AMOUNT_EXCEEDED".
+  // 48 samples worked (27 Nov), so at most 40 new samples per approval; the rest stay ticked for the next one.
+  const MAXTAKE = 40;
   const lotIdx = (id) => Math.floor(id / 4294967296);
 
   function loadSamples(force) {
@@ -180,7 +183,8 @@
       const qEnd = (c) => Q[c.id] != null ? Q[c.id] : Math.max(now(), k.crewReady(c));
       const lim = now() + 86400;
       let crew = null, over = false;
-      if (M.pick[key] && r && st) {
+      const capped = PLBETA && M.pick[key] && calls.length >= MAXTAKE;
+      if (M.pick[key] && r && st && !capped) {
         const ch = cl.find((c) => c.id === M.crew[key]);
         if (ch) { crew = ch; over = qEnd(ch) > lim; }
         else crew = cl.filter((c) => qEnd(c) <= lim).sort((a, c) => (qEnd(a) + cost(a)) - (qEnd(c) + cost(c)))[0] || null;
@@ -188,7 +192,7 @@
       }
       const on = !!(M.pick[key] && r && st && crew && !over);
       if (on) { drillsLeft[st.id]--; calls.push({ e, r, st, crew }); }
-      rows.push({ e, key, r, ab, st, stores, km, crew, cl, over, on });
+      rows.push({ e, key, r, ab, st, stores, km, crew, cl, over, on, capped });
     });
     if (rows.length) {
       const n0 = ready.length || going.length ? 2 : 1;
@@ -197,8 +201,8 @@
           `<td><b>${esc(k.nm(x.e.b))}</b><div class="src">${esc(x.e.rock)} · lot ${x.e.lot} · ${x.e.planned ? '<span style="color:var(--cyan)">🏗 ' + (x.e.planned === 2 ? 'being built' : 'planned') + '</span>' : x.e.idle ? '<span style="color:var(--amber)">idle</span>' : 'still mining'}${window.YICSTK ? window.YICSTK('Core sample ' + (x.r ? k.pname(x.r) + ' ' : '') + 'on lot ' + x.e.lot + ' (' + k.nm(x.e.b) + ')', x.e.rock, '') : ''}</div>${x.e.left.length ? `<div class="src" style="white-space:normal;max-width:460px">Sample to mine: ${(() => { const g = {}; x.e.left.forEach((r) => { const o = g[r[1]] = g[r[1]] || [0, 0]; o[0] += r[2]; o[1]++; }); return Object.keys(g).map((p) => esc(k.pname(+p)) + ' ' + k.tonnes(g[p][0]) + (g[p][1] > 1 ? ' (' + g[p][1] + ' samples)' : '')).join(', '); })()}</div>` : ''}${x.e.taking.length ? `<div class="src">Sample being taken: ${x.e.taking.map((r) => esc(k.pname(r[1]))).join(', ')}</div>` : ''}${x.e.res[0] ? `<div class="src" style="color:var(--cyan)">Richest here: <b>${esc(k.pname(x.e.res[0][0]))}</b> ${(x.e.res[0][1] * 100).toFixed(0)}%</div>` : ''}</td>` +
           `<td>${x.e.res.length ? `<select data-cres="${x.key}">${x.e.res.map(([p, v]) => `<option value="${p}"${p === x.r ? ' selected' : ''}>${esc(k.pname(p))} · ${(v * 100).toFixed(v < 0.1 ? 1 : 0)}%${p === x.e.last ? ' (last time)' : ''}</option>`).join('')}</select>` : '<span class="src">no resource scan for this rock</span>'}</td>` +
           `<td>${x.stores.length && PLBETA ? (x.st ? `${esc(k.nm(x.st))}<div class="src">${Math.floor(k.holds(x.st, DRILL))} drill${Math.floor(k.holds(x.st, DRILL)) === 1 ? '' : 's'} · ${k.kmTxt(x.km(x.st))}</div>` : '<span style="color:var(--amber)">' + (M.pick[x.key] ? 'all its Core Drills are used by the rows above' : 'nearest with a drill') + '</span>') : x.stores.length ? `<select data-cdrill="${x.key}">${x.stores.map((b) => `<option value="${b.id}"${x.st && b.id === x.st.id ? ' selected' : ''}>${esc(k.nm(b))} · ${Math.floor(k.holds(b, DRILL))} drill${Math.floor(k.holds(b, DRILL)) === 1 ? '' : 's'} · ${k.kmTxt(x.km(b))}</option>`).join('')}</select>` + (M.pick[x.key] && !x.st ? '<div class="src" style="color:var(--amber)">all its Core Drills are used by the rows above</div>' : '') : `<span style="color:var(--amber)">no Core Drill on ${esc(x.e.rock)}</span>`}</td>` +
-          `<td>${!x.cl.length ? `<span style="color:var(--amber)">no crew on ${esc(x.e.rock)}</span>` : `<select data-ccrew="${x.key}"><option value="">${M.pick[x.key] && x.st && !M.crew[x.key] ? (x.crew ? 'Auto – ' + esc(x.crew.name) : 'Auto – no crew has room') : 'Auto'}</option>${x.cl.map((c) => `<option value="${c.id}"${M.crew[x.key] === c.id ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>` +
-            (M.pick[x.key] && x.st && !x.crew ? '<div class="src" style="color:var(--amber)">every crew’s 24 h queue is full – take this one later</div>' : '') +
+          `<td>${!x.cl.length ? `<span style="color:var(--amber)">no crew on ${esc(x.e.rock)}</span>` : `<select data-ccrew="${x.key}"><option value="">${x.capped ? 'Auto – next approval' : M.pick[x.key] && x.st && !M.crew[x.key] ? (x.crew ? 'Auto – ' + esc(x.crew.name) : 'Auto – no crew has room') : 'Auto'}</option>${x.cl.map((c) => `<option value="${c.id}"${M.crew[x.key] === c.id ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>` +
+            (M.pick[x.key] && x.st && !x.crew && !x.capped ? '<div class="src" style="color:var(--amber)">every crew’s 24 h queue is full – take this one later</div>' : '') +
             (x.over ? `<div class="src" style="color:var(--red)">${esc(x.crew.name)}’s queue would go past 24 h</div>` : '')}</td></tr>`).join('') +
         '</tbody></table><div class="hint">The % is how rich the lot is in that resource (the game’s own maths). Idle' + (PLBETA ? ' and 🏗 planned' : '') + ' extractors with no sample are ticked to start with.' + (PLBETA ? ' Each Core Drill comes from the nearest storage on the rock that has one.' : '') + ' Ones that already have a sample to mine (or one being taken) are listed too, unticked – tick them to take another sample.</div></div>';
     } else if (!ready.length && !going.length) {
@@ -218,7 +222,9 @@
       const can = k.isOwner() && !M.busy && (calls.length || fcalls.length || feeds.length) && !waitChk;
       const parts = [feeds.length ? 'FEED ' + feeds.length + ' CREW' + (feeds.length === 1 ? '' : 'S') : '', fcalls.length ? 'FINISH ' + fcalls.length : '', calls.length ? 'TAKE ' + calls.length : ''].filter(Boolean).join(' + ');
       // (Mark, 1 Dec 21:41 – LIVE 1 Dec 2026, tested on ?beta=1) ticked but not going: say why next to the button (the crew column can be off-screen)
-      const stuck = rows.filter((x) => M.pick[x.key] && !x.on).map((x) => '<b>' + esc(k.nm(x.e.b)) + '</b> – ' + (!x.r ? 'no resource scan for this rock' : !x.st ? 'no Core Drill left on ' + esc(x.e.rock) : x.over ? esc(x.crew.name) + '’s queue would go past 24 h' : !x.cl.length ? 'no crew on ' + esc(x.e.rock) : 'every crew on ' + esc(x.e.rock) + ' is busy for the next 24 h – try later'));
+      const nCap = rows.filter((x) => x.capped).length;
+      if (nCap) h += `<div class="card" style="border:1px solid #ffb02088"><div class="src" style="color:var(--amber)">⚠ At most ${MAXTAKE} new samples go in one approval (more is too big for the game). ${nCap} more ticked – they’ll go in the next approval.</div></div>`;
+      const stuck = rows.filter((x) => M.pick[x.key] && !x.on && !x.capped).map((x) => '<b>' + esc(k.nm(x.e.b)) + '</b> – ' + (!x.r ? 'no resource scan for this rock' : !x.st ? 'no Core Drill left on ' + esc(x.e.rock) : x.over ? esc(x.crew.name) + '’s queue would go past 24 h' : !x.cl.length ? 'no crew on ' + esc(x.e.rock) : 'every crew on ' + esc(x.e.rock) + ' is busy for the next 24 h – try later'));
       if (window.YICSENT && stuck.length) h += `<div class="card" style="border:1px solid #ffb02088"><h2 style="margin:0 0 6px;color:var(--amber)">Ticked but can’t be sent yet (${stuck.length})</h2>${stuck.map((t) => '<div class="src" style="margin:2px 0">⚠ ' + t + '</div>').join('')}</div>`;
       h += '<div class="card">' + window.YICAPPROVE.html({ hold: window.YICAPPROVE.holdFor('core'), id: 'cs-go', label: '🧪 APPROVE – ' + (parts || 'NOTHING TICKED') + (fcalls.length + calls.length ? ' SAMPLE' + (fcalls.length + calls.length === 1 ? '' : 'S') : ''), can, busy: M.busy, wait: waitChk, waitTxt: 'Just sent – checking the game again by itself in about a minute and a half.', msgId: 'cs-msg', msg: M.msg, msgErr: M.msgErr }) + '</div>';
     }
