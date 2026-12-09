@@ -158,16 +158,16 @@
   }
   // Storage console (now live): 📦 Storage Management · 🚚 Deliveries · 🗄 Storage tidy (Mark, 28 Nov: Storage Management first, tidy last)
   function storage(m, S, render) {
+    if (S.smode === 'drag') S.smode = 'move'; // 🖐 Drag & drop moved to the Cargo bay (9 Dec 2026)
     const t = S.smode || 'move';
     const b = (v, x) => `<button type="button" class="dk-shipbtn${t === v ? ' on' : ''}" data-smode="${v}" style="cursor:pointer">${x}</button>`;
-    m.innerHTML = `<div class="card"><div class="row" style="gap:8px">${b('move', '📦 Storage Management')}${b('empty', '🧹 Empty a storage')}${window.YICDRAG ? b('drag', '🖐 Drag & drop') : ''}${b('dels', '🚚 Deliveries (' + (S.incList || []).length + ')')}${b('tidy', '🗄 Storage tidy')}${window.YICDESC ? b('desc', '✍ Descriptions') : ''}</div>` +
-      `<div class="hint" style="margin:8px 0 0">${t === 'drag' ? 'Drag resources between the storage on one rock, then approve all the moves in one go.' : t === 'desc' ? 'Write a description for your buildings – one wallet approval for them all. (TEST)' : t === 'tidy' ? 'Rename your buildings and gather your stock into tidy storage.' : t === 'move' ? 'Pick a rock, the warehouse or tank farm to send to, and what to move from its other storage.' : t === 'empty' ? 'Send everything in one storage to the other storage on the rock that already holds the same resource – or the nearest with room.' : 'Moves on their way between buildings on your rocks.'}</div></div><div id="lb-sub"></div>`;
+    m.innerHTML = `<div class="card"><div class="row" style="gap:8px">${b('move', '📦 Storage Management')}${b('empty', '🧹 Empty a storage')}${b('dels', '🚚 Deliveries (' + (S.incList || []).length + ')')}${b('tidy', '🗄 Storage tidy')}${window.YICDESC ? b('desc', '✍ Descriptions') : ''}</div>` +
+      `<div class="hint" style="margin:8px 0 0">${t === 'desc' ? 'Write a description for your buildings – one wallet approval for them all. (TEST)' : t === 'tidy' ? 'Rename your buildings and gather your stock into tidy storage.' : t === 'move' ? 'Pick a rock, the warehouse or tank farm to send to, and what to move from its other storage.' : t === 'empty' ? 'Send everything in one storage to the other storage on the rock that already holds the same resource – or the nearest with room.' : 'Moves on their way between buildings on your rocks.'}</div></div><div id="lb-sub"></div>`;
     m.querySelectorAll('[data-smode]').forEach((x) => x.addEventListener('click', () => { S.smode = x.dataset.smode; S.msg = ''; render(); }));
     const sub = m.querySelector('#lb-sub');
     if (t === 'dels') sub.innerHTML = delsCard(S);
     else if (t === 'move' && window.YICPROD && window.YICPROD.store) window.YICPROD.store(sub);
     else if (t === 'empty' && window.YICPROD && window.YICPROD.empty) window.YICPROD.empty(sub);
-    else if (t === 'drag' && window.YICDRAG) window.YICDRAG.render(sub); // 🖐 Drag & drop – LIVE 8 Dec 2026 (Mark, vendor/dragmove.js)
     else if (t === 'desc' && window.YICDESC) window.YICDESC.render(sub); // ✍ Descriptions – TEST ?beta=1 only (Mark, 30 Nov 2026, vendor/describe.js)
     else if (window.YICTIDY) window.YICTIDY.render(sub);
     else sub.innerHTML = '<div class="card"><div class="src">Storage tidy – coming soon</div></div>';

@@ -1,7 +1,7 @@
-/* 🖐 Cargo bay drag & drop – Logistics Hub › Cargo bay – TEST (?beta=1 only), Mark 9 Dec 2026.
+/* 🖐 Cargo bay drag & drop – Logistics Hub › Cargo bay – LIVE 9 Dec 2026 (Mark; tested on ?beta=1 first).
    The two drag & drop pages merged (Mark: "combine them … use the cargo bay … the look of storage … drag and drop between
-   ships, and also have the buildings under for loading into the ships"). Storage › Drag & drop (vendor/dragmove.js) stays
-   live as it is until this goes live; the first Cargo bay version (vendor/shipdrag.js) is replaced by this.
+   ships, and also have the buildings under for loading into the ships"). It replaced Storage › Drag & drop (vendor/dragmove.js,
+   live 8 Dec) and the first Cargo bay version (vendor/shipdrag.js) when it went live – both removed.
    One rock:
    • Ships parked there sit in a strip at the top (sticky – the buildings scroll under it): picture, name, ⛽ tank and
      📦 hold level bars. Drop on a ship: Hydrogen Propellant goes in its tank, anything else in its hold. Click a ship to
@@ -13,7 +13,6 @@
    on our server. Endpoint keys: 'b:<id>:0' a building, 's:<id>:1' a ship's tank, 's:<id>:2' a ship's hold. */
 (function () {
   'use strict';
-  if (!/[?&]beta=1\b/.test(location.search)) return;
 
   const K = () => window.YICDOCK;
   const PROP = 170, TANKSLOT = 1, HOLDSLOT = 2;
@@ -116,7 +115,7 @@
         `<img src="rimg.php?p=${p}" alt="" loading="lazy" draggable="false" onerror="this.style.visibility='hidden'"><span>${esc(k.pname(p))}</span><span class="src q">${k.amt(p, left)}</span></div>`;
     };
 
-    let h = `<div class="card"><h2><span class="n">1</span>Rock <span style="font-size:12px;color:#ffb547">TEST</span></h2>${window.YICPICK.rock({ id: 'cd-r', list: rl, sel: r })}</div>`;
+    let h = `<div class="card"><h2><span class="n">1</span>Rock</h2>${window.YICPICK.rock({ id: 'cd-r', list: rl, sel: r })}</div>`;
     h += `<div class="card"><h2><span class="n">2</span>Drag and drop</h2><div class="src" style="margin-bottom:8px">Drag a resource onto a ship or a building – or click it, then click where it goes. Click a ship to open it and move things out of it. Each drop adds only what fits; change the amount in the list below. Propellant dropped on a ship goes in its tank.</div>` +
       (L.err ? `<div class="src" style="color:var(--amber);margin-bottom:6px">⚠ ${esc(L.err)}</div>` : '');
     // ships strip (sticky)

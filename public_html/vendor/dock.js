@@ -595,7 +595,7 @@ ${R.map(route).join('')}
     const byId = (id) => onRock().find((b) => b.id === id);
     const left = {};
     (S.batchDel || []).forEach((x) => {
-      // 🚀 from a ship (Cargo bay drag & drop, Mark 9 Dec – TEST on ?beta=1): its cargo hold or propellant tank, from the page's ship data
+      // 🚀 from a ship (Cargo bay drag & drop, Mark 9 Dec – LIVE 9 Dec): its cargo hold or propellant tank, from the page's ship data
       if (x.fromShip) {
         const sh = ((D() || {}).ships || []).find((z) => z.id === x.from);
         if (!sh || sh.sst !== 'd') { errs.push('A ship in the moves is no longer parked on ' + (S.srcRock || S.rock) + '.'); return; }
