@@ -77,7 +77,8 @@
     document.body.appendChild(ov);
     // NOSWIPE (?beta=1, Mark 9 Dec): Hub "reloaded" while scrolling – a sideways trackpad scroll hitting the edge of a wide
     // table made Chrome go back a page. Stop the scroll passing on to the page, so it never triggers back/forward.
-    if (/[?&]beta=1\b/.test(location.search)) { const ns = document.createElement('style'); ns.textContent = 'html,body,#dk-ov,#dk-ov *{overscroll-behavior-x:none!important}'; document.head.appendChild(ns); }
+    // Added to the Hub's own style (st), which keep() puts back when app.js rewrites <head>.
+    if (/[?&]beta=1\b/.test(location.search)) { st.textContent += 'html,body,#dk-ov,#dk-ov *{overscroll-behavior-x:none!important}'; }
     // Hub header pinned to the top (Mark, 9 Nov: it scrolled away in Brave) – fixed, not sticky, lined up with the
     // page column and the page pushed down by its height, so it stays put in every browser.
     const pin = () => {
