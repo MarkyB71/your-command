@@ -595,6 +595,17 @@ ${R.map(route).join('')}
     const byId = (id) => onRock().find((b) => b.id === id);
     const left = {};
     (S.batchDel || []).forEach((x) => {
+      // 🚀 from a ship (Cargo bay drag & drop, Mark 9 Dec – TEST on ?beta=1): its cargo hold or propellant tank, from the page's ship data
+      if (x.fromShip) {
+        const sh = ((D() || {}).ships || []).find((z) => z.id === x.from);
+        if (!sh || sh.sst !== 'd') { errs.push('A ship in the moves is no longer parked on ' + (S.srcRock || S.rock) + '.'); return; }
+        if (x.ship && x.to === x.from) errs.push(sh.name + ' can’t send to itself.');
+        x.items.forEach(([p, a]) => {
+          const k2 = 's' + x.from + ':' + x.fromSlot + ':' + p; if (left[k2] == null) left[k2] = x.fromSlot === 1 ? Math.floor((sh.prop || 0) * 1000) : ((sh.cg || {})[p] || 0);
+          left[k2] -= a; if (left[k2] < 0) errs.push(sh.name + ' no longer holds enough ' + pname(p) + '.');
+        });
+        return;
+      }
       const f = (S.srcRock ? allB().find((b) => b.id === x.from) : byId(x.from)), t = x.ship ? { Building: { buildingType: 0 } } : byId(x.to);
       if (!f || !t) { errs.push('A building in the moves is no longer on ' + (S.srcRock || S.rock) + '.'); return; }
       if (x.from === x.to) errs.push('A move goes from ' + nm(f) + ' to itself.');
@@ -615,7 +626,8 @@ ${R.map(route).join('')}
     S.calls.forEach((x) => {
       if (calls.length >= n) return;
       // x.ship: into a ship's cargo hold (Cargo bay, Mark 9 Nov – LIVE 9 Nov): [6, shipId, cargo slot] (SDK 2.8.1, as shipload.js)
-      const data = [5, x.from, SLOT, x.items.length, ...x.items.flat(), ...(x.ship ? [6, x.to, x.slot || 2] : [5, x.to, SLOT]), 1, S.mover];
+      // x.fromShip: out of a ship's hold (slot 2) or propellant tank (slot 1) – SendDelivery origin is any Entity (SDK 2.8.1, checked 9 Dec)
+      const data = [...(x.fromShip ? [6, x.from, x.fromSlot || 2] : [5, x.from, SLOT]), x.items.length, ...x.items.flat(), ...(x.ship ? [6, x.to, x.slot || 2] : [5, x.to, SLOT]), 1, S.mover];
       calls.push({ contract_address: DISPATCHER, entry_point: 'run_system', calldata: [short('SendDelivery'), hex(data.length), ...data.map(hex)] });
       S.batchDel.push(x);
     });

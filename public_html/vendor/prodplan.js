@@ -927,6 +927,13 @@
       window.YICFLEETFUEL.render(m.querySelector('#ff-pg'));
       return;
     }
+    // 🖐 Cargo bay drag & drop (Mark, 9 Dec – TEST on ?beta=1): vendor/shipdrag.js
+    if (cargo && P.cmode === 'sdrag' && window.YICSHIPDRAG) {
+      m.innerHTML = cmodeBar() + '<div id="sd-pg"></div>';
+      m.querySelectorAll('[data-cmode]').forEach((b) => b.addEventListener('click', () => { P.cmode = b.dataset.cmode; S.msg = ''; k.render(); }));
+      window.YICSHIPDRAG.render(m.querySelector('#sd-pg'));
+      return;
+    }
     if (cargo && P.cmode === 'fuel') {
       m.innerHTML = cmodeBar() + '<div id="sf-pg"></div>';
       m.querySelectorAll('[data-cmode]').forEach((b) => b.addEventListener('click', () => { P.cmode = b.dataset.cmode; S.msg = ''; k.render(); }));
@@ -1108,8 +1115,8 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     // Mark (15 Nov – now live): three buttons – Export for production / Load one ship / Load a fleet
     {
       const cm = P.cmode || 'make';
-      return `<div class="card"><div class="row" style="gap:8px">${b('stock', '📦 Load one ship')}${b('fleet', '🚀 Load a fleet')}${b('fuel', '⛽ Fuel a ship')}${b('ffuel', '⛽ Fuel a fleet')}${window.YICFLEETLAUNCH ? b('launch', '🚀 Launch a fleet') : ''}${window.YICFLEETSEND ? b('send', '🛰 Send a fleet') : ''}</div>` +
-        `<div class="hint" style="margin:8px 0 0">${cm === 'send' ? 'Tick ships in orbit and pick where to – each flies as soon as it can, or they all arrive at the time you pick.' : cm === 'launch' ? 'Pick a rock and tick the ships docked there – they all go up into orbit in one approval.' : cm === 'ffuel' ? 'Pick a rock and tick the ships parked there – the page fills their tanks from the propellant in storage on that rock.' : cm === 'fuel' ? 'Pick a ship parked on a rock – the page works out how much fills its tank and puts it in from storage.' : cm === 'make' ? 'Pick where you’ll make it and what – the page works out what that rock is missing and which of your rocks to collect it from.'
+      return `<div class="card"><div class="row" style="gap:8px">${b('stock', '📦 Load one ship')}${b('fleet', '🚀 Load a fleet')}${b('fuel', '⛽ Fuel a ship')}${b('ffuel', '⛽ Fuel a fleet')}${window.YICFLEETLAUNCH ? b('launch', '🚀 Launch a fleet') : ''}${window.YICFLEETSEND ? b('send', '🛰 Send a fleet') : ''}${window.YICSHIPDRAG ? b('sdrag', '🖐 Drag & drop') : ''}</div>` +
+        `<div class="hint" style="margin:8px 0 0">${cm === 'sdrag' ? 'Drag propellant or cargo between ships parked in the same place, then approve all the moves in one go. (TEST)' : cm === 'send' ? 'Tick ships in orbit and pick where to – each flies as soon as it can, or they all arrive at the time you pick.' : cm === 'launch' ? 'Pick a rock and tick the ships docked there – they all go up into orbit in one approval.' : cm === 'ffuel' ? 'Pick a rock and tick the ships parked there – the page fills their tanks from the propellant in storage on that rock.' : cm === 'fuel' ? 'Pick a ship parked on a rock – the page works out how much fills its tank and puts it in from storage.' : cm === 'make' ? 'Pick where you’ll make it and what – the page works out what that rock is missing and which of your rocks to collect it from.'
           : cm === 'fleet' ? 'Pick a rock, tick the ships parked there, and what to load – it’s spread so each ship carries about the same weight.'
           : 'Pick a rock, a ship parked there, and what to put on it – type amounts yourself, or let the page fill them in for something you want to make.'}</div></div>`;
     }
