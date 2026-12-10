@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 10 Dec 2026 – ✅ Finish all: buildings ready to complete their construction are now listed – they were being missed.
+
 ## 9 Dec 2026 – 🖐 Logistics Hub: scrolling sideways on a Mac trackpad no longer swipes you back a page – it looked like the page reloading.
 
 ## 9 Dec 2026 – 🧪 Core samples: your 🏗 planned and being-built extractors are listed too, so you can sample their lots before they're built (new 🏗 Planned only button). Each Core Drill now comes from the nearest storage with one – no drop-down. Up to 100 new samples per approval; the rest wait for the next one.

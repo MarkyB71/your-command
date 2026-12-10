@@ -20,7 +20,6 @@
 (function () {
   'use strict';
   const K = () => window.YICDOCK, Y = () => window.YIC || {};
-  const BETA = /[?&]beta=1\b/.test(location.search);
   const MAXCALLS = 80; // one wallet approval – bigger batches are split
   const F = { pick: {}, done: {}, busy: false, msg: '', msgErr: false, samp: null, sampAt: 0, err: '', open: {} };
   const now = () => Date.now() / 1000;
@@ -44,15 +43,14 @@
     const mine = new Set((d.crewList || []).filter((c) => (c.roster || []).length).map((c) => c.id));
     const add = (o) => { if (o.crew && mine.has(o.crew) && !F.done[o.key]) out.push(o); };
     const where = (b) => k.rockOf(b) + ' · ' + k.nm(b);
-    // CONSTFIX (?beta=1, Mark 10 Dec): Refinery on TRCS CMS lot 308 ready to complete 10 h but not listed – k.allB() is
-    // built buildings only (status 3), so sites under construction (status 2) never got here. On beta, read D().allB for them.
-    if (BETA) (d.allB || []).forEach((b) => {
+    // CONSTFIX (Mark 10 Dec – LIVE 10 Dec): k.allB() is built buildings only (status 3), so construction sites (status 2)
+    // never got here – a Refinery on TRCS CMS lot 308 sat ready 10 h. Read D().allB for them. The controlling crew finishes it.
+    (d.allB || []).forEach((b) => {
       const B = b.Building || {}, c = ctrl(b);
       if (B.status === 2 && B.finishTime && B.finishTime <= t) add({ key: 'c' + b.id, crew: c, sys: 'ConstructionFinish', data: [5, b.id, 1, c], what: '🏗 Construction', where: where(b) });
     });
     k.allB().forEach((b) => {
-      const B = b.Building || {}, c = ctrl(b);
-      if (B.status === 2 && B.finishTime && B.finishTime <= t) add({ key: 'c' + b.id, crew: c, sys: 'ConstructionFinish', data: [5, b.id, 1, c], what: '🏗 Construction', where: where(b) });
+      const c = ctrl(b);
       (b.Processors || []).forEach((x) => {
         if (x.status !== 1 || !x.finishTime || x.finishTime > t) return;
         const pr = Pn[x.runningProcess];
