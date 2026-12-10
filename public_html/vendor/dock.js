@@ -494,12 +494,12 @@ ${R.map(route).join('')}
   // as already there for that building – but are never moved on from it until they've arrived.
   const incoming = (b, p) => ((S.inc && S.inc[b.id]) || []).filter((x) => x[0] === p).reduce((t, x) => t + x[1], 0);
   const holds = (b, p) => ((inv(b) || { contents: [] }).contents.filter((c) => c.product === p).reduce((t, c) => t + c.amount, 0)) + incoming(b, p);
-  // FRESHDEL (?beta=1, Mark 9 Dec): a delivery finished in the game stayed in Finish all – deliveries.php keeps its answer
+  // FRESHDEL (Mark 9 Dec – LIVE 10 Dec): a delivery finished in the game stayed in Finish all – deliveries.php keeps its answer
   // for 2 minutes. ↻ Check the game again now asks it for a fresh one (fresh=1).
   async function loadDeliveries(fresh) {
     const d = D(); if (!d || !d.wallet) return;
     try {
-      const fr = fresh && /[?&]beta=1\b/.test(location.search) ? '&fresh=1' : '';
+      const fr = fresh ? '&fresh=1' : '';
       const j = await fetch('deliveries.php?wallet=' + encodeURIComponent(d.wallet) + fr + '&t=' + Date.now(), { cache: 'no-store' }).then((r) => r.json());
       const inc = {}, list = [];
       // Mark (9 Nov): every row said "ready" though only a couple needed finishing – the list was taking the 7-day
@@ -691,11 +691,10 @@ ${R.map(route).join('')}
         : 'Move stock around this rock and start the processes.';
     return `<div class="card"><div class="row" style="gap:8px">${b('make', '🏭 Make on this rock')}${b('ship', '🚀 Load a ship')}${window.YICFEED ? b('feed', '🍽 Feed crews') : ''}</div><div class="hint" style="margin:8px 0 0">${hint}</div></div>`;
   }
-  // KEEPY (?beta=1, Mark 9 Dec): a redraw (e.g. after the 📡 Sent watcher's quiet game check) jumped the viewscreen back
+  // KEEPY (Mark 9 Dec – LIVE 10 Dec): a redraw (e.g. after the 📡 Sent watcher's quiet game check) jumped the viewscreen back
   // to the top. Keep the viewscreen's and the Hub's scroll place across every redraw. A click that means to go to the
   // top (console buttons) still sets scrollTop = 0 after this.
   function render() {
-    if (!/[?&]beta=1\b/.test(location.search)) return render0();
     const sc = document.querySelector('#dk-ov .lb-scr'), ov = document.getElementById('dk-ov'), y = sc ? sc.scrollTop : 0, oy = ov ? ov.scrollTop : 0;
     const r = render0();
     const sc2 = document.querySelector('#dk-ov .lb-scr');
@@ -1013,10 +1012,10 @@ ${`<details class="dkp-fold"${window.YICplanOpen ? ' open' : ''} ontoggle="windo
   function recheck(btn) {
     const rf = document.getElementById('rf'), before = D(), hb = document.getElementById('dk-hrc');
     [btn, hb].forEach((b) => { if (b) { b.textContent = 'Checking…'; b.disabled = true; } });
-    // QUIETRC (?beta=1, Mark 9 Dec): the Hub "reloaded" 3–6 times after sending core samples – the 📡 Sent watcher presses
+    // QUIETRC (Mark 9 Dec – LIVE 10 Dec): the Hub "reloaded" 3–6 times after sending core samples – the 📡 Sent watcher presses
     // Check the game again at 10 s, 20 s, 30 s… and that clicked the site's Refresh link, which rebuilds the whole site
     // behind the Hub. Now it fetches quietly (the decks' ⟳ Refresh Game Data way) and just redraws the Hub.
-    if (window.YICrefreshNow && /[?&]beta=1\b/.test(location.search)) {
+    if (window.YICrefreshNow) {
       const done = () => { S.dataAt = Date.now(); loadDeliveries(true).then(() => { [btn, hb].forEach((b) => { if (b) { b.textContent = '↻ Check the game again'; b.disabled = false; } }); render(); }); };
       Promise.resolve(window.YICrefreshNow()).catch(() => {}).finally(done);
       return;

@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 10 Dec 2026 – 🔄 Logistics Hub: ↻ Check the game again (and the automatic checks after an approval) no longer reload the whole page – the Hub updates in place, stays where you'd scrolled to, and finished deliveries drop off straight away.
+
 ## 10 Dec 2026 – ✅ Finish all: buildings ready to complete their construction are now listed – they were being missed.
 
 ## 9 Dec 2026 – 🖐 Logistics Hub: scrolling sideways on a Mac trackpad no longer swipes you back a page – it looked like the page reloading.
