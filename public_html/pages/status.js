@@ -219,11 +219,10 @@
       if (!t) return;
       EXTRA.forEach((x) => { const b = document.getElementById(x.id); if (b && t !== b) b.className = ''; });
     }, true);
-    // ROCKPICK (beta, 11 Dec – Mark: "when I select a rock here it still shows all rocks"): app.js redraws on the
+    // ROCKPICK – LIVE 11 Dec 2026 (tested on ?beta=1 – Mark: "when I select a rock here it still shows all rocks"): app.js redraws on the
     // rock box / search box but leaves #main alone for add-on pages, so the open status page never redrew. Redraw it here.
-    const isBeta = () => !!window.__YICBETA || /[?&]beta=1/.test(location.search);
     const redraw = (e) => {
-      if (!isBeta() || !e.target || (e.target.id !== 'ast' && e.target.id !== 'q')) return;
+      if (!e.target || (e.target.id !== 'ast' && e.target.id !== 'q')) return;
       const x = EXTRA.find((y) => { const b = document.getElementById(y.id); return b && b.classList.contains('on'); });
       const main = document.getElementById('main');
       if (x && main) drawStatus(main, x.types, x.label);
