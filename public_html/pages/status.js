@@ -219,6 +219,21 @@
       if (!t) return;
       EXTRA.forEach((x) => { const b = document.getElementById(x.id); if (b && t !== b) b.className = ''; });
     }, true);
-    setInterval(hook, 700);
+    // ROCKPICK (beta, 11 Dec – Mark: "when I select a rock here it still shows all rocks"): app.js redraws on the
+    // rock box / search box but leaves #main alone for add-on pages, so the open status page never redrew. Redraw it here.
+    const isBeta = () => !!window.__YICBETA || /[?&]beta=1/.test(location.search);
+    const redraw = (e) => {
+      if (!isBeta() || !e.target || (e.target.id !== 'ast' && e.target.id !== 'q')) return;
+      const x = EXTRA.find((y) => { const b = document.getElementById(y.id); return b && b.classList.contains('on'); });
+      const main = document.getElementById('main');
+      if (x && main) drawStatus(main, x.types, x.label);
+    };
+    const hookBoxes = () => ['ast', 'q'].forEach((id) => {   // straight on the boxes – some pickers fire a non-bubbling change
+      const el = document.getElementById(id);
+      if (!el || el.dataset.stRedraw) return;
+      el.dataset.stRedraw = '1';
+      el.addEventListener(id === 'q' ? 'input' : 'change', redraw);
+    });
+    setInterval(() => { hook(); hookBoxes(); }, 700);
   }
 })();
