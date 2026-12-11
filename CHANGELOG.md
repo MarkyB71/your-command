@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 11 Dec 2026 – 🧬 The SkippyChain: the cards now follow the rock in its own "Use my stock on" box – they were using the site's rock box, so stock and "can't mine" lines could name the wrong rock. Leave it on "please select" to see stock across all your rocks.
+
 ## 11 Dec 2026 – 🪨 Status pages (Extractor, Bioreactor, Marketplace, Spaceport, Habitat): picking a rock now shows just that rock – they were still showing every rock.
 
 ## 10 Dec 2026 – 🔄 Logistics Hub: ↻ Check the game again (and the automatic checks after an approval) no longer reload the whole page – the Hub updates in place, stays where you'd scrolled to, and finished deliveries drop off straight away.
