@@ -64,10 +64,9 @@
     L.list.forEach((x) => { x.q = Math.max(0, Math.min(x.q, has(x.src, x.p) - out(x.src, x.p, x))); });
     L.list = L.list.filter((x) => x.q > 0);
     const keysAll = stores.map((b) => 'b:' + b.id + ':0').concat(...ships.map((x) => ['s:' + x.id + ':1', 's:' + x.id + ':2']));
-    // OVERFIX (Mark 13 Dec, ?beta=1): only count stores the list puts something INTO – a store already over-full in the game
-    // (e.g. Skippys Rocks) blocked every approval even when nothing was going to it.
-    const OVB = !!(window.__YICBETA || /[?&]beta=1/.test(location.search));
-    const over = keysAll.filter((key) => (!OVB || L.list.some((x) => x.dst === key)) && fill(key, true) > 1.0001).map((key) => { const e = ek(key), x = ent(key); return e.ship ? x.name + (e.slot === TANKSLOT ? ' tank' : ' hold') : k.nm(x); });
+    // OVERFIX (Mark 13 Dec – LIVE 13 Dec, tested on ?beta=1): only count stores the list puts something INTO – a store already
+    // over-full in the game (e.g. Skippys Rocks) blocked every approval even when nothing was going to it.
+    const over = keysAll.filter((key) => L.list.some((x) => x.dst === key) && fill(key, true) > 1.0001).map((key) => { const e = ek(key), x = ent(key); return e.ship ? x.name + (e.slot === TANKSLOT ? ' tank' : ' hold') : k.nm(x); });
 
     // can p go from src to dst? '' = yes, else why not
     const why = (src, dst, p) => {
