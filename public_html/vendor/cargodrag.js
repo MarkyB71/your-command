@@ -22,7 +22,8 @@
   const g = (p) => K().grams(+p), v = (p) => (K().mv()[p] || [1000, 1000])[1];
   // DRAGROOM (player feedback 14 Dec – ?beta=1 only): 37 ships on Adalia Prime + an open ship pushed the buildings off the
   // screen. Beta: the ship strip gets its own small scroll box (about two rows of smaller tiles) and an opened ship shows
-  // as a pop-up over the right of the hub screen, so the buildings stay in view.
+  // as a box to the right of the ships (Mark 14 Dec: first try floated at the top of the screen – wants it to move with the
+  // page, next to the ships), so the buildings stay in view.
   const isBeta = () => !!window.__YICBETA || /[?&]beta=1/.test(location.search);
   const ek = (key) => { const [t, id, sl] = key.split(':'); return { ship: t === 's', id: +id, slot: +sl }; };
 
@@ -109,7 +110,8 @@
         // DRAGROOM (beta)
         '.cd-top.b2{max-height:none;overflow:visible}.cd-ships.b2{max-height:196px;overflow-y:auto;gap:4px;padding-right:4px}' +
         '.cd-ships.b2 .cd-ship{width:96px;padding:2px 4px 4px}.cd-ships.b2 .cd-ship img{width:72px;height:38px}' +
-        '#cd-pop{position:absolute;z-index:20;right:3.5%;top:34px;width:min(320px,46%);max-height:calc(100% - 60px);overflow:auto;padding:8px;border:1px solid var(--cyan);border-radius:10px;background:#0b0f17f2;box-shadow:0 8px 30px #000c;color:var(--ink);font-size:15px}' +
+        '.cd-row{display:flex;gap:10px;align-items:flex-start}.cd-row .cd-left{flex:1;min-width:0}' +
+        '#cd-pop{flex:0 0 min(300px,45%);max-height:216px;overflow:auto;padding:8px;border:1px solid var(--cyan);border-radius:10px;background:#0b0f17f2;box-shadow:0 8px 30px #000c;color:var(--ink);font-size:15px}' +
         '#cd-pop .cd-zone{flex:none;margin-top:6px}';
       document.head.appendChild(st);
     }
@@ -132,7 +134,7 @@
     if (ships.length) {
       const os = sId[L.open];
       const b2 = isBeta() ? ' b2' : '';
-      h += `<div class="cd-top${b2}">` + (b2 ? `<div class="src" style="font-size:13px;margin-bottom:3px">🚀 ${ships.length} ship${ships.length === 1 ? '' : 's'} parked here${ships.length > 14 ? ' – scroll this box for more' : ''}</div>` : '') + `<div class="cd-ships${b2}">` + ships.map((sh) => {
+      h += `<div class="cd-top${b2}">` + (b2 ? `<div class="cd-row"><div class="cd-left"><div class="src" style="font-size:13px;margin-bottom:3px">🚀 ${ships.length} ship${ships.length === 1 ? '' : 's'} parked here${ships.length > 14 ? ' – scroll this box for more' : ''}</div>` : '') + `<div class="cd-ships${b2}">` + ships.map((sh) => {
         const kt = 's:' + sh.id + ':1', kh = 's:' + sh.id + ':2', t0 = fill(kt), t1 = fill(kt, 1), h0 = fill(kh), h1 = fill(kh, 1);
         const hot = hotFor('s:' + sh.id + ':0'), dim = pk && !hot;
         const cg = Object.keys(sh.cg || {}).map(Number).filter((p) => sh.cg[p] > 0).map((p) => k.pname(p) + ' ' + k.amt(p, sh.cg[p]));
@@ -148,9 +150,10 @@
             (items.length ? items.map(([p, n]) => chip(key, p, n)).join('') : '<div class="src">Empty</div>') + '</div>';
         };
         const head = `<div style="flex:0 0 100%;display:flex;justify-content:space-between;gap:8px"><b>🚀 ${esc(os.name)}</b><button type="button" class="dk-shipbtn" id="cd-close" style="cursor:pointer;padding:1px 8px">✕ close</button></div>`;
-        if (b2) pop = head + zone(TANKSLOT) + zone(HOLDSLOT); // DRAGROOM: shown as a pop-up instead
+        if (b2) pop = head + zone(TANKSLOT) + zone(HOLDSLOT); // DRAGROOM: shown beside the ships instead
         else h += `<div class="cd-open">${head}${zone(TANKSLOT)}${zone(HOLDSLOT)}</div>`;
       }
+      if (b2) h += '</div>' + (pop ? `<div id="cd-pop">${pop}</div>` : '') + '</div>'; // close .cd-left, add the open ship, close .cd-row
       h += '</div>';
     }
     // buildings
@@ -192,20 +195,7 @@
         `<div class="row" style="margin-top:6px"><button type="button" class="dk-shipbtn" id="cd-clear" style="cursor:pointer">Clear the list</button></div></div>`;
     }
     m.innerHTML = h;
-    // DRAGROOM (beta): the opened ship as a pop-up over the hub screen (outside the scrolling screen, so it stays put)
-    const old = document.getElementById('cd-pop'); if (old) old.remove();
-    const vs = m.closest('.lb-vs');
-    const popEl = pop ? document.createElement('div') : null;
-    if (popEl) {
-      popEl.id = 'cd-pop'; popEl.innerHTML = pop; (vs || m).appendChild(popEl);
-      if (!vs) { popEl.style.position = 'sticky'; popEl.style.top = '0'; popEl.style.marginLeft = 'auto'; }
-      const scrBox = m.closest('.lb-scr');
-      if (scrBox && !scrBox.__cdWatch) { // remove the pop-up when the screen moves on to another page
-        scrBox.__cdWatch = new MutationObserver(() => { const p2 = document.getElementById('cd-pop'); if (p2 && !scrBox.querySelector('.cd-top')) p2.remove(); });
-        scrBox.__cdWatch.observe(scrBox, { childList: true, subtree: true });
-      }
-    }
-    const roots = popEl ? [m, popEl] : [m];
+    const roots = [m];
     const qa = (sel) => roots.reduce((a, r0) => a.concat(Array.from(r0.querySelectorAll(sel))), []);
 
     // ---- wiring ----
