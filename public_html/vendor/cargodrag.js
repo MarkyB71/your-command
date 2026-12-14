@@ -20,6 +20,10 @@
   const TANK = { 2: 4e9, 3: 24e9, 4: 2e9 }; // grams of propellant a full tank holds (SDK Ship.TYPES / Inventory 12–14)
   const L = { rock: '', list: [], pick: null, open: 0, sentAt: 0, err: '' }; // list: { src, dst, p, q }
   const g = (p) => K().grams(+p), v = (p) => (K().mv()[p] || [1000, 1000])[1];
+  // DRAGROOM (player feedback 14 Dec – ?beta=1 only): 37 ships on Adalia Prime + an open ship pushed the buildings off the
+  // screen. Beta: the ship strip gets its own small scroll box (about two rows of smaller tiles) and an opened ship shows
+  // as a pop-up over the right of the hub screen, so the buildings stay in view.
+  const isBeta = () => !!window.__YICBETA || /[?&]beta=1/.test(location.search);
   const ek = (key) => { const [t, id, sl] = key.split(':'); return { ship: t === 's', id: +id, slot: +sl }; };
 
   function render(m) {
@@ -101,7 +105,12 @@
         '.cd-bld.hot{border-color:#57ff65;background:linear-gradient(180deg,#57ff6514,#0b0f17 60px);cursor:pointer}.cd-bld.over,.cd-zone.over,.cd-ship.over{border-color:var(--red)}' +
         '.cd-chip{display:flex;align-items:center;gap:6px;margin:3px 0;padding:2px 6px;border-radius:5px;border:1px solid #2a3646;background:#0d131b;cursor:grab}' +
         '.cd-chip img{width:20px;height:20px;flex:0 0 20px}.cd-chip .q{margin-left:auto;white-space:nowrap}' +
-        '.cd-chip.on{border-color:#57ff65;background:#57ff6522}.cd-chip.used{opacity:.45;cursor:default}';
+        '.cd-chip.on{border-color:#57ff65;background:#57ff6522}.cd-chip.used{opacity:.45;cursor:default}' +
+        // DRAGROOM (beta)
+        '.cd-top.b2{max-height:none;overflow:visible}.cd-ships.b2{max-height:196px;overflow-y:auto;gap:4px;padding-right:4px}' +
+        '.cd-ships.b2 .cd-ship{width:96px;padding:2px 4px 4px}.cd-ships.b2 .cd-ship img{width:72px;height:38px}' +
+        '#cd-pop{position:absolute;z-index:20;right:3.5%;top:34px;width:min(320px,46%);max-height:calc(100% - 60px);overflow:auto;padding:8px;border:1px solid var(--cyan);border-radius:10px;background:#0b0f17f2;box-shadow:0 8px 30px #000c;color:var(--ink);font-size:15px}' +
+        '#cd-pop .cd-zone{flex:none;margin-top:6px}';
       document.head.appendChild(st);
     }
     const col = (f) => (f > 1.0001 ? '#ff564d' : f > 0.9 ? '#ffb03b' : '#57ff65');
@@ -119,9 +128,11 @@
     h += `<div class="card"><h2><span class="n">2</span>Drag and drop</h2><div class="src" style="margin-bottom:8px">Drag a resource onto a ship or a building – or click it, then click where it goes. Click a ship to open it and move things out of it. Each drop adds only what fits; change the amount in the list below. Propellant dropped on a ship goes in its tank.</div>` +
       (L.err ? `<div class="src" style="color:var(--amber);margin-bottom:6px">⚠ ${esc(L.err)}</div>` : '');
     // ships strip (sticky)
+    let pop = ''; // DRAGROOM (beta): the opened ship's pop-up
     if (ships.length) {
       const os = sId[L.open];
-      h += '<div class="cd-top"><div class="cd-ships">' + ships.map((sh) => {
+      const b2 = isBeta() ? ' b2' : '';
+      h += `<div class="cd-top${b2}">` + (b2 ? `<div class="src" style="font-size:13px;margin-bottom:3px">🚀 ${ships.length} ship${ships.length === 1 ? '' : 's'} parked here${ships.length > 14 ? ' – scroll this box for more' : ''}</div>` : '') + `<div class="cd-ships${b2}">` + ships.map((sh) => {
         const kt = 's:' + sh.id + ':1', kh = 's:' + sh.id + ':2', t0 = fill(kt), t1 = fill(kt, 1), h0 = fill(kh), h1 = fill(kh, 1);
         const hot = hotFor('s:' + sh.id + ':0'), dim = pk && !hot;
         const cg = Object.keys(sh.cg || {}).map(Number).filter((p) => sh.cg[p] > 0).map((p) => k.pname(p) + ' ' + k.amt(p, sh.cg[p]));
@@ -136,7 +147,9 @@
           return `<div class="cd-zone${hot ? ' hot' : ''}${fill(key, 1) > 1.0001 ? ' over' : ''}" data-cdbox="${key}"><div class="src">${slot === TANKSLOT ? '⛽ Propellant tank' : '📦 Cargo hold'} · ${pct(fill(key), fill(key, 1))}</div>` +
             (items.length ? items.map(([p, n]) => chip(key, p, n)).join('') : '<div class="src">Empty</div>') + '</div>';
         };
-        h += `<div class="cd-open"><div style="flex:0 0 100%;display:flex;justify-content:space-between"><b>🚀 ${esc(os.name)}</b><button type="button" class="dk-shipbtn" id="cd-close" style="cursor:pointer;padding:1px 8px">✕ close</button></div>${zone(TANKSLOT)}${zone(HOLDSLOT)}</div>`;
+        const head = `<div style="flex:0 0 100%;display:flex;justify-content:space-between;gap:8px"><b>🚀 ${esc(os.name)}</b><button type="button" class="dk-shipbtn" id="cd-close" style="cursor:pointer;padding:1px 8px">✕ close</button></div>`;
+        if (b2) pop = head + zone(TANKSLOT) + zone(HOLDSLOT); // DRAGROOM: shown as a pop-up instead
+        else h += `<div class="cd-open">${head}${zone(TANKSLOT)}${zone(HOLDSLOT)}</div>`;
       }
       h += '</div>';
     }
@@ -179,9 +192,24 @@
         `<div class="row" style="margin-top:6px"><button type="button" class="dk-shipbtn" id="cd-clear" style="cursor:pointer">Clear the list</button></div></div>`;
     }
     m.innerHTML = h;
+    // DRAGROOM (beta): the opened ship as a pop-up over the hub screen (outside the scrolling screen, so it stays put)
+    const old = document.getElementById('cd-pop'); if (old) old.remove();
+    const vs = m.closest('.lb-vs');
+    const popEl = pop ? document.createElement('div') : null;
+    if (popEl) {
+      popEl.id = 'cd-pop'; popEl.innerHTML = pop; (vs || m).appendChild(popEl);
+      if (!vs) { popEl.style.position = 'sticky'; popEl.style.top = '0'; popEl.style.marginLeft = 'auto'; }
+      const scrBox = m.closest('.lb-scr');
+      if (scrBox && !scrBox.__cdWatch) { // remove the pop-up when the screen moves on to another page
+        scrBox.__cdWatch = new MutationObserver(() => { const p2 = document.getElementById('cd-pop'); if (p2 && !scrBox.querySelector('.cd-top')) p2.remove(); });
+        scrBox.__cdWatch.observe(scrBox, { childList: true, subtree: true });
+      }
+    }
+    const roots = popEl ? [m, popEl] : [m];
+    const qa = (sel) => roots.reduce((a, r0) => a.concat(Array.from(r0.querySelectorAll(sel))), []);
 
     // ---- wiring ----
-    const on = (id, ev, fn) => { const e = m.querySelector('#' + id); if (e) e.addEventListener(ev, fn); };
+    const on = (id, ev, fn) => { const e = document.getElementById(id); if (e && roots.some((r0) => r0.contains(e))) e.addEventListener(ev, fn); };
     const add = (src, dst0, p) => {
       L.err = ''; L.pick = null;
       const dst = dropKey(dst0, p), no = why(src, dst, p);
@@ -195,7 +223,7 @@
     };
     on('cd-r', 'change', (e) => { S.rock = e.target.value; S.msg = ''; k.render(); });
     on('cd-close', 'click', () => { L.open = 0; k.render(); });
-    m.querySelectorAll('[data-cdp]').forEach((e) => {
+    qa('[data-cdp]').forEach((e) => {
       e.addEventListener('dragstart', (ev) => { ev.stopPropagation(); ev.dataTransfer.setData('text/plain', e.dataset.cdsrc + '|' + e.dataset.cdp); ev.dataTransfer.effectAllowed = 'move'; const ic = e.querySelector('img'); if (ic && ic.complete && ic.naturalWidth) { try { ev.dataTransfer.setDragImage(ic, 10, 10); } catch (x) {} } });
       e.addEventListener('click', (ev) => {
         ev.stopPropagation();
@@ -215,7 +243,7 @@
       if (!vy && tick) stopScroll();
     });
     m.addEventListener('dragend', stopScroll); m.addEventListener('drop', stopScroll);
-    m.querySelectorAll('[data-cdbox]').forEach((box) => {
+    qa('[data-cdbox]').forEach((box) => {
       box.addEventListener('dragover', (ev) => { ev.preventDefault(); ev.stopPropagation(); box.style.background = '#57ff6514'; });
       box.addEventListener('dragleave', () => { box.style.background = ''; });
       box.addEventListener('drop', (ev) => {
