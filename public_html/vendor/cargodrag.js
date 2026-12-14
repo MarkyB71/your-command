@@ -5,7 +5,7 @@
    One rock:
    • Ships parked there sit in a strip at the top (sticky – the buildings scroll under it): picture, name, ⛽ tank and
      📦 hold level bars. Drop on a ship: Hydrogen Propellant goes in its tank, anything else in its hold. Click a ship to
-     open it – its tank and hold contents show under the strip and can be dragged out (to another ship parked in the same
+     open it – its tank and hold contents show beside the strip and can be dragged out (to another ship parked in the same
      place, or to a building).
    • Every warehouse and tank farm below, with its resources – drag to a ship or another building.
    Every drop only adds what fits (FILL, Mark 9 Dec). Each from → to pair is one SendDelivery, all in one approval through the
@@ -20,11 +20,9 @@
   const TANK = { 2: 4e9, 3: 24e9, 4: 2e9 }; // grams of propellant a full tank holds (SDK Ship.TYPES / Inventory 12–14)
   const L = { rock: '', list: [], pick: null, open: 0, sentAt: 0, err: '' }; // list: { src, dst, p, q }
   const g = (p) => K().grams(+p), v = (p) => (K().mv()[p] || [1000, 1000])[1];
-  // DRAGROOM (player feedback 14 Dec – ?beta=1 only): 37 ships on Adalia Prime + an open ship pushed the buildings off the
-  // screen. Beta: the ship strip gets its own small scroll box (about two rows of smaller tiles) and an opened ship shows
-  // as a box to the right of the ships (Mark 14 Dec: first try floated at the top of the screen – wants it to move with the
-  // page, next to the ships), so the buildings stay in view.
-  const isBeta = () => !!window.__YICBETA || /[?&]beta=1/.test(location.search);
+  // DRAGROOM (player feedback 14 Dec – LIVE 14 Dec, Mark tested on ?beta=1): 37 ships on Adalia Prime + an open ship pushed
+  // the buildings off the screen. Now the ship strip has its own small scroll box (about two rows of smaller tiles) and an
+  // opened ship shows in a box to the right of the ships (moves with the page), so the buildings stay in view.
   const ek = (key) => { const [t, id, sl] = key.split(':'); return { ship: t === 's', id: +id, slot: +sl }; };
 
   function render(m) {
@@ -89,14 +87,13 @@
       const st = document.createElement('style'); st.id = 'cd-css';
       st.textContent = '.cd-bar{position:relative;height:6px;border-radius:4px;background:#0b0f17;border:1px solid #2a3646;overflow:hidden;margin:2px 0 1px}' +
         '.cd-bar i{position:absolute;top:0;bottom:0;left:0}.cd-bar .a{background:#57ff6555}.cd-bar .n{background:var(--c)}' +
-        '.cd-top{margin:0 -10px 12px;padding:6px 10px 8px;position:sticky;top:-30px;z-index:5;background:linear-gradient(180deg,#120e08 88%,rgba(18,14,8,0));max-height:55vh;overflow:auto}' +
-        '.cd-ships{display:flex;flex-wrap:wrap;gap:8px}' +
-        '.cd-ship{width:118px;text-align:center;padding:4px 6px 6px;border-radius:10px;border:1px solid transparent;cursor:pointer;transition:border-color .15s,background .15s}' +
-        '.cd-ship img{width:100px;height:60px;object-fit:contain;display:block;margin:0 auto;filter:drop-shadow(0 0 6px #36a7cd55)}' +
+        '.cd-top{margin:0 -10px 12px;padding:6px 10px 8px;position:sticky;top:-30px;z-index:5;background:linear-gradient(180deg,#120e08 88%,rgba(18,14,8,0))}' +
+        '.cd-ships{display:flex;flex-wrap:wrap;gap:4px;max-height:196px;overflow-y:auto;padding-right:4px}' +
+        '.cd-ship{width:96px;text-align:center;padding:2px 4px 4px;border-radius:10px;border:1px solid transparent;cursor:pointer;transition:border-color .15s,background .15s}' +
+        '.cd-ship img{width:72px;height:38px;object-fit:contain;display:block;margin:0 auto;filter:drop-shadow(0 0 6px #36a7cd55)}' +
         '.cd-ship .nm{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
         '.cd-ship .lv{display:flex;align-items:center;gap:4px;font-size:10px}.cd-ship .lv .cd-bar{flex:1}' +
         '.cd-ship.open{border-color:var(--cyan);background:#36a7cd14}.cd-ship.hot{border-color:#57ff65;background:#57ff650d}.cd-ship.dim{opacity:.35}' +
-        '.cd-open{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;padding:8px;border:1px solid var(--cyan);border-radius:10px;background:#0b0f17}' +
         '.cd-zone{flex:1 1 220px;border:1px dashed #2a3646;border-radius:8px;padding:5px 7px}.cd-zone.hot{border:1px solid #57ff65;background:#57ff650d;cursor:pointer}' +
         '.cd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;align-items:start}' +
         '.cd-bld{border-radius:10px 10px 6px 6px;border:1px solid #ffb03b55;background:linear-gradient(180deg,#141a24,#0b0f17 60px);padding:0 8px 8px;min-height:90px;transition:border-color .15s,background .15s}' +
@@ -107,9 +104,7 @@
         '.cd-chip{display:flex;align-items:center;gap:6px;margin:3px 0;padding:2px 6px;border-radius:5px;border:1px solid #2a3646;background:#0d131b;cursor:grab}' +
         '.cd-chip img{width:20px;height:20px;flex:0 0 20px}.cd-chip .q{margin-left:auto;white-space:nowrap}' +
         '.cd-chip.on{border-color:#57ff65;background:#57ff6522}.cd-chip.used{opacity:.45;cursor:default}' +
-        // DRAGROOM (beta)
-        '.cd-top.b2{max-height:none;overflow:visible}.cd-ships.b2{max-height:196px;overflow-y:auto;gap:4px;padding-right:4px}' +
-        '.cd-ships.b2 .cd-ship{width:96px;padding:2px 4px 4px}.cd-ships.b2 .cd-ship img{width:72px;height:38px}' +
+        // DRAGROOM: the opened ship beside the ships
         '.cd-row{display:flex;gap:10px;align-items:flex-start}.cd-row .cd-left{flex:1;min-width:0}' +
         '#cd-pop{flex:0 0 min(300px,45%);max-height:216px;overflow:auto;padding:8px;border:1px solid var(--cyan);border-radius:10px;background:#0b0f17f2;box-shadow:0 8px 30px #000c;color:var(--ink);font-size:15px}' +
         '#cd-pop .cd-zone{flex:none;margin-top:6px}';
@@ -130,11 +125,10 @@
     h += `<div class="card"><h2><span class="n">2</span>Drag and drop</h2><div class="src" style="margin-bottom:8px">Drag a resource onto a ship or a building – or click it, then click where it goes. Click a ship to open it and move things out of it. Each drop adds only what fits; change the amount in the list below. Propellant dropped on a ship goes in its tank.</div>` +
       (L.err ? `<div class="src" style="color:var(--amber);margin-bottom:6px">⚠ ${esc(L.err)}</div>` : '');
     // ships strip (sticky)
-    let pop = ''; // DRAGROOM (beta): the opened ship's pop-up
+    let pop = ''; // the opened ship's box (beside the ships)
     if (ships.length) {
       const os = sId[L.open];
-      const b2 = isBeta() ? ' b2' : '';
-      h += `<div class="cd-top${b2}">` + (b2 ? `<div class="cd-row"><div class="cd-left"><div class="src" style="font-size:13px;margin-bottom:3px">🚀 ${ships.length} ship${ships.length === 1 ? '' : 's'} parked here${ships.length > 14 ? ' – scroll this box for more' : ''}</div>` : '') + `<div class="cd-ships${b2}">` + ships.map((sh) => {
+      h += `<div class="cd-top"><div class="cd-row"><div class="cd-left"><div class="src" style="font-size:13px;margin-bottom:3px">🚀 ${ships.length} ship${ships.length === 1 ? '' : 's'} parked here${ships.length > 14 ? ' – scroll this box for more' : ''}</div><div class="cd-ships">` + ships.map((sh) => {
         const kt = 's:' + sh.id + ':1', kh = 's:' + sh.id + ':2', t0 = fill(kt), t1 = fill(kt, 1), h0 = fill(kh), h1 = fill(kh, 1);
         const hot = hotFor('s:' + sh.id + ':0'), dim = pk && !hot;
         const cg = Object.keys(sh.cg || {}).map(Number).filter((p) => sh.cg[p] > 0).map((p) => k.pname(p) + ' ' + k.amt(p, sh.cg[p]));
@@ -150,10 +144,9 @@
             (items.length ? items.map(([p, n]) => chip(key, p, n)).join('') : '<div class="src">Empty</div>') + '</div>';
         };
         const head = `<div style="flex:0 0 100%;display:flex;justify-content:space-between;gap:8px"><b>🚀 ${esc(os.name)}</b><button type="button" class="dk-shipbtn" id="cd-close" style="cursor:pointer;padding:1px 8px">✕ close</button></div>`;
-        if (b2) pop = head + zone(TANKSLOT) + zone(HOLDSLOT); // DRAGROOM: shown beside the ships instead
-        else h += `<div class="cd-open">${head}${zone(TANKSLOT)}${zone(HOLDSLOT)}</div>`;
+        pop = head + zone(TANKSLOT) + zone(HOLDSLOT);
       }
-      if (b2) h += '</div>' + (pop ? `<div id="cd-pop">${pop}</div>` : '') + '</div>'; // close .cd-left, add the open ship, close .cd-row
+      h += '</div>' + (pop ? `<div id="cd-pop">${pop}</div>` : '') + '</div>'; // close .cd-left, add the open ship, close .cd-row
       h += '</div>';
     }
     // buildings
@@ -195,11 +188,9 @@
         `<div class="row" style="margin-top:6px"><button type="button" class="dk-shipbtn" id="cd-clear" style="cursor:pointer">Clear the list</button></div></div>`;
     }
     m.innerHTML = h;
-    const roots = [m];
-    const qa = (sel) => roots.reduce((a, r0) => a.concat(Array.from(r0.querySelectorAll(sel))), []);
 
     // ---- wiring ----
-    const on = (id, ev, fn) => { const e = document.getElementById(id); if (e && roots.some((r0) => r0.contains(e))) e.addEventListener(ev, fn); };
+    const on = (id, ev, fn) => { const e = m.querySelector('#' + id); if (e) e.addEventListener(ev, fn); };
     const add = (src, dst0, p) => {
       L.err = ''; L.pick = null;
       const dst = dropKey(dst0, p), no = why(src, dst, p);
@@ -213,7 +204,7 @@
     };
     on('cd-r', 'change', (e) => { S.rock = e.target.value; S.msg = ''; k.render(); });
     on('cd-close', 'click', () => { L.open = 0; k.render(); });
-    qa('[data-cdp]').forEach((e) => {
+    m.querySelectorAll('[data-cdp]').forEach((e) => {
       e.addEventListener('dragstart', (ev) => { ev.stopPropagation(); ev.dataTransfer.setData('text/plain', e.dataset.cdsrc + '|' + e.dataset.cdp); ev.dataTransfer.effectAllowed = 'move'; const ic = e.querySelector('img'); if (ic && ic.complete && ic.naturalWidth) { try { ev.dataTransfer.setDragImage(ic, 10, 10); } catch (x) {} } });
       e.addEventListener('click', (ev) => {
         ev.stopPropagation();
@@ -233,7 +224,7 @@
       if (!vy && tick) stopScroll();
     });
     m.addEventListener('dragend', stopScroll); m.addEventListener('drop', stopScroll);
-    qa('[data-cdbox]').forEach((box) => {
+    m.querySelectorAll('[data-cdbox]').forEach((box) => {
       box.addEventListener('dragover', (ev) => { ev.preventDefault(); ev.stopPropagation(); box.style.background = '#57ff6514'; });
       box.addEventListener('dragleave', () => { box.style.background = ''; });
       box.addEventListener('drop', (ev) => {

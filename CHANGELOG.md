@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 14 Dec 2026 – 🖐 Cargo bay › Drag & drop: with lots of ships parked, the buildings stay in view – the ships sit in their own scroll box, and an opened ship shows beside them instead of underneath. (Thanks for the player feedback.)
+
 ## 13 Dec 2026 – 🖐 Cargo bay › Drag & drop: a store that's already over-full in the game no longer blocks your moves – "Too much for …" now only checks the places you're moving things into.
 
 ## 11 Dec 2026 – 🧬 The SkippyChain: the cards now follow the rock in its own "Use my stock on" box – they were using the site's rock box, so stock and "can't mine" lines could name the wrong rock. Leave it on "please select" to see stock across all your rocks.
