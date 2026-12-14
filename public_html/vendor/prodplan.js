@@ -97,10 +97,10 @@
     // each step takes its inputs from its own store: the materials warehouse, or the fuel processing store (26 Nov)
     const pools = {}, poolOf = (b) => { if (!b) return {}; if (!pools[b.id]) { const q = pools[b.id] = {}; (k.inv(b) || { contents: [] }).contents.forEach((c) => { q[c.product] = (q[c.product] || 0) + c.amount; }); } return pools[b.id]; };
     const used = new Set(), doneP = new Set(), runB = {};
-    // ⛔ NOGO (Mark, 14 Dec 2026 – TEST on ?beta=1): a Calcium plan sat "waiting" for Fluorine with none anywhere on the rock and
+    // ⛔ NOGO (Mark, 14 Dec 2026 – LIVE 14 Dec, tested on ?beta=1): a Calcium plan sat "waiting" for Fluorine with none anywhere on the rock and
     // nothing in the plan making it – "rather than just sitting there not giving any clues". An input with none in ANY store on the
     // rock (or on its way) that no step of the plan makes = the step can't run; later steps that need its output are stuck too.
-    const NOGO = isBeta(), stuckP = {}, madeAt = {};
+    const NOGO = true, stuckP = {}, madeAt = {};
     plan.steps.forEach((s2, j) => { if (madeAt[String(s2.p)] == null) madeAt[String(s2.p)] = j; });
     const onRock = (ip) => on.reduce((t, x) => t + ((k.inv(x) || { contents: [] }).contents || []).reduce((u, c) => u + (c.product === +ip ? c.amount : 0), 0) + (((k.S.inc && k.S.inc[x.id]) || []).filter((y) => y[0] === +ip).reduce((u, y) => u + y[1], 0)), 0);
     return plan.steps.map((st, i) => {
@@ -686,9 +686,9 @@
       `<div class="hint">Want to change a recipe, crew or store? <button type="button" class="dk-shipbtn" data-ppmode="adv" style="cursor:pointer;padding:1px 6px">🔧 Advanced Make</button> shows every step.</div></div>`;
     return h + (P.appr || '');
   }
-  // ⛔ NOGO (TEST, 14 Dec): say plainly before approving that the plan will stop at a step until something not on the rock is flown in or bought
+  // ⛔ NOGO (LIVE 14 Dec): say plainly before approving that the plan will stop at a step until something not on the rock is flown in or bought
   function flyWarn(W) {
-    if (!isBeta() || !W || !Object.keys(W.fly || {}).length) return '';
+    if (!W || !Object.keys(W.fly || {}).length) return '';
     const k = K(), esc = k.esc, ps = Object.keys(W.fly);
     const at = (p) => { const j = W.steps.findIndex((s2) => s2.r && s2.r.inp[p]); return j >= 0 ? ' (step ' + (j + 1) + ')' : ''; };
     return `<div style="margin:0 0 8px;padding:8px 10px;border:1px solid #ff4d4d;border-radius:6px;background:rgba(255,77,77,.08)"><b style="color:#ff4d4d">⚠ You don’t have everything for this on ${esc(k.S.rock)}:</b> ${ps.map((p) => '<b>' + esc(k.pname(+p)) + '</b> ' + k.amt(+p, W.fly[p]) + at(p)).join(', ')}. The plan will stop at that step until you fly it in or buy it. You can still approve and bring it in later.</div>`;
