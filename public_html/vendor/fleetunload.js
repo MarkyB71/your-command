@@ -11,7 +11,7 @@
   const K = () => window.YICDOCK;
   const PROP = 170;
   const CARGO = { 2: 2, 3: 2, 4: 2 }; // ship types with a cargo hold (Light Transport, Heavy Transport, Shuttle)
-  const FU = { rock: '', fl: [], init: '', to: 0, tank: false };
+  const FU = { rock: '', fl: [], init: '', to: 0, tank: false, off: {}, open: {} }; // off['ship:slot:p'] = keep on board (Mark 14 Dec: drop-down per ship)
   const kgTxt = (kg) => window.YICwt(kg);
 
   function render(el) {
@@ -63,10 +63,13 @@
     // plan: ships in tick order, everything that fits
     const room = free(to), cap = k.CAP[to.Building.buildingType], rows = [], calls = [];
     ships.forEach((s) => {
-      const r = { s, kg: 0, stay: 0, why: '' }, bySlot = { 1: [], 2: [] };
+      const r = { s, kg: 0, stay: 0, why: '', its: [] }, bySlot = { 1: [], 2: [] };
       items(s).forEach((x) => {
-        if (isTank && !k.TANKOK.has(x.p)) { r.stay += x.q * g(x.p) / 1000; r.why = 'a tank farm only takes fluids'; return; }
+        const key = s.id + ':' + x.slot + ':' + x.p, it = { key, x, n: 0, why: '' }; r.its.push(it);
+        if (FU.off[key]) { it.why = 'kept on board'; r.kept = (r.kept || 0) + x.q * g(x.p) / 1000; return; }
+        if (isTank && !k.TANKOK.has(x.p)) { r.stay += x.q * g(x.p) / 1000; r.why = 'a tank farm only takes fluids'; it.why = 'tank farm takes fluids only'; return; }
         const n = Math.max(0, Math.min(x.q, Math.floor(room.gm / g(x.p)), Math.floor(room.vv / v(x.p))));
+        it.n = n; if (n < x.q) it.why = 'no room left';
         if (n > 0) { bySlot[x.slot].push([x.p, n]); room.gm -= n * g(x.p); room.vv -= n * v(x.p); r.kg += n * g(x.p) / 1000; }
         if (n < x.q) { r.stay += (x.q - n) * g(x.p) / 1000; if (!r.why) r.why = 'no room left'; }
       });
@@ -74,7 +77,7 @@
       rows.push(r);
     });
     const tot = rows.reduce((t, r) => t + r.kg, 0), stay = rows.reduce((t, r) => t + r.stay, 0);
-    h += `<table style="margin-top:8px"><thead><tr><th>#</th><th>Ship</th><th class="num">Unloads</th><th>Stays on board</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.s.name)}</td><td class="num">${r.kg ? kgTxt(r.kg) : '–'}</td><td class="src">${r.stay ? kgTxt(r.stay) + ' – ' + esc(r.why) : '–'}</td></tr>`).join('')}</tbody></table>` +
+    h += `<table style="margin-top:8px"><thead><tr><th>#</th><th>Ship</th><th class="num">Unloads</th><th>Stays on board</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.s.name)}</td><td class="num"><details data-fuopen="${r.s.id}"${FU.open[r.s.id] ? ' open' : ''}><summary style="cursor:pointer;list-style:revert" title="Untick anything you want to keep on board">${r.kg ? kgTxt(r.kg) : '–'}</summary><div style="text-align:left;margin-top:4px">${r.its.map((it) => `<label class="src" style="display:flex;gap:6px;align-items:center;white-space:nowrap;cursor:pointer;font-size:14px"><input type="checkbox" data-fuoff="${it.key}"${FU.off[it.key] ? '' : ' checked'}>${esc(k.pname(it.x.p))}${it.x.slot === 1 ? ' ⛽' : ''} <span style="margin-left:auto">${FU.off[it.key] ? 'stays' : k.amt(it.x.p, it.n) + (it.n < it.x.q ? ' of ' + k.amt(it.x.p, it.x.q) : '')}</span></label>`).join('')}</div></details></td><td class="src">${[r.kept ? kgTxt(r.kept) + ' – you kept it' : '', r.stay ? kgTxt(r.stay) + ' – ' + esc(r.why) : ''].filter(Boolean).join('<br>') || '–'}</td></tr>`).join('')}</tbody></table>` +
       `<div class="hint" style="margin-top:6px;color:${stay ? 'var(--amber)' : 'var(--green)'}">${stay ? '⚠ ' + kgTxt(stay) + ' can’t go in ' + esc(k.nm(to)) + ' and stays on board – see the list.' : '✓ Everything fits in ' + esc(k.nm(to)) + '.'} ${esc(k.nm(to))}: ${free(to).pc}% → ${Math.round(Math.max((cap[0] - room.gm) / cap[0], (cap[1] - room.vv) / cap[1]) * 100)}% full.</div>`;
 
     // 4 crew + approve (the hub's own approve – same as Drag & drop)
@@ -98,6 +101,8 @@
     on('#fu-to', 'change', (e) => { FU.to = +e.value; k.S.msg = ''; again(); });
     on('#fu-crew', 'change', (e) => { k.S.mover = +e.value; again(); });
     on('#fu-go', 'click', () => { if (!k.S.busy) k.approve(); });
+    el.querySelectorAll('[data-fuoff]').forEach((b) => b.addEventListener('change', () => { if (b.checked) delete FU.off[b.dataset.fuoff]; else FU.off[b.dataset.fuoff] = true; k.S.msg = ''; again(); }));
+    el.querySelectorAll('[data-fuopen]').forEach((d) => d.addEventListener('toggle', () => { if (d.open) FU.open[d.dataset.fuopen] = 1; else delete FU.open[d.dataset.fuopen]; }));
     el.querySelectorAll('[data-fuship]').forEach((b) => b.addEventListener('click', () => { const id = +b.dataset.fuship, i = FU.fl.indexOf(id); if (i >= 0) FU.fl.splice(i, 1); else FU.fl.push(id); k.S.msg = ''; again(); }));
     el.querySelectorAll('[data-fuall]').forEach((b) => b.addEventListener('click', () => {
       if (b.dataset.fuall === '0') FU.fl = []; else { FU.init = ''; } // re-tick every ship with cargo
