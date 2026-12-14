@@ -1,4 +1,4 @@
-/* 📤 Unload a fleet – Logistics Hub › Cargo bay – ?beta=1 only (player feedback via Mark, 14 Dec 2026)
+/* 📤 Unload a fleet – Logistics Hub › Cargo bay – LIVE 14 Dec 2026 (player feedback via Mark; Mark tested on ?beta=1)
    "the reverse of Load a fleet … pick several ships on a rock and unload their cargo into a chosen storage or building in one
    go, approved in one go like the other fleet actions."
    One rock → tick the ships parked there (all with cargo ticked to start with) → pick ONE warehouse / tank farm on that rock

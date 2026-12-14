@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 14 Dec 2026 – 📤 Cargo bay › Unload a fleet: the reverse of Load a fleet. Tick the ships parked on a rock, pick one warehouse or tank farm, and unload all their cargo in one approval. Click a ship's amount to untick anything you want to keep on board; what doesn't fit stays on the ship. (Thanks for the player idea.)
+
 ## 14 Dec 2026 – 🖐 Cargo bay › Drag & drop: with lots of ships parked, the buildings stay in view – the ships sit in their own scroll box, and an opened ship shows beside them instead of underneath. (Thanks for the player feedback.)
 
 ## 13 Dec 2026 – 🖐 Cargo bay › Drag & drop: a store that's already over-full in the game no longer blocks your moves – "Too much for …" now only checks the places you're moving things into.

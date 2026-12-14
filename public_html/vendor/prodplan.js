@@ -932,8 +932,8 @@
       window.YICCARGODRAG.render(m.querySelector('#cd-pg'));
       return;
     }
-    // 📤 Unload a fleet (player feedback via Mark, 14 Dec – ?beta=1 only): vendor/fleetunload.js
-    if (cargo && P.cmode === 'unload' && window.YICFLEETUNLOAD && isBeta()) {
+    // 📤 Unload a fleet (player feedback via Mark, 14 Dec – LIVE 14 Dec, Mark tested on ?beta=1): vendor/fleetunload.js
+    if (cargo && P.cmode === 'unload' && window.YICFLEETUNLOAD) {
       m.innerHTML = cmodeBar() + '<div id="fu-pg"></div>';
       m.querySelectorAll('[data-cmode]').forEach((b) => b.addEventListener('click', () => { P.cmode = b.dataset.cmode; S.msg = ''; k.render(); }));
       window.YICFLEETUNLOAD.render(m.querySelector('#fu-pg'));
@@ -1120,7 +1120,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     // Mark (15 Nov – now live): three buttons – Export for production / Load one ship / Load a fleet
     {
       const cm = P.cmode || 'make';
-      return `<div class="card"><div class="row" style="gap:8px">${b('stock', '📦 Load one ship')}${b('fleet', '🚀 Load a fleet')}${b('fuel', '⛽ Fuel a ship')}${b('ffuel', '⛽ Fuel a fleet')}${window.YICFLEETLAUNCH ? b('launch', '🚀 Launch a fleet') : ''}${window.YICFLEETSEND ? b('send', '🛰 Send a fleet') : ''}${window.YICCARGODRAG ? b('sdrag', '🖐 Drag & drop') : ''}${window.YICFLEETUNLOAD && isBeta() ? b('unload', '📤 Unload a fleet') : ''}</div>` +
+      return `<div class="card"><div class="row" style="gap:8px">${b('stock', '📦 Load one ship')}${b('fleet', '🚀 Load a fleet')}${b('fuel', '⛽ Fuel a ship')}${b('ffuel', '⛽ Fuel a fleet')}${window.YICFLEETLAUNCH ? b('launch', '🚀 Launch a fleet') : ''}${window.YICFLEETSEND ? b('send', '🛰 Send a fleet') : ''}${window.YICCARGODRAG ? b('sdrag', '🖐 Drag & drop') : ''}${window.YICFLEETUNLOAD ? b('unload', '📤 Unload a fleet') : ''}</div>` +
         `<div class="hint" style="margin:8px 0 0">${cm === 'unload' ? 'Pick a rock, tick the ships parked there and one warehouse or tank farm – everything that fits is unloaded into it in one approval.' : cm === 'sdrag' ? 'Drag resources between your ships and the storage on one rock – load, unload or swap between ships parked together – then approve all the moves in one go.' : cm === 'send' ? 'Tick ships in orbit and pick where to – each flies as soon as it can, or they all arrive at the time you pick.' : cm === 'launch' ? 'Pick a rock and tick the ships docked there – they all go up into orbit in one approval.' : cm === 'ffuel' ? 'Pick a rock and tick the ships parked there – the page fills their tanks from the propellant in storage on that rock.' : cm === 'fuel' ? 'Pick a ship parked on a rock – the page works out how much fills its tank and puts it in from storage.' : cm === 'make' ? 'Pick where you’ll make it and what – the page works out what that rock is missing and which of your rocks to collect it from.'
           : cm === 'fleet' ? 'Pick a rock, tick the ships parked there, and what to load – it’s spread so each ship carries about the same weight.'
           : 'Pick a rock, a ship parked there, and what to put on it – type amounts yourself, or let the page fill them in for something you want to make.'}</div></div>`;
