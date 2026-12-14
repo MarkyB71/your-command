@@ -97,6 +97,12 @@
     // each step takes its inputs from its own store: the materials warehouse, or the fuel processing store (26 Nov)
     const pools = {}, poolOf = (b) => { if (!b) return {}; if (!pools[b.id]) { const q = pools[b.id] = {}; (k.inv(b) || { contents: [] }).contents.forEach((c) => { q[c.product] = (q[c.product] || 0) + c.amount; }); } return pools[b.id]; };
     const used = new Set(), doneP = new Set(), runB = {};
+    // ⛔ NOGO (Mark, 14 Dec 2026 – TEST on ?beta=1): a Calcium plan sat "waiting" for Fluorine with none anywhere on the rock and
+    // nothing in the plan making it – "rather than just sitting there not giving any clues". An input with none in ANY store on the
+    // rock (or on its way) that no step of the plan makes = the step can't run; later steps that need its output are stuck too.
+    const NOGO = isBeta(), stuckP = {}, madeAt = {};
+    plan.steps.forEach((s2, j) => { if (madeAt[String(s2.p)] == null) madeAt[String(s2.p)] = j; });
+    const onRock = (ip) => on.reduce((t, x) => t + ((k.inv(x) || { contents: [] }).contents || []).reduce((u, c) => u + (c.product === +ip ? c.amount : 0), 0) + (((k.S.inc && k.S.inc[x.id]) || []).filter((y) => y[0] === +ip).reduce((u, y) => u + y[1], 0)), 0);
     return plan.steps.map((st, i) => {
       const org = (st.from && byId(st.from)) || mat, pool = poolOf(org);
       const r = R.find((x) => x.name === st.name), pid = k.PID[st.name], bt = r ? k.FBT[r.type] : 0;
@@ -139,6 +145,12 @@
       // WFD (Mark, 23 Nov – now live): leave out inputs whose own step is already done – "waiting for Pump, Computer"
       // with Computer done. If only done ones are short, say they haven't reached the materials store yet.
       const lackW = lack.filter((ip) => !doneP.has(String(ip)));
+      if (NOGO && !busy && lackW.length) {
+        const none = lackW.filter((ip) => madeAt[String(ip)] == null && !(onRock(ip) > 0));
+        const blk = lackW.filter((ip) => stuckP[String(ip)]);
+        if (none.length) { o.none = none.map((ip) => [+ip, r.inp[ip] * one.runs]); stuckP[String(st.p)] = none.map((ip) => k.pname(+ip)); }
+        else if (blk.length) { o.blk = { step: madeAt[String(blk[0])] + 1, need: stuckP[String(blk[0])] }; stuckP[String(st.p)] = o.blk.need; }
+      }
       // WLB (Mark, 23 Nov – now live): link to the building it's waiting on – the one making the missing input,
       // else the materials store it has to reach
       o.wb = (lack.map((ip) => runB[String(ip)]).find(Boolean)) || (org && org.id) || 0;
@@ -228,8 +240,9 @@
     const k = K(), esc = k.esc, a = myPlans();
     if (!a.length) return '';
     return `<div class="card"><h2><span class="n">📋</span>Your production plans (${a.length})</h2>` + a.map((pl) => {
-      const t = tally(planStatus(pl)), n = pl.steps.length;
+      const pst = planStatus(pl), t = tally(pst), n = pl.steps.length;
       const bits = [t.done + ' of ' + n + ' done'];
+      { const nn = [].concat(...pst.filter((x) => x.none).map((x) => x.none.map(([p2]) => k.pname(p2)))); if (nn.length) bits.push('<span style="color:#ff4d4d">⛔ stuck – no ' + esc(nn.join(', ')) + ' on this rock</span>'); }
       if (t.run) bits.push('⚙ ' + t.run + ' running'); if (t.col) bits.push('✓ ' + t.col + ' to collect'); if (t.ready) bits.push('<span class="ok">▶ ' + t.ready + ' ready</span>');
       return `<div class="dkp-t${t.done === n ? ' fin' : ''}" style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><a href="#" data-track="${esc(pl.id)}" style="flex:1;color:inherit;text-decoration:none"><b>${esc(k.pname(pl.p))}</b> ${k.amt(pl.p, pl.qty)} · ${esc(pl.rock)}<div class="src" style="margin-top:2px">${bits.join(' · ')}</div></a><button type="button" data-ppforget="${esc(pl.id)}" title="Forget this plan" style="min-width:0;flex:none">✕</button></div>`;
     }).join('') + '<div class="hint">Saved in this browser when you approve a plan. Click one to see where it’s up to.</div></div>';
@@ -269,6 +282,7 @@
     let h = `<div class="card"><h2><span class="n">📋</span>${esc(k.pname(plan.p))} ${k.amt(plan.p, plan.qty)} on ${esc(plan.rock)}</h2>` +
       `<div class="row"><button type="button" class="dk-shipbtn" id="pp-back" style="cursor:pointer">← All plans / new plan</button><span class="src">Planned ${esc(whenTxt(plan.made / 1000))} · materials in ${esc(byId(plan.mat) ? k.nm(byId(plan.mat)) : '?')}</span></div>` +
       (`<div class="dkp-sum" style="margin-top:10px">${sumBox(t.done, 'done', COL.done)}${sumBox(t.run, 'running', COL.run)}${firstC ? sumBox(t.col, 'to collect' + wGL('/building/' + firstC.colB, 'Open ' + k.nm(byId(firstC.colB)) + ' in the game to collect it'), COL.collect) : sumBox(t.col, 'to collect', COL.collect)}${sumBox(t.ready, 'ready now', COL.ready)}${firstW && byId(firstW.wb) ? sumBox(t.wait, 'waiting' + wGL('/building/' + firstW.wb, 'Open ' + k.nm(byId(firstW.wb)) + ' in the game'), COL.wait) : sumBox(t.wait, 'waiting', COL.wait)}</div>`) +
+      (ss.some((x) => x.none) ? `<div style="margin-top:10px;padding:8px 10px;border:1px solid #ff4d4d;border-radius:6px;background:rgba(255,77,77,.08)"><b style="color:#ff4d4d">⛔ This plan can’t finish yet.</b> You don’t have ${ss.filter((x) => x.none).map((x) => x.none.map(([p2, n2]) => '<b>' + esc(k.pname(p2)) + '</b> (' + k.amt(p2, n2) + ' needed for step ' + (x.i + 1) + ')').join(', ')).join(', ')} anywhere on ${esc(plan.rock)}, and nothing in this plan makes it. Fly it in or buy it – the 🚀 Cargo bay can load a ship for it – and the plan carries on from there.</div>` : '') +
       `<table style="margin-top:10px"><thead><tr><th>#</th><th>Process</th><th>Makes</th><th class="num">Needs</th><th>Status</th></tr></thead><tbody>` +
       ss.map((x) => {
         const st = x.st, b = x.start && x.start.b;
@@ -279,7 +293,7 @@
         const tick = x.start ? `<input type="checkbox" data-pick="${plan.id}:${x.i}"${pick(x) ? ' checked' : ''} title="${x.part ? 'Tick to start these runs now with what’s here' : 'Start this one'}" style="margin:0 6px 0 0">` : '';
         const c = colOf(x), rs = ` style="box-shadow:inset 4px 0 0 ${c}"`, ss2 = ` style="color:${c}"`;
         const icon = `<b style="color:${c};font-weight:600">${{ done: '✓ done', run: '⚙ running', collect: '✓ finished – collect it in the game', ready: '▶ ready to start', wait: '⏳ waiting' }[x.s] || ''}</b>`;
-        return `<tr${rs}><td>${tick}${x.i + 1}</td><td>${esc(st.name)}</td><td>${esc(k.pname(st.p))}</td><td class="num">${x.r ? needWt(x) : st.runs.toLocaleString('en-GB') + (x.left && x.left < st.runs ? '<br><span class="src">' + x.left.toLocaleString('en-GB') + ' left</span>' : '')}</td><td>${icon}<span${ss2}>${extra}</span>${x.need ? '<br><span class="src" style="color:' + COL.wait + '">' + esc(x.need) + '</span>' : ''}${x.els ? '<br><span class="src">📦 ' + esc(x.els) + '</span>' : ''}${x.mv && x.mv.length ? '<br><span class="ok" data-mvpick="' + plan.id + ':' + x.i + '" style="cursor:pointer" title="Click to ' + (mvOn(x) ? 'leave the move out' : 'add the move to the approval') + '">' + (mvOn(x) ? '☑ ' : '☐ ') + 'option: move ' + esc(x.mv.map((f) => k.amt(f.items[0][0], f.items[0][1]) + ' ' + k.pname(f.items[0][0]) + ' from ' + f.fromName).slice(0, 2).join(', ') + (x.mv.length > 2 ? ' +' + (x.mv.length - 2) + ' more' : '')) + ' into ' + esc(x.mv[0].toName) + '</span>' : ''}${more || (x.why ? '<br><span class="src"' + ss2 + '>' + esc(x.why) + '</span>' : '')}${wLink(x)}${cLink(x)}</td></tr>`;
+        return `<tr${rs}><td>${tick}${x.i + 1}</td><td>${esc(st.name)}</td><td>${esc(k.pname(st.p))}</td><td class="num">${x.r ? needWt(x) : st.runs.toLocaleString('en-GB') + (x.left && x.left < st.runs ? '<br><span class="src">' + x.left.toLocaleString('en-GB') + ' left</span>' : '')}</td><td>${icon}<span${ss2}>${extra}</span>${x.need ? '<br><span class="src" style="color:' + COL.wait + '">' + esc(x.need) + '</span>' : ''}${x.els ? '<br><span class="src">📦 ' + esc(x.els) + '</span>' : ''}${x.mv && x.mv.length ? '<br><span class="ok" data-mvpick="' + plan.id + ':' + x.i + '" style="cursor:pointer" title="Click to ' + (mvOn(x) ? 'leave the move out' : 'add the move to the approval') + '">' + (mvOn(x) ? '☑ ' : '☐ ') + 'option: move ' + esc(x.mv.map((f) => k.amt(f.items[0][0], f.items[0][1]) + ' ' + k.pname(f.items[0][0]) + ' from ' + f.fromName).slice(0, 2).join(', ') + (x.mv.length > 2 ? ' +' + (x.mv.length - 2) + ' more' : '')) + ' into ' + esc(x.mv[0].toName) + '</span>' : ''}${x.none ? '<br><b style="color:#ff4d4d">❌ You don’t have ' + esc(x.none.map(([p2]) => k.pname(p2)).join(', ')) + ' on ' + esc(plan.rock) + ' – fly it in or buy it</b>' : x.blk ? '<br><b style="color:#ff4d4d">⛔ Stuck – step ' + x.blk.step + ' can’t run until you get ' + esc(x.blk.need.join(', ')) + '</b>' : (more || (x.why ? '<br><span class="src"' + ss2 + '>' + esc(x.why) + '</span>' : ''))}${wLink(x)}${cLink(x)}</td></tr>`;
       }).join('') + '</tbody></table>' +
       ((t.ready > 1) ? '<div class="hint">Tick the ready processes you want to start – only those go in the approval.</div>' : '') +
       (ss.some((x) => x.mv && x.mv.length) ? '<div class="hint">“Option: move” – tick to add the move into the materials warehouse to this approval. The process can start once the move is finished in the game.</div>' : '') +
@@ -634,8 +648,8 @@
       '<div class="hint">A process can only start once its inputs are in the materials warehouse – moves have to be finished in the game first. The rest wait their turn.</div></div>';
     const can = !S.busy && tot && crew && !(P.peakBad && S.calls.length); // moves that won't fit would fail the whole approval (26 Nov)
     P.sum = { moves: moves.length, short, ready: ready.length, crew, runner, done: when(Math.max(...T.map((x) => x.fin))), feeds: feeds.length };
-    P.appr = `<div class="card"><h2><span class="n">${SIMPLE() ? 5 : 9}</span>Approve</h2>${window.YICAPPROVE.html({ id: 'pp-go', label: 'APPROVE IN WALLET (' + (feeds.length ? 'feed ' + feeds.length + ' crew' + (feeds.length > 1 ? 's' : '') + ' + ' : '') + S.calls.length + ' move' + (S.calls.length === 1 ? '' : 's') + (S.startList.length ? ' + start ' + S.startList.length : '') + ')', can, busy: S.busy, notes: P.peakBad && S.calls.length ? '<div class="hint" style="color:#ff4d4d">✗ The make store would overflow while the inputs are gathered – make less, or use ✂ rounds above.</div>' : '', pre: 'If one action fails, the game cancels the whole approval – nothing is changed.' + (tot > 30 ? ' This approval sends the first 30; the rest next time.' : '') + ' ', msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr })}</div>`;
-    h += `<div class="card"><h2><span class="n">9</span>Approve</h2>${window.YICAPPROVE.html({ id: 'pp-go', label: 'APPROVE IN WALLET (' + (feeds.length ? 'feed ' + feeds.length + ' crew' + (feeds.length > 1 ? 's' : '') + ' + ' : '') + S.calls.length + ' move' + (S.calls.length === 1 ? '' : 's') + (S.startList.length ? ' + start ' + S.startList.length : '') + ')', can, busy: S.busy, notes: P.peakBad && S.calls.length ? '<div class="hint" style="color:#ff4d4d">✗ The materials store would overflow while the inputs are gathered – see step 5.</div>' : '', pre: 'If one action fails, the game cancels the whole approval – nothing is changed.' + (tot > 30 ? ' This approval sends the first 30; the rest next time.' : '') + ' ', msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr })}</div>`;
+    P.appr = `<div class="card"><h2><span class="n">${SIMPLE() ? 5 : 9}</span>Approve</h2>${window.YICAPPROVE.html({ id: 'pp-go', label: 'APPROVE IN WALLET (' + (feeds.length ? 'feed ' + feeds.length + ' crew' + (feeds.length > 1 ? 's' : '') + ' + ' : '') + S.calls.length + ' move' + (S.calls.length === 1 ? '' : 's') + (S.startList.length ? ' + start ' + S.startList.length : '') + ')', can, busy: S.busy, notes: flyWarn(W) + (P.peakBad && S.calls.length ? '<div class="hint" style="color:#ff4d4d">✗ The make store would overflow while the inputs are gathered – make less, or use ✂ rounds above.</div>' : ''), pre: 'If one action fails, the game cancels the whole approval – nothing is changed.' + (tot > 30 ? ' This approval sends the first 30; the rest next time.' : '') + ' ', msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr })}</div>`;
+    h += `<div class="card"><h2><span class="n">9</span>Approve</h2>${window.YICAPPROVE.html({ id: 'pp-go', label: 'APPROVE IN WALLET (' + (feeds.length ? 'feed ' + feeds.length + ' crew' + (feeds.length > 1 ? 's' : '') + ' + ' : '') + S.calls.length + ' move' + (S.calls.length === 1 ? '' : 's') + (S.startList.length ? ' + start ' + S.startList.length : '') + ')', can, busy: S.busy, notes: flyWarn(W) + (P.peakBad && S.calls.length ? '<div class="hint" style="color:#ff4d4d">✗ The materials store would overflow while the inputs are gathered – see step 5.</div>' : ''), pre: 'If one action fails, the game cancels the whole approval – nothing is changed.' + (tot > 30 ? ' This approval sends the first 30; the rest next time.' : '') + ' ', msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr })}</div>`;
     return h;
   }
   // ⚡ SIMPLE MAKE (TEST): card 3 Where to put it (+ the rock's 🏭 Make stores, folded), card 4 the plan in a few lines, card 5 Approve
@@ -671,6 +685,13 @@
       `</tbody></table>${warn.map((w) => '<div class="hint">' + w + '</div>').join('')}` +
       `<div class="hint">Want to change a recipe, crew or store? <button type="button" class="dk-shipbtn" data-ppmode="adv" style="cursor:pointer;padding:1px 6px">🔧 Advanced Make</button> shows every step.</div></div>`;
     return h + (P.appr || '');
+  }
+  // ⛔ NOGO (TEST, 14 Dec): say plainly before approving that the plan will stop at a step until something not on the rock is flown in or bought
+  function flyWarn(W) {
+    if (!isBeta() || !W || !Object.keys(W.fly || {}).length) return '';
+    const k = K(), esc = k.esc, ps = Object.keys(W.fly);
+    const at = (p) => { const j = W.steps.findIndex((s2) => s2.r && s2.r.inp[p]); return j >= 0 ? ' (step ' + (j + 1) + ')' : ''; };
+    return `<div style="margin:0 0 8px;padding:8px 10px;border:1px solid #ff4d4d;border-radius:6px;background:rgba(255,77,77,.08)"><b style="color:#ff4d4d">⚠ You don’t have everything for this on ${esc(k.S.rock)}:</b> ${ps.map((p) => '<b>' + esc(k.pname(+p)) + '</b> ' + k.amt(+p, W.fly[p]) + at(p)).join(', ')}. The plan will stop at that step until you fly it in or buy it. You can still approve and bring it in later.</div>`;
   }
   const fluidOnly = (st) => st && Object.keys(st.r.out).every((o) => K().TANKOK.has(+o));
   // ---------- Cargo bay: which rock has it, which ship, flight times, how many trips (Mark, 9 Nov) ----------
