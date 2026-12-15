@@ -23,9 +23,8 @@
   // DRAGROOM (player feedback 14 Dec – LIVE 14 Dec, Mark tested on ?beta=1): 37 ships on Adalia Prime + an open ship pushed
   // the buildings off the screen. Now the ship strip has its own small scroll box (about two rows of smaller tiles) and an
   // opened ship shows in a box to the right of the ships (moves with the page), so the buildings stay in view.
-  // 🔢 PICKAMT (Mark 15 Dec – TEST, ?beta=1 only): click the amount on a resource in the inventory and type how much to move
+  // 🔢 PICKAMT (Mark 15 Dec – LIVE 15 Dec, Mark tested on ?beta=1): click the amount on a resource in the inventory and type how much to move
   // (2kt, 500t, 750kg, or a plain number = tonnes; units for things you count). The next drop moves that much (or what fits).
-  const PICKAMT = /[?&]beta=1\b/.test(location.search);
   const parseAmt = (txt, bulk) => {
     const m = String(txt).trim().toLowerCase().replace(/,/g, '').match(/^(\d*\.?\d+)\s*(kt|t|kg|units?|u)?$/);
     if (!m) return 0;
@@ -125,7 +124,7 @@
     const pk = L.pick;
     const hotFor = (dst) => !!pk && !why(pk.src, dropKey(dst, pk.p), pk.p) && room(dropKey(dst, pk.p), pk.p) > 0;
     const amtSpan = (key, p, left) => {
-      if (!PICKAMT || left <= 0) return `<span class="src q">${k.amt(p, left)}</span>`;
+      if (left <= 0) return `<span class="src q">${k.amt(p, left)}</span>`;
       const w = L.want[key + '|' + p];
       return `<span class="src q cd-amt" data-cdamt="1" title="Click to choose how much to move" style="cursor:text;border-bottom:1px dashed #57ff6588">` +
         (w ? `<b style="color:#57ff65">${k.amt(p, Math.min(w, left))}</b> of ${k.amt(p, left)}` : k.amt(p, left)) + '</span>';

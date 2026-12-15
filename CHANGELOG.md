@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 15 Dec 2026 – 🖐 Cargo bay › Drag & drop: choose how much to move. Click the amount on a resource in the card, type e.g. 2kt or 500t and press Enter – the next drop moves just that much (or what fits).
+
 ## 14 Dec 2026 – ⛔ Production plans: a plan that needs something not on the rock now says so plainly – "You don't have Fluorine on TRCS CMS – fly it in or buy it", with the later steps marked stuck and a note in the plans list. A red warning before you approve lists anything you'll need to bring in.
 
 ## 14 Dec 2026 – 📤 Cargo bay › Unload a fleet: the reverse of Load a fleet. Tick the ships parked on a rock, pick one warehouse or tank farm, and unload all their cargo in one approval. Click a ship's amount to untick anything you want to keep on board; what doesn't fit stays on the ship. (Thanks for the player idea.)
