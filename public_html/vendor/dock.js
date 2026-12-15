@@ -1033,6 +1033,8 @@ ${`<details class="dkp-fold"${window.YICplanOpen ? ' open' : ''} ontoggle="windo
     { const u = new URLSearchParams(location.search), pl = u.get('plan'); if (pl && /^p\d{1,15}$/.test(pl)) { S.mode = 'make'; window.YICPRODTRACK = pl; u.delete('plan'); try { history.replaceState(null, '', location.pathname + '?' + u.toString()); } catch (e) {} } } // from the extension's ✅ Finish all card (LIVE 29 Nov)
     // from a Captain's log box (Mark, 13 Nov – now live): ?mk=product&q=amount&rock=name opens Production filled in
     { const u = new URLSearchParams(location.search); if (u.get('mk')) { /* LIVE 13 Nov 2026 */ S.mode = 'make'; window.YICPRODGO = { p: +u.get('mk'), q: +u.get('q') || 0, rock: u.get('rock') || '' }; ['mk', 'q', 'rock'].forEach((x) => u.delete(x)); try { history.replaceState(null, '', location.pathname + '?' + u.toString()); } catch (e) {} } } // used once – a reload opens the Hub normally (Mark, 21 Nov)
+    // 🚚 HUBLOAD (Mark 15 Dec – TEST, ?beta=1 only): from Products' "Load a ship on <rock>" link – ?cargo=<rock> opens Cargo bay › Drag & drop on that rock (used once)
+    { const u = new URLSearchParams(location.search), cr = u.get('cargo'); if (cr && u.get('beta') === '1') { S.mode = 'ship'; S.rock = cr; window.YICCARGOGO = 1; u.delete('cargo'); try { history.replaceState(null, '', location.pathname + '?' + u.toString()); } catch (e) {} } }
     build();
     loadRecipes().then(() => {
       const wait = setInterval(() => { if (D() && R) { clearInterval(wait); loadDeliveries().then(() => { S.ready = true; S.dataAt = Date.now(); render(); }); } }, 400);

@@ -7,6 +7,19 @@
 
   // Game links on building rows (live)
 
+  /* 🚚 HUBLOAD (Mark 15 Dec – TEST, ?beta=1 only): under each rock in an opened row, a link to the Logistics Hub's
+     Cargo bay › Drag & drop on that rock, so stock can go into a parked ship (then 🚀 Launch / 🛰 Send a fleet from the
+     same Cargo bay). Says how many cargo ships are parked there. Opens ?dock=1&cargo=<rock> (dock.js start). */
+  const HUBLINK = /[?&]beta=1\b/.test(location.search);
+  function hubLine(a) {
+    const D = (window.YIC && window.YIC.D) || {};
+    const n = (D.ships || []).filter(s => ({ 2: 1, 3: 1, 4: 1 })[s.st] && s.capM && s.sst === 'd' && s.lot && s.dId === a.id).length;
+    const href = location.pathname + '?beta=1&dock=1&cargo=' + encodeURIComponent(a.name);
+    return '<div class="b" style="padding-left:14px"><span>' + (n
+      ? '<a href="' + href + '" title="Opens the Logistics Hub › Cargo bay › Drag & drop on this rock – nothing is sent to the game until you approve" style="color:#ffb547;font-weight:bold;text-decoration:none">🚚 Load a ship on ' + window.YIC.esc(a.name) + ' ›</a> <span class="a">· ' + n + ' cargo ship' + (n === 1 ? '' : 's') + ' parked</span>'
+      : '<span class="a">No cargo ship parked on ' + window.YIC.esc(a.name) + '</span>') + '</span><span></span></div>';
+  }
+
   function drawProducts(m) {
     const Y = window.YIC, esc = Y.esc, pn = Y.pn, pc = Y.pc, fmt = Y.pfmt, ricon = Y.ricon, asts = Y.asts;
     const open = Y.prodOpen;                 // products whose row is opened
@@ -28,10 +41,14 @@
       // Opened row: which buildings hold it
       if (isOpen) {
         let d = '';
-        cols.forEach(i => asts[i].buildings.forEach(b => {
-          if (b.items[x.p]) d += '<div class="b"><span>' + esc(b.name) + (window.GL && b.id ? window.GL('/building/' + b.id, 'Open this building in the game') : '') + ' <span class="a">· ' + esc(asts[i].name) +
-            '</span></span><span>' + fmt(x.p, b.items[x.p]) + '</span></div>';
-        }));
+        cols.forEach(i => {
+          let has = false;
+          asts[i].buildings.forEach(b => {
+            if (b.items[x.p]) { has = true; d += '<div class="b"><span>' + esc(b.name) + (window.GL && b.id ? window.GL('/building/' + b.id, 'Open this building in the game') : '') + ' <span class="a">· ' + esc(asts[i].name) +
+              '</span></span><span>' + fmt(x.p, b.items[x.p]) + '</span></div>'; }
+          });
+          if (has && HUBLINK) d += hubLine(asts[i]);
+        });
         h += '<tr class="det"><td colspan="' + (3 + (multi ? cols.length : 0)) + '">' + d + '</td></tr>';
       }
     });
