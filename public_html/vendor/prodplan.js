@@ -913,7 +913,7 @@
     if (!k) return;
     const esc = k.esc, S = k.S, rl = k.rocks();
     if (!rl.length) { m.innerHTML = '<div class="card"><div class="src">No warehouses or tank farms found for this wallet.</div></div>'; return; }
-    if (cargo && window.YICCARGOGO) { window.YICCARGOGO = null; P.cmode = 'sdrag'; } // 🚚 HUBLOAD (TEST): from Products' Load a ship link
+    if (cargo && window.YICCARGOGO) { window.YICCARGOGO = null; P.cmode = 'sdrag'; } // 🚚 HUBLOAD (LIVE 15 Dec): from Products' Load a ship link
     // opened from a Captain's log box (dock.js start, ?mk=…) – fill in rock, product and amount once
     const go = window.YICPRODGO;
     if (go && !cargo) {
