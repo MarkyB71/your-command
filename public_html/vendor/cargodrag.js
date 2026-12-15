@@ -112,7 +112,7 @@
         '.cd-bld.hot{border-color:#57ff65;background:linear-gradient(180deg,#57ff6514,#0b0f17 60px);cursor:pointer}.cd-bld.over,.cd-zone.over,.cd-ship.over{border-color:var(--red)}' +
         '.cd-chip{display:flex;align-items:center;gap:6px;margin:3px 0;padding:2px 6px;border-radius:5px;border:1px solid #2a3646;background:#0d131b;cursor:grab}' +
         '.cd-chip img{width:20px;height:20px;flex:0 0 20px}.cd-chip .q{margin-left:auto;white-space:nowrap}' +
-        '.cd-chip.on{border-color:#57ff65;background:#57ff6522}.cd-chip.used{opacity:.45;cursor:default}' +
+        '.cd-amt[contenteditable=true]:empty:before{content:attr(data-ph);color:#7d8b9a}.cd-chip.on{border-color:#57ff65;background:#57ff6522}.cd-chip.used{opacity:.45;cursor:default}' +
         // DRAGROOM: the opened ship beside the ships
         '.cd-row{display:flex;gap:10px;align-items:flex-start}.cd-row .cd-left{flex:1;min-width:0}' +
         '#cd-pop{flex:0 0 min(300px,45%);max-height:216px;overflow:auto;padding:8px;border:1px solid var(--cyan);border-radius:10px;background:#0b0f17f2;box-shadow:0 8px 30px #000c;color:var(--ink);font-size:15px}' +
@@ -225,25 +225,29 @@
       const as = e.querySelector('[data-cdamt]');
       if (as) as.addEventListener('click', (ev) => {
         ev.stopPropagation();
+        if (as.isContentEditable) return;
         const src = e.dataset.cdsrc, p = +e.dataset.cdp, bulk = k.bulk(p), wk = src + '|' + p;
         if (pk && pk.src !== src) return add(pk.src, e.closest('[data-cdbox]').dataset.cdbox, pk.p);
+        // Mark 15 Dec: type straight into the amount text in the card (was a separate big input box)
         e.draggable = false;
-        const inp = document.createElement('input');
-        inp.type = 'text'; inp.placeholder = bulk ? 'e.g. 2kt' : 'units'; inp.value = L.want[wk] ? (bulk ? (L.want[wk] >= 1e6 ? +(L.want[wk] / 1e6).toFixed(3) + 'kt' : +(L.want[wk] / 1e3).toFixed(3) + 't') : L.want[wk]) : '';
-        inp.style.cssText = 'width:6.5em;margin-left:auto;font:inherit;padding:1px 4px;background:#06121a;color:#e8f4ff;border:1px solid #57ff65;border-radius:4px';
+        const inp = as;
+        inp.textContent = L.want[wk] ? (bulk ? (L.want[wk] >= 1e6 ? +(L.want[wk] / 1e6).toFixed(3) + ' kt' : +(L.want[wk] / 1e3).toFixed(3) + ' t') : String(L.want[wk])) : '';
+        inp.dataset.ph = bulk ? 'e.g. 2kt' : 'units';
+        inp.contentEditable = 'true'; inp.spellcheck = false;
+        inp.style.cssText += ';outline:none;min-width:3em;text-align:right;color:#e8f4ff;border-bottom:1px solid #57ff65';
         inp.title = bulk ? 'How much to move – 2kt, 500t, 750kg (a plain number is tonnes). Enter to set, Esc to cancel' : 'How many to move. Enter to set, Esc to cancel';
-        as.replaceWith(inp); inp.focus();
+        inp.focus();
         let done = false;
         const fin = (keep) => {
           if (done) return; done = true;
-          const n = keep ? parseAmt(inp.value, bulk) : 0;
-          if (keep && inp.value.trim() && !n) L.err = 'Couldn’t read “' + inp.value.trim() + '” – try 2kt, 500t or 750kg.';
+          const t = inp.textContent.trim(), n = keep ? parseAmt(t, bulk) : 0;
+          if (keep && t && !n) L.err = 'Couldn’t read “' + t + '” – try 2kt, 500t or 750kg.';
           else L.err = '';
-          if (n > 0) { L.want[wk] = n; L.pick = { src, p }; } else if (keep && !inp.value.trim()) delete L.want[wk];
+          if (n > 0) { L.want[wk] = n; L.pick = { src, p }; } else if (keep && !t) delete L.want[wk];
           k.render();
         };
-        ['click', 'mousedown', 'dragstart'].forEach((t) => inp.addEventListener(t, (x) => x.stopPropagation()));
-        inp.addEventListener('keydown', (x) => { x.stopPropagation(); if (x.key === 'Enter') fin(true); else if (x.key === 'Escape') fin(false); });
+        ['mousedown', 'dragstart'].forEach((t) => inp.addEventListener(t, (x) => x.stopPropagation()));
+        inp.addEventListener('keydown', (x) => { x.stopPropagation(); if (x.key === 'Enter') { x.preventDefault(); fin(true); } else if (x.key === 'Escape') fin(false); });
         inp.addEventListener('blur', () => fin(true));
       });
       e.addEventListener('click', (ev) => {
