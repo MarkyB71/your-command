@@ -18,12 +18,20 @@
   const PROP = 170, TANKSLOT = 1, HOLDSLOT = 2;
   const CARGO = { 2: 2, 3: 2, 4: 2 }; // ship type → cargo slot (Light Transport, Heavy Transport, Shuttle)
   const TANK = { 2: 4e9, 3: 24e9, 4: 2e9 }; // grams of propellant a full tank holds (SDK Ship.TYPES / Inventory 12–14)
-  const L = { rock: '', list: [], pick: null, open: 0, sentAt: 0, err: '' }; // list: { src, dst, p, q }
+  const L = { rock: '', list: [], pick: null, open: 0, sentAt: 0, err: '', want: {} }; // list: { src, dst, p, q }
   const g = (p) => K().grams(+p), v = (p) => (K().mv()[p] || [1000, 1000])[1];
   // DRAGROOM (player feedback 14 Dec – LIVE 14 Dec, Mark tested on ?beta=1): 37 ships on Adalia Prime + an open ship pushed
   // the buildings off the screen. Now the ship strip has its own small scroll box (about two rows of smaller tiles) and an
   // opened ship shows in a box to the right of the ships (moves with the page), so the buildings stay in view.
-  const MOVESUP = /[?&]beta=1\b/.test(location.search);
+  // 🔢 PICKAMT (Mark 15 Dec – TEST, ?beta=1 only): click the amount on a resource in the inventory and type how much to move
+  // (2kt, 500t, 750kg, or a plain number = tonnes; units for things you count). The next drop moves that much (or what fits).
+  const PICKAMT = /[?&]beta=1\b/.test(location.search);
+  const parseAmt = (txt, bulk) => {
+    const m = String(txt).trim().toLowerCase().replace(/,/g, '').match(/^(\d*\.?\d+)\s*(kt|t|kg|units?|u)?$/);
+    if (!m) return 0;
+    const n = +m[1], u = m[2] || (bulk ? 't' : 'u');
+    return bulk ? Math.round(n * (u === 'kt' ? 1e6 : u === 't' ? 1e3 : 1)) : Math.floor(n);
+  };
   const ek = (key) => { const [t, id, sl] = key.split(':'); return { ship: t === 's', id: +id, slot: +sl }; };
 
   function render(m) {
@@ -31,7 +39,7 @@
     const allShips = (D.ships || []).filter((x) => CARGO[x.st] && x.capM && x.sst === 'd' && x.lot);
     const rl = k.rocks().slice().sort(); // rocks with your storage (the game data only names rocks you have buildings on)
     if (!rl.includes(S.rock)) S.rock = rl[0] || '';
-    if (L.rock !== S.rock) { L.rock = S.rock; L.list = []; L.pick = null; L.open = 0; L.err = ''; }
+    if (L.rock !== S.rock) { L.rock = S.rock; L.list = []; L.pick = null; L.open = 0; L.err = ''; L.want = {}; }
     if (S.sentAt && S.sentAt !== L.sentAt) { if (L.sentAt) L.list = []; L.sentAt = S.sentAt; }
     const r = S.rock, ast = k.astId(r);
     const ships = allShips.filter((x) => x.dId === ast).sort((a, b) => a.name.localeCompare(b.name));
@@ -116,14 +124,19 @@
     const pct = (f0, f1) => `${Math.round(f0 * 100)}%${Math.round(f1 * 100) !== Math.round(f0 * 100) ? ` → <b style="color:${f1 > 1.0001 ? 'var(--red)' : 'inherit'}">${Math.round(f1 * 100)}%</b>` : ''}`;
     const pk = L.pick;
     const hotFor = (dst) => !!pk && !why(pk.src, dropKey(dst, pk.p), pk.p) && room(dropKey(dst, pk.p), pk.p) > 0;
+    const amtSpan = (key, p, left) => {
+      if (!PICKAMT || left <= 0) return `<span class="src q">${k.amt(p, left)}</span>`;
+      const w = L.want[key + '|' + p];
+      return `<span class="src q cd-amt" data-cdamt="1" title="Click to choose how much to move" style="cursor:text;border-bottom:1px dashed #57ff6588">` +
+        (w ? `<b style="color:#57ff65">${k.amt(p, Math.min(w, left))}</b> of ${k.amt(p, left)}` : k.amt(p, left)) + '</span>';
+    };
     const chip = (key, p, n) => {
       const left = n - out(key, p), on = pk && pk.src === key && pk.p === p;
       return `<div class="cd-chip${on ? ' on' : ''}${left > 0 ? '' : ' used'}" draggable="${left > 0}" data-cdp="${p}" data-cdsrc="${key}" title="${left > 0 ? 'Drag onto a ship or a building, or click then click where it goes' : 'All of it is already in the list'}">` +
-        `<img src="rimg.php?p=${p}" alt="" loading="lazy" draggable="false" onerror="this.style.visibility='hidden'"><span>${esc(k.pname(p))}</span><span class="src q">${k.amt(p, left)}</span></div>`;
+        `<img src="rimg.php?p=${p}" alt="" loading="lazy" draggable="false" onerror="this.style.visibility='hidden'"><span>${esc(k.pname(p))}</span>${amtSpan(key, p, left)}</div>`;
     };
 
     let h = `<div class="card"><h2><span class="n">1</span>Rock</h2>${window.YICPICK.rock({ id: 'cd-r', list: rl, sel: r })}</div>`;
-    const c1 = h.length; // MOVESUP (TEST): end of card 1
     h += `<div class="card"><h2><span class="n">2</span>Drag and drop</h2><div class="src" style="margin-bottom:8px">Drag a resource onto a ship or a building – or click it, then click where it goes. Click a ship to open it and move things out of it. Each drop adds only what fits; change the amount in the list below. Propellant dropped on a ship goes in its tank.</div>` +
       (L.err ? `<div class="src" style="color:var(--amber);margin-bottom:6px">⚠ ${esc(L.err)}</div>` : '');
     // ships strip (sticky)
@@ -163,7 +176,6 @@
     h += '</div>';
 
     // ---- the list → deliveries (one per from → to pair) ----
-    let mv0 = -1;
     S.calls = []; S.startList = []; S.feed = false; S.feedCalls = []; S.srcRock = r;
     const nmOf = (key) => { const e = ek(key), x = ent(key); return e.ship ? '🚀 ' + x.name + ' <span class="src">' + (e.slot === TANKSLOT ? '⛽ tank' : '📦 hold') + '</span>' : esc(k.nm(x)); };
     if (L.list.length) {
@@ -176,7 +188,6 @@
       const cl = k.crews(r), qf = (c) => !!(window.YICPICK.full && c && window.YICPICK.full(c));
       if (!cl.find((c) => c.id === S.mover) || qf(cl.find((c) => c.id === S.mover))) S.mover = ((cl.find((c) => !qf(c))) || cl[0] || {}).id || 0;
       S.moverObj = cl.find((c) => c.id === S.mover);
-      mv0 = h.length; // MOVESUP (TEST): start of the Moves card
       h += `<div class="card"><h2><span class="n">3</span>Moves (${L.list.length})</h2><table><thead><tr><th>Item</th><th>From</th><th>To</th><th>Amount</th><th></th></tr></thead><tbody>` +
         L.list.map((x, i) => {
           const bulk = k.bulk(x.p), max = Math.min(x.q + has(x.src, x.p) - out(x.src, x.p), room(x.dst, x.p, x));
@@ -191,9 +202,6 @@
         window.YICAPPROVE.html({ id: 'cd-go', label: 'APPROVE IN WALLET (' + S.calls.length + ' deliver' + (S.calls.length === 1 ? 'y' : 'ies') + ')', can: cl.length && !over.length, busy: S.busy, msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr, style: 'margin-top:10px' }) +
         `<div class="row" style="margin-top:6px"><button type="button" class="dk-shipbtn" id="cd-clear" style="cursor:pointer">Clear the list</button></div></div>`;
     }
-    // 📏 MOVESUP (Mark 15 Dec – TEST, ?beta=1 only): Mark couldn't find the amount boxes – the Moves list sat under every
-    // warehouse, off the bottom of the hub screen. On test it goes straight under the rock picker, above the ships.
-    if (MOVESUP && mv0 >= 0) h = h.slice(0, c1) + h.slice(mv0) + h.slice(c1, mv0);
     m.innerHTML = h;
 
     // ---- wiring ----
@@ -202,7 +210,8 @@
       L.err = ''; L.pick = null;
       const dst = dropKey(dst0, p), no = why(src, dst, p);
       if (no) { if (no !== 'same') L.err = no; return k.render(); }
-      const fits = room(dst, p), left = Math.min(has(src, p) - out(src, p), fits);
+      const wk = src + '|' + p, want = L.want[wk]; delete L.want[wk];
+      const fits = room(dst, p), left = Math.min(has(src, p) - out(src, p), fits, want || Infinity);
       if (fits <= 0) { const e = ek(dst); L.err = (e.ship ? ent(dst).name + '’s ' + (e.slot === TANKSLOT ? 'tank' : 'hold') : k.nm(ent(dst))) + ' is already full.'; return k.render(); }
       if (left <= 0) return k.render();
       const same = L.list.find((x) => x.src === src && x.dst === dst && x.p === p);
@@ -213,6 +222,30 @@
     on('cd-close', 'click', () => { L.open = 0; k.render(); });
     m.querySelectorAll('[data-cdp]').forEach((e) => {
       e.addEventListener('dragstart', (ev) => { ev.stopPropagation(); ev.dataTransfer.setData('text/plain', e.dataset.cdsrc + '|' + e.dataset.cdp); ev.dataTransfer.effectAllowed = 'move'; const ic = e.querySelector('img'); if (ic && ic.complete && ic.naturalWidth) { try { ev.dataTransfer.setDragImage(ic, 10, 10); } catch (x) {} } });
+      const as = e.querySelector('[data-cdamt]');
+      if (as) as.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const src = e.dataset.cdsrc, p = +e.dataset.cdp, bulk = k.bulk(p), wk = src + '|' + p;
+        if (pk && pk.src !== src) return add(pk.src, e.closest('[data-cdbox]').dataset.cdbox, pk.p);
+        e.draggable = false;
+        const inp = document.createElement('input');
+        inp.type = 'text'; inp.placeholder = bulk ? 'e.g. 2kt' : 'units'; inp.value = L.want[wk] ? (bulk ? (L.want[wk] >= 1e6 ? +(L.want[wk] / 1e6).toFixed(3) + 'kt' : +(L.want[wk] / 1e3).toFixed(3) + 't') : L.want[wk]) : '';
+        inp.style.cssText = 'width:6.5em;margin-left:auto;font:inherit;padding:1px 4px;background:#06121a;color:#e8f4ff;border:1px solid #57ff65;border-radius:4px';
+        inp.title = bulk ? 'How much to move – 2kt, 500t, 750kg (a plain number is tonnes). Enter to set, Esc to cancel' : 'How many to move. Enter to set, Esc to cancel';
+        as.replaceWith(inp); inp.focus();
+        let done = false;
+        const fin = (keep) => {
+          if (done) return; done = true;
+          const n = keep ? parseAmt(inp.value, bulk) : 0;
+          if (keep && inp.value.trim() && !n) L.err = 'Couldn’t read “' + inp.value.trim() + '” – try 2kt, 500t or 750kg.';
+          else L.err = '';
+          if (n > 0) { L.want[wk] = n; L.pick = { src, p }; } else if (keep && !inp.value.trim()) delete L.want[wk];
+          k.render();
+        };
+        ['click', 'mousedown', 'dragstart'].forEach((t) => inp.addEventListener(t, (x) => x.stopPropagation()));
+        inp.addEventListener('keydown', (x) => { x.stopPropagation(); if (x.key === 'Enter') fin(true); else if (x.key === 'Escape') fin(false); });
+        inp.addEventListener('blur', () => fin(true));
+      });
       e.addEventListener('click', (ev) => {
         ev.stopPropagation();
         const src = e.dataset.cdsrc, p = +e.dataset.cdp;
