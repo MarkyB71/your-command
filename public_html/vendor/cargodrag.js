@@ -23,6 +23,7 @@
   // DRAGROOM (player feedback 14 Dec – LIVE 14 Dec, Mark tested on ?beta=1): 37 ships on Adalia Prime + an open ship pushed
   // the buildings off the screen. Now the ship strip has its own small scroll box (about two rows of smaller tiles) and an
   // opened ship shows in a box to the right of the ships (moves with the page), so the buildings stay in view.
+  const MOVESUP = /[?&]beta=1\b/.test(location.search);
   const ek = (key) => { const [t, id, sl] = key.split(':'); return { ship: t === 's', id: +id, slot: +sl }; };
 
   function render(m) {
@@ -122,6 +123,7 @@
     };
 
     let h = `<div class="card"><h2><span class="n">1</span>Rock</h2>${window.YICPICK.rock({ id: 'cd-r', list: rl, sel: r })}</div>`;
+    const c1 = h.length; // MOVESUP (TEST): end of card 1
     h += `<div class="card"><h2><span class="n">2</span>Drag and drop</h2><div class="src" style="margin-bottom:8px">Drag a resource onto a ship or a building – or click it, then click where it goes. Click a ship to open it and move things out of it. Each drop adds only what fits; change the amount in the list below. Propellant dropped on a ship goes in its tank.</div>` +
       (L.err ? `<div class="src" style="color:var(--amber);margin-bottom:6px">⚠ ${esc(L.err)}</div>` : '');
     // ships strip (sticky)
@@ -161,6 +163,7 @@
     h += '</div>';
 
     // ---- the list → deliveries (one per from → to pair) ----
+    let mv0 = -1;
     S.calls = []; S.startList = []; S.feed = false; S.feedCalls = []; S.srcRock = r;
     const nmOf = (key) => { const e = ek(key), x = ent(key); return e.ship ? '🚀 ' + x.name + ' <span class="src">' + (e.slot === TANKSLOT ? '⛽ tank' : '📦 hold') + '</span>' : esc(k.nm(x)); };
     if (L.list.length) {
@@ -173,6 +176,7 @@
       const cl = k.crews(r), qf = (c) => !!(window.YICPICK.full && c && window.YICPICK.full(c));
       if (!cl.find((c) => c.id === S.mover) || qf(cl.find((c) => c.id === S.mover))) S.mover = ((cl.find((c) => !qf(c))) || cl[0] || {}).id || 0;
       S.moverObj = cl.find((c) => c.id === S.mover);
+      mv0 = h.length; // MOVESUP (TEST): start of the Moves card
       h += `<div class="card"><h2><span class="n">3</span>Moves (${L.list.length})</h2><table><thead><tr><th>Item</th><th>From</th><th>To</th><th>Amount</th><th></th></tr></thead><tbody>` +
         L.list.map((x, i) => {
           const bulk = k.bulk(x.p), max = Math.min(x.q + has(x.src, x.p) - out(x.src, x.p), room(x.dst, x.p, x));
@@ -187,6 +191,9 @@
         window.YICAPPROVE.html({ id: 'cd-go', label: 'APPROVE IN WALLET (' + S.calls.length + ' deliver' + (S.calls.length === 1 ? 'y' : 'ies') + ')', can: cl.length && !over.length, busy: S.busy, msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr, style: 'margin-top:10px' }) +
         `<div class="row" style="margin-top:6px"><button type="button" class="dk-shipbtn" id="cd-clear" style="cursor:pointer">Clear the list</button></div></div>`;
     }
+    // 📏 MOVESUP (Mark 15 Dec – TEST, ?beta=1 only): Mark couldn't find the amount boxes – the Moves list sat under every
+    // warehouse, off the bottom of the hub screen. On test it goes straight under the rock picker, above the ships.
+    if (MOVESUP && mv0 >= 0) h = h.slice(0, c1) + h.slice(mv0) + h.slice(c1, mv0);
     m.innerHTML = h;
 
     // ---- wiring ----
