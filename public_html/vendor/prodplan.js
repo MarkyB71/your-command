@@ -447,6 +447,27 @@
     return { q: lo, by: Object.keys(W.fly).concat(Object.keys(W.mine)).map(Number) };
   }
 
+  // 🛢 FILL (Mark, 16 Dec 2026 – TEST on ?beta=1, Simple Make): "what is the maximum I can make if I fill this tank farm, and what
+  // amounts do I need of each". The most that fits in the store it goes to (Where to put it), counting the room freed when the
+  // inputs already in that store are used up (e.g. Hydrogen in the same tank farm as the propellant). Not capped by stock –
+  // the hint lists every input, how much is on the rock and how much is short.
+  const FILLB = () => isBeta();
+  function fillStore(p) {
+    const k = K(), ST = stores(null), isF = k.TANKOK.has(+p), L = ST.wh.concat(isF ? ST.tf : []), sv = storesGet()[k.S.rock] || {};
+    const d = L.find((b) => b.id === P.fillDest) || L.find((b) => b.id === sv.sdest) || (isF && ST.tf.find((b) => /fuel|propel/i.test(k.nm(b)) && b.id !== sv.mktf)) || L.slice().sort((a, b) => ST.full(a) - ST.full(b))[0];
+    if (!d) return null;
+    const c = k.CAP[d.Building.buildingType], i = k.inv(d) || { mass: 0, volume: 0 }, vo = (x) => (k.mv()[x] || [1000, 1000])[1];
+    const fg = c[0] - i.mass - (i.reservedMass || 0), fv = c[1] - i.volume - (i.reservedVolume || 0);
+    const fit = (G, V) => Math.max(0, Math.floor(Math.min(G / k.grams(+p), V / vo(+p))));
+    let q = fit(fg, fv);
+    for (let n = 0; n < 8 && q > 0; n++) {
+      const W = work(p, q); let G = 0, V = 0;
+      Object.keys(W.stock).forEach((ip) => { const a = Math.min(k.holds(d, +ip), W.stock[ip]); G += a * k.grams(+ip); V += a * vo(+ip); });
+      const q2 = fit(fg + G, fv + V); if (q2 === q) break; q = q2;
+    }
+    return { d, q, W: q > 0 ? work(p, q) : null };
+  }
+
   function products() {
     const k = K(), seen = {};
     k.recipes().forEach((r) => { if (/Unbundling/.test(r.name)) return; Object.keys(r.out).forEach((o) => { seen[o] = 1; }); });
@@ -999,8 +1020,9 @@
       (f && !P.p ? `<div class="dkp-chips" style="margin-top:8px">${shown.slice(0, 40).map((p) => { const v = via(p); return `<button type="button" data-pp="${p}" class="dk-shipbtn" style="cursor:pointer"${v ? ` title="${esc(v.name)}"` : ''}>${esc(k.pname(p))}${v ? ` <span class="src" style="font-size:.85em">← ${esc(v.name)}</span>` : ''}</button>`; }).join('') || '<span class="src">Nothing matches.</span>'}</div>` : '') +
       (P.p ? `<div class="row" style="margin-top:10px"><span class="src">How much</span><input type="number" id="pp-q" min="0" step="any" value="${esc(P.q)}">` +
         (bulk ? `<select id="pp-u" style="min-width:0">${Object.keys(UNITS).map((u) => `<option${u === P.unit ? ' selected' : ''}>${u}</option>`).join('')}</select>` : ('<span class="src" style="display:inline-block;min-width:4.2em">units</span>')) +
-        (`<button type="button" class="dk-shipbtn" id="pp-max" style="cursor:pointer" title="As much as you can make from what’s on this rock now">MAX</button>`) + '</div>' +
-        (P.maxTxt ? `<div class="hint">${P.maxTxt}</div>` : '') + (simple ? (P.p ? '<div class="hint">MAX = as much as you can make from what’s on this rock now.</div>' : '') : forHTML()) : '') + '</div>';
+        (`<button type="button" class="dk-shipbtn" id="pp-max" style="cursor:pointer" title="As much as you can make from what’s on this rock now">MAX</button>`) +
+        (simple && !fsh && FILLB() ? `<button type="button" class="dk-shipbtn" id="pp-fill" style="cursor:pointer" title="As much as fits in the store you’re putting it in">🛢 FILL</button>` : '') + '</div>' +
+        (P.maxTxt ? `<div class="hint">${P.maxTxt}</div>` : '') + (simple ? (P.p ? '<div class="hint">MAX = as much as you can make from what’s on this rock now.' + (!fsh && FILLB() ? ' 🛢 FILL = as much as fits in the store in step 3.' : '') + '</div>' : '') : forHTML()) : '') + '</div>';
     const hTop = h; // ⚡ Simple Make keeps cards 1–2 and adds its own
 
     if (P.p && qty > 0) {
@@ -1058,7 +1080,7 @@
           ST.sdl = ST.wh.concat(isF ? ST.tf : []);
           let d = ST.sdl.find((b) => b.id === sv.sdest);
           if (!d && isF) d = ST.tf.find((b) => /fuel|propel/i.test(k.nm(b)) && b.id !== ST.mktf);
-          ST.sdest = d || fin.to; if (ST.sdest) fin.to = ST.sdest; }
+          ST.sdest = d || fin.to; if (ST.sdest) fin.to = ST.sdest; P.fillDest = ST.sdest && ST.sdest.id; }
         // ⛽ fuel processing store (Mark, 26 Nov – now live): the propellant process takes its inputs from there, and the
         // in-between products it needs are sent there; the inputs it needs from storage are moved there (W.dest)
         { const fb = ST.fuel ? byId(ST.fuel) : null, fits = (b, ps) => !b || b.Building.buildingType !== k.TANK || ps.every((p) => k.TANKOK.has(+p));
@@ -1715,6 +1737,17 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
       if (!x.q) { P.maxTxt = '<span style="color:var(--amber)">Can’t make any from what’s on ' + esc(S.rock) + ' – needs ' + (by || 'more') + '.</span>'; k.render(); return; }
       if (k.bulk(P.p)) { P.unit = x.q >= 1e6 ? 'kt' : x.q >= 1000 ? 't' : 'kg'; P.q = Math.floor(x.q / UNITS[P.unit] * 1000) / 1000; } else P.q = x.q;
       P.use = ''; P.maxTxt = 'MAX from what’s on ' + esc(S.rock) + ' now' + (by ? ' – runs out of <b>' + by + '</b> first' : '') + '.';
+      k.render();
+    });
+    on('pp-fill', 'click', () => {
+      const x = fillStore(P.p), esc = k.esc;
+      if (!x) { P.maxTxt = '<span style="color:var(--amber)">No store on ' + esc(S.rock) + ' to put it in.</span>'; k.render(); return; }
+      if (!x.q) { P.maxTxt = '<span style="color:var(--amber)">' + esc(k.nm(x.d)) + ' has no room left.</span>'; k.render(); return; }
+      if (k.bulk(P.p)) { P.unit = x.q >= 1e6 ? 'kt' : x.q >= 1000 ? 't' : 'kg'; P.q = Math.floor(x.q / UNITS[P.unit] * 1000) / 1000; } else P.q = x.q;
+      const W = x.W, ps = [...new Set([...Object.keys(W.stock), ...Object.keys(W.mine), ...Object.keys(W.fly)].map(Number))].sort((a, b) => k.pname(a).localeCompare(k.pname(b)));
+      const line = (p) => { const tot = (W.stock[p] || 0) + (W.mine[p] || 0) + (W.fly[p] || 0), sh = (W.mine[p] || 0) + (W.fly[p] || 0);
+        return '<b>' + esc(k.pname(p)) + '</b> ' + k.amt(p, tot) + ' – ' + (sh ? '<span style="color:var(--amber)">' + k.amt(p, sh) + ' short</span>' + (W.stock[p] ? ' (' + k.amt(p, W.stock[p]) + ' here)' : '') : '<span class="ok">✓ all here</span>'); };
+      P.use = ''; P.maxTxt = '🛢 FILL = as much as fits in <b>' + esc(k.nm(x.d)) + '</b>. It needs:<br>' + ps.map(line).join('<br>');
       k.render();
     });
     on('pp-inputs', 'toggle', (e) => { P.inOpen = e.target.open; });
