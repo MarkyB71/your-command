@@ -45,16 +45,15 @@
     const where = (b) => k.rockOf(b) + ' · ' + k.nm(b);
     // CONSTFIX (Mark 10 Dec – LIVE 10 Dec): k.allB() is built buildings only (status 3), so construction sites (status 2)
     // never got here – a Refinery on TRCS CMS lot 308 sat ready 10 h. Read D().allB for them. The controlling crew finishes it.
-    // SITENAME (Mark 16 Dec – ?beta=1 only): a construction line said just "Building #42981" – now names the type,
+    // SITENAME (Mark 16 Dec – LIVE 16 Dec): a construction line said just "Building #42981" – now names the type,
     // e.g. "Refinery site #42,981", or "My Name (Refinery site)" when it has a name.
-    const SNBETA = !!window.__YICBETA || /[?&]beta=1/.test(location.search);
     const siteNm = (b) => {
       const bt = (Y().BT || {})[(b.Building || {}).buildingType] || 'Building', n = b.Name && b.Name.name;
       return n ? n + ' (' + bt + ' site)' : bt + ' site #' + Number(b.id).toLocaleString('en-GB');
     };
     (d.allB || []).forEach((b) => {
       const B = b.Building || {}, c = ctrl(b);
-      if (B.status === 2 && B.finishTime && B.finishTime <= t) add({ key: 'c' + b.id, crew: c, sys: 'ConstructionFinish', data: [5, b.id, 1, c], what: '🏗 Construction', where: SNBETA ? k.rockOf(b) + ' · ' + siteNm(b) : where(b) });
+      if (B.status === 2 && B.finishTime && B.finishTime <= t) add({ key: 'c' + b.id, crew: c, sys: 'ConstructionFinish', data: [5, b.id, 1, c], what: '🏗 Construction', where: k.rockOf(b) + ' · ' + siteNm(b) });
     });
     k.allB().forEach((b) => {
       const c = ctrl(b);

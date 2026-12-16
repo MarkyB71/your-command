@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 16 Dec 2026 – ✅ Finish all: construction lines now say what's being built, e.g. "Refinery site #42,981" instead of "Building #42981".
+
 ## 15 Dec 2026 – 🚚 Products: open a product's row and each rock that holds it has a "Load a ship on <rock>" link (with how many cargo ships are parked there) – it opens the Logistics Hub's Cargo bay › Drag & drop on that rock.
 
 ## 15 Dec 2026 – 🖐 Cargo bay › Drag & drop: choose how much to move. Click the amount on a resource in the card, type e.g. 2kt or 500t and press Enter – the next drop moves just that much (or what fits).
