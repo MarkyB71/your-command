@@ -32,15 +32,14 @@
   // MSKIP (LIVE 5 Dec 2026, tested on ?beta=1 – Mark): Storage Management step 5 – a tick box on each building the moves come from; untick it to leave that building out
   const BETA = true; // storage-aware plans are live – kept as a switch so the old rules can be put back (false)
   const RKEY = 'sk_prod_recipe';
-  // ⚡ SIMPLE MAKE (Mark, 7 Dec 2026 – TEST on ?beta=1): "what rock, what to make (with amounts) and where to put it – the storage
+  // ⚡ SIMPLE MAKE (Mark, 7 Dec 2026 – LIVE 16 Dec 2026): "what rock, what to make (with amounts) and where to put it – the storage
   // and moves done in the background". Uses the rock's own 🏭 Make stores (a warehouse + a tank farm, set once per rock, saved
   // with the other stores as mkwh / mktf) for inputs, in-between products and by-products; only the finished goods go to the
   // store picked in "Where to put it" (sdest). Not set → stores picked the same way as Advanced. Advanced = the full page as before.
   const isBeta = () => !!window.__YICBETA || /[?&]beta=1/.test(location.search);
   const MODEKEY = 'sk_prod_mode';
-  const SIMPLE = () => { if (!isBeta()) return false; try { return localStorage.getItem(MODEKEY) !== 'adv'; } catch (e) { return true; } };
+  const SIMPLE = () => { try { return localStorage.getItem(MODEKEY) !== 'adv'; } catch (e) { return true; } };
   function modeBarHTML() {
-    if (!isBeta()) return '';
     const sm = SIMPLE(), b = (v, t, on) => `<button type="button" class="dk-shipbtn${on ? ' on' : ''}" data-ppmode="${v}" style="cursor:pointer">${t}</button>`;
     return `<div class="card"><div class="row" style="gap:8px">${b('simple', '⚡ Simple Make', sm)}${b('adv', '🔧 Advanced Make', !sm)}<span class="src">${sm ? 'Pick the rock, what to make and where to put it – the rest is done for you.' : 'Every step: recipes, stores, moves, crews.'}</span></div></div>`;
   }
@@ -447,11 +446,10 @@
     return { q: lo, by: Object.keys(W.fly).concat(Object.keys(W.mine)).map(Number) };
   }
 
-  // 🛢 FILL (Mark, 16 Dec 2026 – TEST on ?beta=1, Simple Make): "what is the maximum I can make if I fill this tank farm, and what
+  // 🛢 FILL (Mark, 16 Dec 2026 – LIVE 16 Dec, Simple Make): "what is the maximum I can make if I fill this tank farm, and what
   // amounts do I need of each". The most that fits in the store it goes to (Where to put it), counting the room freed when the
   // inputs already in that store are used up (e.g. Hydrogen in the same tank farm as the propellant). Not capped by stock –
   // the hint lists every input, how much is on the rock and how much is short.
-  const FILLB = () => isBeta();
   function fillStore(p) {
     const k = K(), ST = stores(null), isF = k.TANKOK.has(+p), L = ST.wh.concat(isF ? ST.tf : []), sv = storesGet()[k.S.rock] || {};
     const d = L.find((b) => b.id === P.fillDest) || L.find((b) => b.id === sv.sdest) || (isF && ST.tf.find((b) => /fuel|propel/i.test(k.nm(b)) && b.id !== sv.mktf)) || L.slice().sort((a, b) => ST.full(a) - ST.full(b))[0];
@@ -1021,8 +1019,8 @@
       (P.p ? `<div class="row" style="margin-top:10px"><span class="src">How much</span><input type="number" id="pp-q" min="0" step="any" value="${esc(P.q)}">` +
         (bulk ? `<select id="pp-u" style="min-width:0">${Object.keys(UNITS).map((u) => `<option${u === P.unit ? ' selected' : ''}>${u}</option>`).join('')}</select>` : ('<span class="src" style="display:inline-block;min-width:4.2em">units</span>')) +
         (`<button type="button" class="dk-shipbtn" id="pp-max" style="cursor:pointer" title="As much as you can make from what’s on this rock now">MAX</button>`) +
-        (simple && !fsh && FILLB() ? `<button type="button" class="dk-shipbtn" id="pp-fill" style="cursor:pointer" title="As much as fits in the store you’re putting it in">🛢 FILL</button>` : '') + '</div>' +
-        (P.maxTxt ? `<div class="hint">${P.maxTxt}</div>` : '') + (simple ? (P.p ? '<div class="hint">MAX = as much as you can make from what’s on this rock now.' + (!fsh && FILLB() ? ' 🛢 FILL = as much as fits in the store in step 3.' : '') + '</div>' : '') : forHTML()) : '') + '</div>';
+        (simple && !fsh ? `<button type="button" class="dk-shipbtn" id="pp-fill" style="cursor:pointer" title="As much as fits in the store you’re putting it in">🛢 FILL</button>` : '') + '</div>' +
+        (P.maxTxt ? `<div class="hint">${P.maxTxt}</div>` : '') + (simple ? (P.p ? '<div class="hint">MAX = as much as you can make from what’s on this rock now.' + (!fsh ? ' 🛢 FILL = as much as fits in the store in step 3.' : '') + '</div>' : '') : forHTML()) : '') + '</div>';
     const hTop = h; // ⚡ Simple Make keeps cards 1–2 and adds its own
 
     if (P.p && qty > 0) {
