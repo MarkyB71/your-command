@@ -1019,7 +1019,7 @@
       (P.p ? `<div class="row" style="margin-top:10px"><span class="src">How much</span><input type="number" id="pp-q" min="0" step="any" value="${esc(P.q)}">` +
         (bulk ? `<select id="pp-u" style="min-width:0">${Object.keys(UNITS).map((u) => `<option${u === P.unit ? ' selected' : ''}>${u}</option>`).join('')}</select>` : ('<span class="src" style="display:inline-block;min-width:4.2em">units</span>')) +
         (`<button type="button" class="dk-shipbtn" id="pp-max" style="cursor:pointer" title="As much as you can make from what’s on this rock now">MAX</button>`) +
-        (simple && !fsh ? `<button type="button" class="dk-shipbtn" id="pp-fill" style="cursor:pointer" title="As much as fits in the store you’re putting it in">🛢 FILL</button>` : '') + '</div>' +
+        (simple && !fsh ? `<button type="button" class="dk-shipbtn" id="pp-fill" style="cursor:pointer" title="As much as fits in the store you’re putting it in">🛢 FILL</button>` : '') + (isBeta() ? `<button type="button" class="dk-shipbtn" id="pp-clear" style="cursor:pointer" title="Start again – clears what to make, the amount and the search">✖ CLEAR</button>` : '') + '</div>' +
         (P.maxTxt ? `<div class="hint">${P.maxTxt}</div>` : '') + (simple ? (P.p ? '<div class="hint">MAX = as much as you can make from what’s on this rock now.' + (!fsh ? ' 🛢 FILL = as much as fits in the store in step 3.' : '') + '</div>' : '') : forHTML()) : '') + '</div>';
     const hTop = h; // ⚡ Simple Make keeps cards 1–2 and adds its own
 
@@ -1737,6 +1737,8 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
       P.use = ''; P.maxTxt = 'MAX from what’s on ' + esc(S.rock) + ' now' + (by ? ' – runs out of <b>' + by + '</b> first' : '') + '.';
       k.render();
     });
+    // ✖ CLEAR (Mark, 17 Dec 2026 – ?beta=1 only): "can we have a reset/clear button" – back to an empty step 2 (rock kept)
+    on('pp-clear', 'click', () => { P.p = 0; P.find = ''; P.q = 100; P.unit = 't'; P.use = ''; P.maxTxt = ''; P.for = ''; S.msg = ''; k.render(); });
     on('pp-fill', 'click', () => {
       const x = fillStore(P.p), esc = k.esc;
       if (!x) { P.maxTxt = '<span style="color:var(--amber)">No store on ' + esc(S.rock) + ' to put it in.</span>'; k.render(); return; }
