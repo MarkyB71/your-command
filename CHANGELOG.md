@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 17 Dec 2026 – ✖ Production › Simple Make: a CLEAR button next to FILL starts step 2 again (what to make, amount and search cleared; the rock stays).
+
 ## 16 Dec 2026 – ⚡ Production: Simple Make is live for everyone (pick the rock, what and how much, and where to put it – the rest is done for you), with a new 🛢 FILL button: the most that fits in the store you put it in, and every input it needs.
 
 ## 16 Dec 2026 – ✅ Finish all: construction lines now say what's being built, e.g. "Refinery site #42,981" instead of "Building #42981".
