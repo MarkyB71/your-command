@@ -39,15 +39,15 @@
      picker's own change event, so the page redraws the same way as picking a crew.
      YICPICK.feed({ id, c, rock }) – the same box without a drop-down (a page that picks the crew for you). */
   const isBeta = () => !!window.__YICBETA || /[?&]beta=1/.test(location.search);
-  const PF = {}, FST = {}, K0 = () => window.YICDOCK;
+  const PF = {}, FST = {};
   function feed(o) {
     PF[o.id] = null;
     const FB = window.YICFEEDBOX;
     if (!isBeta() || !FB || !o.c || !o.rock) return '';
-    const key = o.id + ':' + o.c.id, r = FB.row({ c: o.c, rock: o.rock, food: FB.pool(), state: FST, key, attr: 'data-pickfeed', compact: true });
-    const cand = FB.row({ c: o.c, rock: o.rock, food: FB.pool(), state: { [key]: true }, key, attr: 'data-pickfeed', compact: true }).call; // the feed if ticked
+    const key = o.id + ':' + o.c.id, r = FB.row({ c: o.c, rock: o.rock, food: FB.pool(), state: FST, key, attr: 'data-pickfeed', compact: true, noName: true });
+    const cand = FB.row({ c: o.c, rock: o.rock, food: FB.pool(), state: { [key]: true }, key, attr: 'data-pickfeed', compact: true, noName: true }).call; // the feed if ticked
     PF[o.id] = { key, call: r.call, cand };
-    return o.c.food >= FB.FULL || !(K0().crewReady(o.c) <= Date.now() / 1000) ? '' : r.html; // fed or busy: the drop-down line already says so
+    return r.html; // nothing when fed or busy – the drop-down line already says so
   }
   const feedCalls = (id) => { const x = PF[id]; return x && x.call ? [x.call] : []; };
   function feedTx(id) {

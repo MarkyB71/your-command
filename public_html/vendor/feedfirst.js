@@ -15,6 +15,7 @@
   'use strict';
   const K = () => window.YICDOCK;
   const FULL = 0.95, AUTO = 0.6, FOOD = 129;
+  const isBeta = () => !!window.__YICBETA || /[?&]beta=1/.test(location.search);
   const pct = (c) => Math.round(c.food * 100) + '%';
   const freeNow = (c) => K().crewReady(c) <= Date.now() / 1000;
   const isOn = (state, key, c) => (state[key] != null ? !!state[key] : c.food <= AUTO);
@@ -43,6 +44,9 @@
   function row(o) {
     const k = K(), c = o.c, esc = k.esc, note = o.note || '';
     if (!c) return { html: '', call: null };
+    // 🍽 compact (Mark, 20 Dec – ?beta=1 on every page): just a tick box line; nothing when the crew is fed or busy
+    const cpt = o.compact || (isBeta() && o.compact !== false);
+    if (cpt && (c.food >= FULL || !freeNow(c))) return { html: '', call: null };
     if (c.food >= FULL) return { html: `<div class="src" style="margin:3px 0">✓ <b>${esc(c.name)}</b> is ${pct(c)} fed${note}</div>`, call: null };
     if (!freeNow(c)) return { html: `<div class="src" style="margin:3px 0">${c.fm < 1 ? '⚠ ' : ''}<b>${esc(c.name)}</b> is ${pct(c)} fed${note} · busy until about ${new Date(k.crewReady(c) * 1000).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })} – the game only lets a free crew be fed</div>`, call: null };
     const fr = o.food(o.rock), need = Math.max(0, c.mates * 1000 - Math.ceil(c.mates * 1000 * c.food));
@@ -53,11 +57,14 @@
     if (f) fr[sid] -= f.give;
     const head = c.fm < 1 ? '⚠ ' + esc(c.name) + ' is hungry – slower.' : esc(c.name) + ' is ' + pct(c) + ' fed.';
     // compact (Mark, 20 Dec – crew picker ?beta=1): just a tick box beside the drop-down, no box, no in-game link
-    if (o.compact) return {
-      call: f && tick ? f : null,
-      html: f ? `<label style="margin:0 0 0 10px;white-space:nowrap" title="${k.tonnes(f.give)} Food from ${esc(k.nm(src))}"><input type="checkbox" ${o.attr}="${esc(String(o.key))}"${tick ? ' checked' : ''}> 🍽 Feed first <span class="src">(${k.tonnes(f.give)} Food)</span></label>`
-        : `<span class="src" style="margin-left:10px">No Food on ${esc(o.rock)}</span>`
-    };
+    if (cpt) {
+      const who = o.noName ? '' : esc(c.name) + ' ', wrap = o.noName ? (x) => x : (x) => '<div style="margin:6px 0">' + x + '</div>';
+      return {
+        call: f && tick ? f : null,
+        html: wrap(f ? `<label style="margin:0 0 0 ${o.noName ? 10 : 0}px;white-space:nowrap" title="${k.tonnes(f.give)} Food from ${esc(k.nm(src))}"><input type="checkbox" ${o.attr}="${esc(String(o.key))}"${tick ? ' checked' : ''}> 🍽 Feed ${who}first <span class="src">(${k.tonnes(f.give)} Food${note})</span></label>`
+          : `<span class="src" style="margin-left:${o.noName ? 10 : 0}px">${who ? who + '– ' : ''}no Food on ${esc(o.rock)} to feed</span>`)
+      };
+    }
     return {
       call: f && tick ? f : null,
       html: `<div style="margin:6px 0;padding:8px 12px;border-radius:8px;background:#3fd68a12;border:1px solid #3fd68a55"><div style="color:var(--amber);margin-bottom:4px">${head}${note ? ' ' + note.replace(/^ · /, '') : ''}</div>` +
