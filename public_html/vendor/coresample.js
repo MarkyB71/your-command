@@ -22,9 +22,7 @@
   const now = () => Date.now() / 1000;
   // 💾 Saved sets (Mark, 30 Nov: "set it up once and just select that when I need water") – LIVE 30 Nov 2026 (Mark).
   // A named set = the asteroid, the ticked extractors and each one's resource, kept in this browser (localStorage yicCoreSets).
-  const BETA = true, SETKEY = 'yicCoreSets';
-  const sets = () => { try { return JSON.parse(localStorage.getItem(SETKEY) || '[]') || []; } catch (e) { return []; } };
-  const putSets = (a) => { try { localStorage.setItem(SETKEY, JSON.stringify(a)); } catch (e) { } };
+  const SETKEY = 'yicCoreSets';
   // 💾 shared Saved sets section (vendor/savedsets.js) – LIVE 2 Dec 2026
   let _ss = null; const SS = () => (_ss = _ss || window.YICSETS.make({ key: SETKEY, id: 'cs', st: M, save: '💾 Save the ticked extractors', eg: 'Water on TRCS CMS' }));
   const when = (t) => new Date(t * 1000).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -130,10 +128,7 @@
       (M.err ? `<div class="src" style="color:var(--red);margin-top:8px">${esc(M.err)}</div>` : '') +
       (rl.length > 1 ? `<div class="row" style="margin-top:10px"><span class="src">Asteroid</span>${window.YICPICK.rock({ id: 'cs-rock', list: rl, sel: M.rock, all: 'All asteroids' })}</div>` : '') +
       (rlist.length ? `<div class="row" style="margin-top:10px"><span class="src">Resource</span><select id="cs-res"><option value="0">Each lot’s own pick</option>${rlist.map((p) => `<option value="${p}"${p === M.res ? ' selected' : ''}>${esc(k.pname(p))} · ${rc[p]} lot${rc[p] === 1 ? '' : 's'}</option>`).join('')}</select></div>` : '') +
-      (SS() ? SS().html() : BETA ? (() => { const S = sets(); return `<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><span class="src">💾 Saved set</span>` +
-        (S.length ? `<select id="cs-set"><option value="">Pick a set…</option>${S.map((x, i) => `<option value="${i}"${x.name === M.setNm ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` + (M.setNm ? '<button type="button" class="dk-shipbtn" id="cs-setdel" style="cursor:pointer">🗑 Delete</button>' : '') : '<span class="src">none yet</span>') +
-        `<input id="cs-setnm" placeholder="New set name, e.g. Water on TRCS CMS" value="${esc(M.setTyped || '')}" style="min-width:220px"><button type="button" class="dk-shipbtn" id="cs-setsave" style="cursor:pointer">💾 Save the ticked extractors</button></div>` +
-        (M.setMsg ? `<div class="src" style="margin-top:4px">${esc(M.setMsg)}</div>` : ''); })() : '') + '</div>';
+      SS().html() + '</div>';
 
     // 1. finish the ready ones
     const fcalls = [];
@@ -242,7 +237,7 @@
       if (M.res) rows0.forEach((x) => { if (x.res.some(([r]) => r === M.res)) M.pick[x.ent] = true; });
       re();
     });
-    if (SS()) SS().wire(host, {
+    SS().wire(host, {
       re,
       pick: (x) => { M.setOn = true; M.rock = x.rock || ''; M.res = 0; M.pick = {}; x.keys.forEach((kk) => { M.pick[kk] = true; }); Object.assign(M.rsel, x.rsel || {}); },
       build: () => {
@@ -251,22 +246,6 @@
         return { set: { rock: M.rock || '', keys: on.map((r) => r.key), rsel }, what: on.length + ' extractor' + (on.length === 1 ? '' : 's') };
       }
     });
-    else {
-    if (q('#cs-set')) q('#cs-set').addEventListener('change', (e) => {
-      const x = sets()[+e.target.value]; if (!x) return;
-      M.setOn = true; M.setNm = x.name; M.rock = x.rock || ''; M.res = 0; M.pick = {}; M.setMsg = '';
-      x.keys.forEach((kk) => { M.pick[kk] = true; }); Object.assign(M.rsel, x.rsel || {}); re();
-    });
-    if (q('#cs-setnm')) q('#cs-setnm').addEventListener('input', (e) => { M.setTyped = e.target.value; });
-    if (q('#cs-setsave')) q('#cs-setsave').addEventListener('click', () => {
-      const nm = (q('#cs-setnm').value || '').trim(); if (!nm) { M.setMsg = 'Give it a name first.'; re(); return; }
-      const on = rows.filter((r) => M.pick[r.key]); if (!on.length) { M.setMsg = 'Tick some extractors first.'; re(); return; }
-      const rsel = {}; on.forEach((r) => { rsel[r.key] = r.r; });
-      const S = sets().filter((x) => x.name !== nm); S.push({ name: nm, rock: M.rock || '', keys: on.map((r) => r.key), rsel });
-      S.sort((a, b) => a.name.localeCompare(b.name)); putSets(S); M.setNm = nm; M.setTyped = ''; M.setMsg = '✓ Saved “' + nm + '” – ' + on.length + ' extractor' + (on.length === 1 ? '' : 's') + '.'; re();
-    });
-    if (q('#cs-setdel')) q('#cs-setdel').addEventListener('click', () => { putSets(sets().filter((x) => x.name !== M.setNm)); M.setMsg = '🗑 Deleted “' + M.setNm + '”.'; M.setNm = ''; re(); });
-    }
     if (q('#cs-all')) q('#cs-all').addEventListener('click', () => { rows.forEach((r) => { M.pick[r.key] = true; }); re(); });
     // (Mark, 9 Dec 19:30 – LIVE 9 Dec) "pick just the planned extractors" – ticks the planned / being-built ones, unticks the rest
     if (q('#cs-plan')) q('#cs-plan').addEventListener('click', () => { rows.forEach((r) => { M.pick[r.key] = !!r.e.planned; }); re(); });
@@ -314,7 +293,7 @@
         }
       }
       const run = (name, data) => ({ contract_address: k.DISPATCHER, entry_point: 'run_system', calldata: [k.short(name), k.hex(data.length), ...data.map(k.hex)] });
-      if (fd.length && window.YICFEEDBOX.fit) await window.YICFEEDBOX.fit(fd); // 🍽 FOODMAX (?beta=1)
+      if (fd.length && window.YICFEEDBOX.fit) await window.YICFEEDBOX.fit(fd); // 🍽 FOODMAX (LIVE 20 Dec)
       const calls = fd.map((f) => run('ResupplyFood', [5, f.src, k.SLOT, f.give, 1, f.crew])).concat(fs.map((f) => run('SampleDepositFinish', [7, f.dep, 1, f.crew]))
         .concat(cs.map((c) => run('SampleDepositStart', [4, c.e.ent, c.r, 5, c.st.id, k.SLOT, 1, c.crew.id]))));
       say('Waiting for your wallet… check the wallet window and approve (or reject) it there.');

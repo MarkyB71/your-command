@@ -3,11 +3,12 @@
    Used by ⛏ Mining, 🧪 Core samples, 🏭 Production (moves crew + process crew), Cargo bay › Load (moving crew) and
    the Hub's own make/move steps (dock.js). Change it here and it changes everywhere.
 
-   LIVE 2 Dec 2026 (tested on ?beta=1). The old per-page code is still there behind `on` – to be removed in a tidy.
+   LIVE 2 Dec 2026. Since 20 Dec: one small tick box line (beside the crew drop-down via pickers.js, or one line per crew),
+   and fit() asks the game (foodmax.php) for each crew's real limit just before the wallet.
    Rules (same everywhere):
-   - A crew at 95% fed or more needs nothing (✓ line).
-   - The game only feeds a crew that's FREE (E6009 crew resting) – a busy crew shows when it's free, no tick box.
-   - Amount: as much as the game allows – max food (1,000 kg per crewmate) minus current food (over it = E6030).
+   - A crew at 95% fed or more needs nothing (no line).
+   - The game only feeds a crew that's FREE (E6009 crew resting) – a busy crew gets no line.
+   - Amount: as much as the game allows (over it = E6030) – fit() sets it from the game; the page's own sum stops 0.5% short.
    - From the biggest Food stock (product 129) in a working storage on the crew's rock, shared out between crews.
    - The tick box starts ticked only when the crew is 60% fed or less (Mark, 2 Dec 2026); the player can always change it.
 */
@@ -15,7 +16,6 @@
   'use strict';
   const K = () => window.YICDOCK;
   const FULL = 0.95, AUTO = 0.6, FOOD = 129;
-  const pct = (c) => Math.round(c.food * 100) + '%';
   const freeNow = (c) => K().crewReady(c) <= Date.now() / 1000;
   const isOn = (state, key, c) => (state[key] != null ? !!state[key] : c.food <= AUTO);
 
@@ -38,37 +38,26 @@
   }
 
   /* One crew's feed line.
-     o = { c, rock, food: pool(), state, key, attr: 'data-…' name for the tick box, note: ' · 3 samples', what: 'the moves' }
+     o = { c, rock, food: pool(), state, key, attr: 'data-…' name for the tick box, note: ' · 3 samples', noName: true beside a drop-down }
      returns { html, call } – call is the ResupplyFood action when the box is ticked, else null */
   function row(o) {
     const k = K(), c = o.c, esc = k.esc, note = o.note || '';
     if (!c) return { html: '', call: null };
-    // 🍽 compact (Mark, 20 Dec – ?beta=1 on every page): just a tick box line; nothing when the crew is fed or busy
-    const cpt = o.compact !== false; // 🍽 compact tick box – LIVE 20 Dec 2026
-    if (cpt && (c.food >= FULL || !freeNow(c))) return { html: '', call: null };
-    if (c.food >= FULL) return { html: `<div class="src" style="margin:3px 0">✓ <b>${esc(c.name)}</b> is ${pct(c)} fed${note}</div>`, call: null };
-    if (!freeNow(c)) return { html: `<div class="src" style="margin:3px 0">${c.fm < 1 ? '⚠ ' : ''}<b>${esc(c.name)}</b> is ${pct(c)} fed${note} · busy until about ${new Date(k.crewReady(c) * 1000).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })} – the game only lets a free crew be fed</div>`, call: null };
-    const fr = o.food(o.rock), need = Math.max(0, Math.floor(c.mates * 1000 * 0.995) - Math.ceil(c.mates * 1000 * c.food)); // 🍽 FEEDGAP (LIVE 20 Dec 2026): stop 0.5% short – only matters if the FOODMAX check below can't be done – the game counts food by ITS clock (block time), which can lag this computer's; a full feed then went a few kg over = E6030 (Skippys Hippies, 4 Dietitians)
+    // 🍽 one tick box line (Mark, 20 Dec 2026 – LIVE): nothing when the crew is 95%+ fed or busy (the game only feeds a free crew)
+    if (c.food >= FULL || !freeNow(c)) return { html: '', call: null };
+    // FEEDGAP: stop 0.5% short – a fallback only; fit() below sets the real amount from the game just before the wallet
+    const fr = o.food(o.rock), need = Math.max(0, Math.floor(c.mates * 1000 * 0.995) - Math.ceil(c.mates * 1000 * c.food));
     const sid = Object.keys(fr).filter((id) => fr[id] > 0).sort((a, b) => fr[b] - fr[a])[0];
     const src = sid && k.allB().find((b) => b.id === +sid);
     const f = src && need > 0 ? { src: src.id, give: Math.min(need, fr[sid]), crew: c.id } : null;
     const tick = isOn(o.state, o.key, c);
     if (f) fr[sid] -= f.give;
-    const head = c.fm < 1 ? '⚠ ' + esc(c.name) + ' is hungry – slower.' : esc(c.name) + ' is ' + pct(c) + ' fed.';
-    // compact (Mark, 20 Dec – crew picker ?beta=1): just a tick box beside the drop-down, no box, no in-game link
-    if (cpt) {
-      const who = o.noName ? '' : esc(c.name) + ' ', wrap = o.noName ? (x) => x : (x) => '<div style="margin:6px 0">' + x + '</div>';
-      return {
-        call: f && tick ? f : null,
-        html: wrap(f ? `<label style="margin:0 0 0 ${o.noName ? 10 : 0}px;white-space:nowrap" title="${k.tonnes(f.give)} Food from ${esc(k.nm(src))}"><input type="checkbox" ${o.attr}="${esc(String(o.key))}"${tick ? ' checked' : ''}> 🍽 Feed ${who}first <span class="src">(${k.tonnes(f.give)} Food${note})</span></label>`
-          : `<span class="src" style="margin-left:${o.noName ? 10 : 0}px">${who ? who + '– ' : ''}no Food on ${esc(o.rock)} to feed</span>`)
-      };
-    }
+    // o.noName: beside a crew drop-down (no name, inline); otherwise its own line with the crew's name
+    const who = o.noName ? '' : esc(c.name) + ' ', wrap = o.noName ? (x) => x : (x) => '<div style="margin:6px 0">' + x + '</div>';
     return {
       call: f && tick ? f : null,
-      html: `<div style="margin:6px 0;padding:8px 12px;border-radius:8px;background:#3fd68a12;border:1px solid #3fd68a55"><div style="color:var(--amber);margin-bottom:4px">${head}${note ? ' ' + note.replace(/^ · /, '') : ''}</div>` +
-        (f ? `<label style="margin:0"><input type="checkbox" ${o.attr}="${esc(String(o.key))}"${tick ? ' checked' : ''}> Feed ${esc(c.name)} first: ${k.tonnes(f.give)} Food from ${esc(k.nm(src))}</label>${k.GLk ? k.GLk('/building/' + src.id, 'Open ' + k.nm(src) + ' in the game') : ''}`
-          : `<div class="src">No Food stored on ${esc(o.rock)} to feed it.</div>`) + '</div>'
+      html: wrap(f ? `<label style="margin:0 0 0 ${o.noName ? 10 : 0}px;white-space:nowrap" title="${k.tonnes(f.give)} Food from ${esc(k.nm(src))}"><input type="checkbox" ${o.attr}="${esc(String(o.key))}"${tick ? ' checked' : ''}> 🍽 Feed ${who}first <span class="src">(${k.tonnes(f.give)} Food${note})</span></label>`
+        : `<span class="src" style="margin-left:${o.noName ? 10 : 0}px">${who ? who + '– ' : ''}no Food on ${esc(o.rock)} to feed</span>`)
     };
   }
 

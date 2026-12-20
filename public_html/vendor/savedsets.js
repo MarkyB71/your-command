@@ -3,7 +3,7 @@
    Each tool keeps its own list in this browser (same localStorage keys as before, so nothing saved is lost) and says
    what goes in a set and what happens when one is picked; the drop-down, name box, Save, Delete and messages are here.
 
-   LIVE 2 Dec 2026 (tested on ?beta=1). The old per-tool code is still there behind `on` – to be removed in a tidy.
+   LIVE 2 Dec 2026 (tested on ?beta=1). Old per-tool copies removed (tidies 2–20 Dec).
 
    const SS = YICSETS.make({ key: 'yicMineSets', id: 'mn', st: M, save: '💾 Save the ticked extractors',
                              eg: 'Water on TRCS CMS', hint: '…' });

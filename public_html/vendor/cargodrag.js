@@ -201,7 +201,7 @@
         window.YICAPPROVE.html({ id: 'cd-go', label: 'APPROVE IN WALLET (' + (window.YICPICK.feedCalls('cd-crew').length ? 'feed 1 + ' : '') + S.calls.length + ' deliver' + (S.calls.length === 1 ? 'y' : 'ies') + ')', can: cl.length && !over.length, busy: S.busy, msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr, style: 'margin-top:10px' }) +
         `<div class="row" style="margin-top:6px"><button type="button" class="dk-shipbtn" id="cd-clear" style="cursor:pointer">Clear the list</button></div></div>`;
     }
-    S.feedCalls = window.YICPICK.feedCalls('cd-crew'); // 🍽 PICKFEED (?beta=1) – empty when the box isn't there or unticked
+    S.feedCalls = window.YICPICK.feedCalls('cd-crew'); // 🍽 PICKFEED (LIVE 20 Dec) – empty when the box isn't there or unticked
     m.innerHTML = h;
 
     // ---- wiring ----

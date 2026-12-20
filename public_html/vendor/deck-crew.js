@@ -134,7 +134,7 @@ body.dk-crew #main h2,body.dk-crew #main th{color:${P.lite}}
   }
 
   // ↕ ORDER THE CREWS (Mark, 28 Nov 2026 – LIVE 28 Nov, tested on ?beta=1): a drop-down beside the 🍽 Feed crews link; remembered in this browser
-  const BETA = true, OKEY = 'yicCqSort';
+  const OKEY = 'yicCqSort';
   const ORDERS = {
     ready: ['Ready first, then soonest ready', (a, b, ra) => ra(a) - ra(b) || String(a.name).localeCompare(String(b.name))],
     num: ['Crew number', (a, b) => Number(a.id) - Number(b.id)],
@@ -145,7 +145,7 @@ body.dk-crew #main h2,body.dk-crew #main th{color:${P.lite}}
     mates: ['Most crewmates', (a, b) => b.roster.length - a.roster.length || String(a.name).localeCompare(String(b.name))]
   };
   function shipOf(c) { const m = /^Aboard (.+?)(?: · |$)/.exec(c.place || ''); return m ? m[1] : ''; }
-  const getOrder = () => { let o = 'name'; try { o = localStorage.getItem(OKEY) || 'name'; } catch (e) {} return BETA && ORDERS[o] ? o : 'name'; };
+  const getOrder = () => { let o = 'name'; try { o = localStorage.getItem(OKEY) || 'name'; } catch (e) {} return ORDERS[o] ? o : 'name'; };
   function hero(el) {
     addCss();
     el.classList.remove('cq-showone'); // a redraw always starts on all crews (Mark, 9 Nov: couldn't get back)
@@ -171,7 +171,7 @@ body.dk-crew #main h2,body.dk-crew #main th{color:${P.lite}}
       '<div class="cq-read"><b>' + crews.length + '</b> crews · <b>' + mates + '</b> crewmates · ' +
       '<b style="color:#ffab3d">' + busyN + '</b> busy' + (hungryN ? ' · <b style="color:#ff6b6b">' + hungryN + '</b> hungry' : '') + '</div>' +
       (window.YICexportCrews && crews.length ? '<button type="button" class="cq-exp" title="Download a spreadsheet (CSV) of every crew and crewmate">⬇ Export crews</button>' : '') +
-      (BETA && crews.length ? '<label class="cq-ord" style="display:inline-block;margin:0 12px 8px 0;font:600 12px system-ui,sans-serif;color:#cfd8e3">↕ Order <select id="cq-ord" style="margin-left:4px">' + Object.keys(ORDERS).map((o) => '<option value="' + o + '"' + (o === getOrder() ? ' selected' : '') + '>' + ORDERS[o][0] + '</option>').join('') + '</select></label>' : '') +
+      (crews.length ? '<label class="cq-ord" style="display:inline-block;margin:0 12px 8px 0;font:600 12px system-ui,sans-serif;color:#cfd8e3">↕ Order <select id="cq-ord" style="margin-left:4px">' + Object.keys(ORDERS).map((o) => '<option value="' + o + '"' + (o === getOrder() ? ' selected' : '') + '>' + ORDERS[o][0] + '</option>').join('') + '</select></label>' : '') +
       (crews.length ? ('<div class="cq-row cqg">' + cardsHTML(crews, getOrder()) + '</div>') : '<div class="cq-none">No crews yet</div>') +
       '<div class="cq-bench"></div>';
     const ord = el.querySelector('#cq-ord');

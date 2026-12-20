@@ -172,7 +172,7 @@ ${window.YICAPPROVE.html({ id: 'cf-go', label: 'APPROVE IN WALLET (feed ' + pick
       const a = await account(w);
       if (!a) throw new Error('The wallet did not share an address.');
       if (!sameAddr(a, d.wallet)) throw new Error('That wallet (' + esc(a) + ') is not the one this page is showing. Switch account in your wallet and try again.');
-      { // 🍽 FOODMAX (?beta=1): set each feed to what the game really allows right now
+      { // 🍽 FOODMAX (LIVE 20 Dec): set each feed to what the game really allows right now
         const fl = pick.map((r) => ({ crew: r.c.id, src: r.src.id, give: r.give, r }));
         if (window.YICFEEDBOX && window.YICFEEDBOX.fit && (await window.YICFEEDBOX.fit(fl)).ok) { pick.forEach((r) => { r.give = 0; }); fl.forEach((f) => { f.r.give = f.give; }); }
       }

@@ -4,7 +4,7 @@
    Rock: the same list in the same order everywhere, with an "All asteroids" choice where the tool allows it.
    The select keeps the tool's own id, so the tool's own change handler still works.
 
-   LIVE 2 Dec 2026 (tested on ?beta=1). The old per-tool code is still there behind `on` – to be removed in a tidy.
+   LIVE 2 Dec 2026 (tested on ?beta=1). Old per-tool copies removed (tidies 2–20 Dec).
 
    YICPICK.crew({ id: 'sl-crew', list: cl, sel: SS.crew, info: (c) => 'free distance ×1.20' })
    YICPICK.rock({ id: 'mn-rock', list: rl, sel: M.rock, all: 'All asteroids' })
@@ -43,15 +43,15 @@
     PF[o.id] = null;
     const FB = window.YICFEEDBOX;
     if (!FB || !o.c || !o.rock) return '';
-    const key = o.id + ':' + o.c.id, r = FB.row({ c: o.c, rock: o.rock, food: FB.pool(), state: FST, key, attr: 'data-pickfeed', compact: true, noName: true });
-    const cand = FB.row({ c: o.c, rock: o.rock, food: FB.pool(), state: { [key]: true }, key, attr: 'data-pickfeed', compact: true, noName: true }).call; // the feed if ticked
+    const key = o.id + ':' + o.c.id, r = FB.row({ c: o.c, rock: o.rock, food: FB.pool(), state: FST, key, attr: 'data-pickfeed', noName: true });
+    const cand = FB.row({ c: o.c, rock: o.rock, food: FB.pool(), state: { [key]: true }, key, attr: 'data-pickfeed', noName: true }).call; // the feed if ticked
     PF[o.id] = { key, call: r.call, cand };
     return r.html; // nothing when fed or busy – the drop-down line already says so
   }
   const feedCalls = (id) => { const x = PF[id]; return x && x.call ? [x.call] : []; };
   async function feedTx(id) {
     const k = window.YICDOCK, l = feedCalls(id).map((f) => Object.assign({}, f));
-    if (l.length && window.YICFEEDBOX && window.YICFEEDBOX.fit) await window.YICFEEDBOX.fit(l); // 🍽 FOODMAX (?beta=1)
+    if (l.length && window.YICFEEDBOX && window.YICFEEDBOX.fit) await window.YICFEEDBOX.fit(l); // 🍽 FOODMAX (LIVE 20 Dec)
     return l.map((f) => ({ contract_address: k.DISPATCHER, entry_point: 'run_system', calldata: [k.short('ResupplyFood'), '0x6', '0x5', k.hex(f.src), k.hex(k.SLOT), k.hex(f.give), '0x1', k.hex(f.crew)] }));
   }
   document.addEventListener('change', (e) => {

@@ -651,7 +651,7 @@ ${R.map(route).join('')}
       const a = await account(w);
       if (!a) throw new Error('The wallet did not share an address.');
       if (!sameAddr(a, D().wallet)) throw new Error('That wallet (' + esc(a) + ') is not the one this page is showing. Switch account in your wallet and try again.');
-      // 🍽 FOODMAX (?beta=1): set each feed to what the game really allows right now
+      // 🍽 FOODMAX (LIVE 20 Dec): set each feed to what the game really allows right now
       if (window.YICFEEDBOX && window.YICFEEDBOX.fit) { const fl = S.feedCalls || (S.feed && S.feedCall ? [S.feedCall] : []); if (fl.length) { S.feedCalls = fl; await window.YICFEEDBOX.fit(fl); } }
       const calls = buildCalls();
       if (!calls.length) throw new Error('Nothing to send.');

@@ -16,9 +16,7 @@
   const MAXY = 10000e6, YEAR = 365 * 86400;
   // 💾 Saved sets (Mark, 2 Dec 2026: "same as Core samples, so I can save common processes") – LIVE 2 Dec 2026 (tested on ?beta=1).
   // A named set = the asteroid, the ticked extractors, each one's resource and storage, kept in this browser (localStorage yicMineSets).
-  const BETA = true /* saved sets live 2 Dec 2026 */, SETKEY = 'yicMineSets';
-  const sets = () => { try { return JSON.parse(localStorage.getItem(SETKEY) || '[]') || []; } catch (e) { return []; } };
-  const putSets = (a) => { try { localStorage.setItem(SETKEY, JSON.stringify(a)); } catch (e) { } };
+  const SETKEY = 'yicMineSets';
   // 💾 shared Saved sets section (vendor/savedsets.js) – LIVE 2 Dec 2026
   let _ss = null; const SS = () => (_ss = _ss || window.YICSETS.make({ key: SETKEY, id: 'mn', st: M, save: '💾 Save the ticked extractors', eg: 'Water on TRCS CMS' }));
   const now = () => Date.now() / 1000;
@@ -105,10 +103,7 @@
       (M.err ? `<div class="src" style="color:var(--red);margin-top:8px">${esc(M.err)}</div>` : '') +
       (rl.length > 1 ? `<div class="row" style="margin-top:10px"><span class="src">Asteroid</span>${window.YICPICK.rock({ id: 'mn-rock', list: rl, sel: M.rock, all: 'All asteroids' })}</div>` : '') +
       (rlist.length ? `<div class="row" style="margin-top:10px"><span class="src">Resource</span><select id="mn-res"><option value="0">All resources</option>${rlist.map((p) => `<option value="${p}"${p === M.res ? ' selected' : ''}>${esc(k.pname(p))} · ${rc[p]} extractor${rc[p] === 1 ? '' : 's'}</option>`).join('')}</select></div>` : '') +
-      (SS() ? SS().html() : BETA ? (() => { const S = sets(); return `<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><span class="src">💾 Saved set</span>` +
-        (S.length ? `<select id="mn-set"><option value="">Pick a set…</option>${S.map((x, i) => `<option value="${i}"${x.name === M.setNm ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` + (M.setNm ? '<button type="button" class="dk-shipbtn" id="mn-setdel" style="cursor:pointer">🗑 Delete</button>' : '') : '<span class="src">none yet</span>') +
-        `<input id="mn-setnm" placeholder="New set name, e.g. Water on TRCS CMS" value="${esc(M.setTyped || '')}" style="min-width:220px"><button type="button" class="dk-shipbtn" id="mn-setsave" style="cursor:pointer">💾 Save the ticked extractors</button></div>` +
-        (M.setMsg ? `<div class="src" style="margin-top:4px">${esc(M.setMsg)}</div>` : ''); })() : '') + '</div>';
+      SS().html() + '</div>';
     if (done.length) h += `<div class="card"><div class="src" style="color:var(--amber)">⏳ ${done.length} extractor${done.length > 1 ? 's have' : ' has'} finished but not been collected: ${done.map((e) => '<b>' + esc(k.nm(e.b)) + '</b> (' + esc(e.rock) + ')' + (window.GL && window.GL.on() ? window.GL('/building/' + e.b.id, 'Open this extractor in the game to finish it') : ' <a href="https://game.influenceth.io/building/' + e.b.id + '" target="influencegame" rel="noopener" style="color:var(--cyan)" title="Open this extractor in the game to finish it">in game ↗</a>')).join(', ')}. Finish ${done.length > 1 ? 'them' : 'it'} in the game first, then ↻ Check the game again.</div></div>`;
     if (!ready.length) {
       h += `<div class="card"><div class="src">${out.length ? 'None of your idle extractors has a core sample with yield left on its lot.' : 'No idle extractors right now.'}</div></div>`;
@@ -234,7 +229,7 @@
       if (M.res) ready0.forEach((x) => { if (x.samples.some((s) => s[1] === M.res)) delete M.user[x.b.id + ':' + x.slot]; });
       re();
     });
-    if (SS()) SS().wire(host, {
+    SS().wire(host, {
       re,
       pick: (x) => { M.rock = x.rock || ''; M.res = 0; M.applySet = x; },
       build: () => {
@@ -243,21 +238,6 @@
         return { set: { rock: M.rock || '', keys: on.map((r) => r.key), res, store }, what: on.length + ' extractor' + (on.length === 1 ? '' : 's') };
       }
     });
-    else {
-    if (q('#mn-set')) q('#mn-set').addEventListener('change', (e) => {
-      const x = sets()[+e.target.value]; if (!x) return;
-      M.setNm = x.name; M.rock = x.rock || ''; M.res = 0; M.setMsg = ''; M.applySet = x; re();
-    });
-    if (q('#mn-setnm')) q('#mn-setnm').addEventListener('input', (e) => { M.setTyped = e.target.value; });
-    if (q('#mn-setsave')) q('#mn-setsave').addEventListener('click', () => {
-      const nm = (q('#mn-setnm').value || '').trim(); if (!nm) { M.setMsg = 'Give it a name first.'; re(); return; }
-      const on = rows.filter((r) => M.pick[r.key]); if (!on.length) { M.setMsg = 'Tick some extractors first.'; re(); return; }
-      const res = {}, store = {}; on.forEach((r) => { res[r.key] = r.p; if (r.st) store[r.key] = r.st.id; });
-      const S = sets().filter((x) => x.name !== nm); S.push({ name: nm, rock: M.rock || '', keys: on.map((r) => r.key), res, store });
-      S.sort((a, b) => a.name.localeCompare(b.name)); putSets(S); M.setNm = nm; M.setTyped = ''; M.setMsg = '✓ Saved “' + nm + '” – ' + on.length + ' extractor' + (on.length === 1 ? '' : 's') + '.'; re();
-    });
-    if (q('#mn-setdel')) q('#mn-setdel').addEventListener('click', () => { putSets(sets().filter((x) => x.name !== M.setNm)); M.setMsg = '🗑 Deleted “' + M.setNm + '”.'; M.setNm = ''; re(); });
-    }
     if (q('#mn-all')) q('#mn-all').addEventListener('click', () => { rows.forEach((r) => { M.pick[r.key] = true; M.user[r.key] = true; }); re(); });
     if (q('#mn-none')) q('#mn-none').addEventListener('click', () => { rows.forEach((r) => { M.pick[r.key] = false; M.user[r.key] = true; }); re(); });
     const go = host.querySelector('#mn-go'); if (go) go.addEventListener('click', () => { if (!M.busy) send(); });
@@ -280,7 +260,7 @@
       if (Date.now() - (k.S.dataAt || 0) > 30 * 60000) errs.push('The game data is over 30 minutes old – press ↻ Check the game again first.');
       cs.forEach((c) => { if (c.e.x.status !== 0) errs.push(k.nm(c.e.b) + ' is no longer idle.'); if (!(c.y > 0) || c.y > c.s[2]) errs.push(k.nm(c.e.b) + ': amount is more than the sample has left.'); });
       if (errs.length) throw new Error('Checked just before sending – nothing was sent:<br>• ' + errs.map(k.esc).join('<br>• '));
-      if (M.feeds && M.feeds.length && window.YICFEEDBOX.fit) await window.YICFEEDBOX.fit(M.feeds); // 🍽 FOODMAX (?beta=1)
+      if (M.feeds && M.feeds.length && window.YICFEEDBOX.fit) await window.YICFEEDBOX.fit(M.feeds); // 🍽 FOODMAX (LIVE 20 Dec)
       const calls = (M.feeds || []).map((f) => ({ contract_address: k.DISPATCHER, entry_point: 'run_system', calldata: [k.short('ResupplyFood'), '0x6', '0x5', k.hex(f.src), k.hex(k.SLOT), k.hex(f.give), '0x1', k.hex(f.crew)] })).concat(cs.map((c) => {
         const data = [7, c.s[0], c.y, 5, c.e.b.id, c.e.slot, 5, c.st.id, k.SLOT, 1, c.crew.id];
         return { contract_address: k.DISPATCHER, entry_point: 'run_system', calldata: [k.short('ExtractResourceStart'), k.hex(data.length), ...data.map(k.hex)] };

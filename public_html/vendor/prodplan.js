@@ -49,7 +49,7 @@
   // 💾 Saved sets (Mark, 2 Dec 2026: "same as Core samples, so I can save common processes") – LIVE 2 Dec 2026 (tested on ?beta=1).
   // A named set = the rock, what to make, how much and what it's for, kept in this browser (localStorage yicMakeSets).
   // Recipe swaps and storage choices are already remembered per product / per rock, so they come back by themselves.
-  const SBETA = true /* saved sets live 2 Dec 2026 */, MSKEY = 'yicMakeSets';
+  const MSKEY = 'yicMakeSets';
   const msets = () => { try { return JSON.parse(localStorage.getItem(MSKEY) || '[]') || []; } catch (e) { return []; } };
   const putMsets = (a) => { try { localStorage.setItem(MSKEY, JSON.stringify(a)); } catch (e) { } };
   // 💾 shared Saved sets section (vendor/savedsets.js) – LIVE 2 Dec 2026
@@ -317,7 +317,7 @@
       }
     }
     if (t.done === plan.steps.length) return h + '<div class="card"><div class="src"><span class="ok">✓ All done.</span> You can forget this plan from the list.</div></div>';
-    // 🍽 PICKFEED (Mark, 20 Dec – ?beta=1): the crew picker shows the shared feed box; fed first in the same approval
+    // 🍽 PICKFEED (Mark, 20 Dec – LIVE): the crew picker shows the shared feed box; fed first in the same approval
     const trunH = cl.length ? window.YICPICK.crew({ id: 'pp-trun', list: cl, sel: P.runner, feed: { rock: plan.rock } }) : '';
     S.feedCalls = cl.length ? window.YICPICK.feedCalls('pp-trun') : []; const nFeed = S.feedCalls.length;
     h += `<div class="card"><h2><span class="n">▶</span>Start the next ones</h2>` + (cl.length
@@ -1012,7 +1012,7 @@
 
     const simple = !cargo && SIMPLE();
     let h = !cargo ? plansListHTML() + modeBarHTML() : '';
-    if (!cargo && SBETA && !simple) h += msetHTML();
+    if (!cargo && !simple) h += msetHTML();
     if (cargo) h += cmodeBar();
     h += `<div class="card"><h2><span class="n">1</span>${cargo ? 'Rock to make it on' : 'Rock'}</h2>${cargo ? '<div class="src" style="margin-bottom:8px">The rock where you’ll make it. The ship brings what this rock is missing here.</div>' : ''}${window.YICPICK.rock({ id: 'pp-rock', list: rl, sel: S.rock })}</div>`;
     h += `<div class="card"><h2><span class="n">2</span>What to make</h2>${cargo ? '<div class="src" style="margin-bottom:8px">What you want to make there, and how much. The page works out everything it needs and what that rock is short of.</div>' : ''}<div class="row">

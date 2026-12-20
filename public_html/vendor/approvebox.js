@@ -3,7 +3,7 @@
    "WAITING FOR YOUR WALLET…" while the wallet is open, the "Just sent" note, "Nothing is sent until you approve it in
    your wallet", and the message box the tool writes into while it sends (its id stays the tool's own, e.g. sl-msg).
 
-   LIVE 2 Dec 2026 (tested on ?beta=1). The old per-tool code is still there behind `on` – to be removed in a tidy.
+   LIVE 2 Dec 2026 (tested on ?beta=1). Old per-tool copies removed (tidies 2–20 Dec).
 
    h += YICAPPROVE.html({ id: 'sl-go', label: '🚀 Approve – load 3 moves', can, busy, wait, waitTxt, notes: '<div class="hint">…</div>',
                           msgId: 'sl-msg', msg, msgErr, style: 'margin-top:10px' });

@@ -86,7 +86,7 @@
     if (!cl.find((c) => c.id === S.mover) || qf(cl.find((c) => c.id === S.mover))) S.mover = ((cl.find((c) => !qf(c))) || cl[0] || {}).id || 0;
     S.moverObj = cl.find((c) => c.id === S.mover);
     h += `<div class="src" style="margin:12px 0 4px"><b>4 · Crew</b></div>` + (cl.length ? window.YICPICK.crew({ id: 'fu-crew', list: cl, sel: S.mover, feed: { rock } }) : `<div class="src" style="color:var(--amber)">No crew on ${esc(rock)} – a crew there has to do it.</div>`);
-    S.feedCalls = window.YICPICK.feedCalls('fu-crew'); // 🍽 PICKFEED (?beta=1) – fed first in the same approval
+    S.feedCalls = window.YICPICK.feedCalls('fu-crew'); // 🍽 PICKFEED (LIVE 20 Dec) – fed first in the same approval
     const per = S.bs === 'All' ? calls.length : Math.min(calls.length, S.bs || 30), wait = S.sentAt && Date.now() - S.sentAt < 180000;
     h += (calls.length > per ? `<div class="hint" style="margin-top:8px">${calls.length} deliveries – this approval sends the first ${per}; the rest stay ticked for the next one.</div>` : '') +
       '<div style="margin-top:12px">' + window.YICAPPROVE.html({ id: 'fu-go', label: (S.feedCalls.length ? '🍽 FEED + ' : '') + '📤 APPROVE – UNLOAD ' + ships.length + ' SHIP' + (ships.length > 1 ? 'S' : '') + ' (' + kgTxt(tot) + (calls.length > per ? ', ' + per + ' of ' + calls.length + ' deliveries' : '') + ')', can: k.isOwner() && cl.length && calls.length && !wait, busy: S.busy, wait, waitTxt: 'Just sent – give the game a few minutes to catch up, then press ↻ Check the game again before sending more.', msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr }) + '</div></div>';
