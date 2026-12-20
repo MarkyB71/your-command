@@ -197,10 +197,11 @@
         }).join('') + '</tbody></table>' +
         `<div class="src" style="margin-top:6px">${S.calls.length} deliver${S.calls.length === 1 ? 'y' : 'ies'} – each from → to pair is one.</div>` +
         (over.length ? `<div class="src" style="margin-top:6px;color:var(--red)">⚠ Too much for ${over.map(esc).join(', ')} – take some out before approving.</div>` : '') +
-        (cl.length ? `<div class="row" style="margin-top:8px"><span class="src">Crew doing the moving</span>${window.YICPICK.crew({ id: 'cd-crew', list: cl, sel: S.mover })}</div>` : `<div class="src" style="color:var(--red)">No crew on ${esc(r)} to do the moving.</div>`) +
-        window.YICAPPROVE.html({ id: 'cd-go', label: 'APPROVE IN WALLET (' + S.calls.length + ' deliver' + (S.calls.length === 1 ? 'y' : 'ies') + ')', can: cl.length && !over.length, busy: S.busy, msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr, style: 'margin-top:10px' }) +
+        (cl.length ? `<div class="row" style="margin-top:8px"><span class="src">Crew doing the moving</span>${window.YICPICK.crew({ id: 'cd-crew', list: cl, sel: S.mover, feed: { rock: r } })}</div>` : `<div class="src" style="color:var(--red)">No crew on ${esc(r)} to do the moving.</div>`) +
+        window.YICAPPROVE.html({ id: 'cd-go', label: 'APPROVE IN WALLET (' + (window.YICPICK.feedCalls('cd-crew').length ? 'feed 1 + ' : '') + S.calls.length + ' deliver' + (S.calls.length === 1 ? 'y' : 'ies') + ')', can: cl.length && !over.length, busy: S.busy, msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr, style: 'margin-top:10px' }) +
         `<div class="row" style="margin-top:6px"><button type="button" class="dk-shipbtn" id="cd-clear" style="cursor:pointer">Clear the list</button></div></div>`;
     }
+    S.feedCalls = window.YICPICK.feedCalls('cd-crew'); // 🍽 PICKFEED (?beta=1) – empty when the box isn't there or unticked
     m.innerHTML = h;
 
     // ---- wiring ----

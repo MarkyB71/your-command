@@ -27,13 +27,44 @@
     return c.name + ' – ' + bits.join(' · ');
   }
   function crew(o) {
-    return `<select id="${o.id}">` + (o.none ? `<option value="">${esc(o.none)}</option>` : '') +
+    const sel = `<select id="${o.id}">` + (o.none ? `<option value="">${esc(o.none)}</option>` : '') +
       (o.list || []).map((c) => `<option value="${c.id}"${c.id === o.sel ? ' selected' : ''}${full(c) ? ' disabled' : ''}>${esc(crewLine(c, o.info))}</option>`).join('') + '</select>';
+    return sel + (o.feed ? feed({ id: o.id, c: (o.list || []).find((c) => c.id === o.sel), rock: o.feed.rock }) : '');
   }
+
+  /* 🍽 PICKFEED (Mark, 20 Dec 2026 – ?beta=1): "this needs to be a default for all things like this … made once and shared".
+     Any crew picker given feed: { rock } shows the shared feed box (feedfirst.js) for the picked crew under it.
+     YICPICK.feedCalls(id) → [the feed] when ticked, else []. Pages using the hub's approve put it in S.feedCalls;
+     pages sending their own approval put YICPICK.feedTx(id) at the front of their calls. Ticking the box fires the
+     picker's own change event, so the page redraws the same way as picking a crew.
+     YICPICK.feed({ id, c, rock }) – the same box without a drop-down (a page that picks the crew for you). */
+  const isBeta = () => !!window.__YICBETA || /[?&]beta=1/.test(location.search);
+  const PF = {}, FST = {};
+  function feed(o) {
+    PF[o.id] = null;
+    const FB = window.YICFEEDBOX;
+    if (!isBeta() || !FB || !o.c || !o.rock) return '';
+    const key = o.id + ':' + o.c.id, r = FB.row({ c: o.c, rock: o.rock, food: FB.pool(), state: FST, key, attr: 'data-pickfeed' });
+    const cand = FB.row({ c: o.c, rock: o.rock, food: FB.pool(), state: { [key]: true }, key, attr: 'data-pickfeed' }).call; // the feed if ticked
+    PF[o.id] = { key, call: r.call, cand };
+    return r.html;
+  }
+  const feedCalls = (id) => { const x = PF[id]; return x && x.call ? [x.call] : []; };
+  function feedTx(id) {
+    const k = window.YICDOCK;
+    return feedCalls(id).map((f) => ({ contract_address: k.DISPATCHER, entry_point: 'run_system', calldata: [k.short('ResupplyFood'), '0x6', '0x5', k.hex(f.src), k.hex(k.SLOT), k.hex(f.give), '0x1', k.hex(f.crew)] }));
+  }
+  document.addEventListener('change', (e) => {
+    const t = e.target; if (!t || !t.matches || !t.matches('[data-pickfeed]')) return;
+    const key = t.getAttribute('data-pickfeed'); FST[key] = t.checked;
+    const id = key.slice(0, key.lastIndexOf(':')), x = PF[id];
+    if (x) x.call = t.checked ? x.cand : null;
+    const s = document.getElementById(id); if (s && s.tagName === 'SELECT') s.dispatchEvent(new Event('change'));
+  });
   function rock(o) {
     return `<select id="${o.id}">` + (o.all ? `<option value="">${esc(o.all)}</option>` : '') +
       (o.list || []).map((r) => `<option value="${esc(r)}"${r === o.sel ? ' selected' : ''}>${esc(r)}${o.info ? esc(o.info(r)) : ''}</option>`).join('') + '</select>';
   }
 
-  window.YICPICK = { crew, rock, crewLine, full };
+  window.YICPICK = { crew, rock, crewLine, full, feed, feedCalls, feedTx };
 })();

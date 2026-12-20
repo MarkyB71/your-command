@@ -114,9 +114,9 @@
   function crewHTML(cl, rock) {
     const esc = K().esc, ready = cl.filter((q) => !q.busy);
     if (!cl.length) return `<div class="src" style="color:var(--amber)">No crew on ${esc(rock)} – a crew there has to do it.</div>`;
-    if (ready.length) { if (!ready.find((q) => q.id === SF.crew)) SF.crew = ready[0].id; return `<div class="src">By <b>${esc(ready.find((q) => q.id === SF.crew).name)}</b> (ready)</div>`; }
+    if (ready.length) { if (!ready.find((q) => q.id === SF.crew)) SF.crew = ready[0].id; return `<div class="src">By <b>${esc(ready.find((q) => q.id === SF.crew).name)}</b> (ready)</div>` + window.YICPICK.feed({ id: 'sf-crew', c: ready.find((q) => q.id === SF.crew), rock }); }
     if (!cl.find((q) => q.id === SF.crew)) SF.crew = cl[0].id;
-    return `<div class="src" style="color:var(--amber)">No crew on ${esc(rock)} is ready – pick one to queue it:</div>${window.YICPICK.crew({ id: 'sf-crew', list: cl, sel: SF.crew })}`;
+    return `<div class="src" style="color:var(--amber)">No crew on ${esc(rock)} is ready – pick one to queue it:</div>${window.YICPICK.crew({ id: 'sf-crew', list: cl, sel: SF.crew, feed: { rock } })}`;
   }
   // ---------- 🏭 make it at a refinery ----------
   const SKEY = 'sk_fuel_store'; // inputs store per rock, remembered in this browser
@@ -310,12 +310,12 @@
       if (!k.sameAddr(a, k.D().wallet)) throw new Error('That wallet (' + k.esc(a) + ') is not the one this page is showing. Switch account in your wallet and try again.');
       const errs = c.make ? makeChecks(c) : checks(c);
       if (errs.length) throw new Error('Checked just before sending – nothing was sent:<br>• ' + errs.map(k.esc).join('<br>• '));
-      const cs = c.make ? makeCalls(c) : calls(c);
+      const cs = c.make ? makeCalls(c) : calls(c); const FT = window.YICPICK.feedTx('sf-crew'); // 🍽 PICKFEED (?beta=1): feed first, in the same approval
       const swBefore = SWB() ? await SWB().snap() : null; // 📡 delivery ids before sending
       say('Waiting for your wallet… check the wallet window and approve (or reject) it there.');
       let res;
-      if (typeof w.request === 'function') res = await w.request({ type: 'wallet_addInvokeTransaction', params: { calls: cs } });
-      else if (w.account && typeof w.account.execute === 'function') res = await w.account.execute(cs.map((q) => ({ contractAddress: q.contract_address, entrypoint: q.entry_point, calldata: q.calldata })));
+      if (typeof w.request === 'function') res = await w.request({ type: 'wallet_addInvokeTransaction', params: { calls: [...FT, ...cs] } });
+      else if (w.account && typeof w.account.execute === 'function') res = await w.account.execute([...FT, ...cs].map((q) => ({ contractAddress: q.contract_address, entrypoint: q.entry_point, calldata: q.calldata })));
       else throw new Error('This wallet cannot send transactions from a web page.');
       const hsh = res && (res.transaction_hash || res.transactionHash);
       const crew = k.crews(c.rock).find((x) => x.id === SF.crew);
