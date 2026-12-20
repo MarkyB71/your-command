@@ -101,7 +101,7 @@
     // each step takes its inputs from its own store: the materials warehouse, or the fuel processing store (26 Nov)
     const pools = {}, poolOf = (b) => { if (!b) return {}; if (!pools[b.id]) { const q = pools[b.id] = {}; (k.inv(b) || { contents: [] }).contents.forEach((c) => { q[c.product] = (q[c.product] || 0) + c.amount; }); } return pools[b.id]; };
     const used = new Set(), doneP = new Set(), runB = {};
-    const fin = [], freed = {}, doFin = !!(opt && opt.fin), fs = (x) => fs(x) || freed[x.id] || 0;
+    const fin = [], freed = {}, doFin = !!(opt && opt.fin), fs = (x) => k.freeSlot(x) || freed[x.id] || 0;
     // ⛔ NOGO (Mark, 14 Dec 2026 – LIVE 14 Dec, tested on ?beta=1): a Calcium plan sat "waiting" for Fluorine with none anywhere on the rock and
     // nothing in the plan making it – "rather than just sitting there not giving any clues". An input with none in ANY store on the
     // rock (or on its way) that no step of the plan makes = the step can't run; later steps that need its output are stuck too.
