@@ -3,7 +3,7 @@
 The browser extension for https://your-command.adalia.academy and the Influence game.
 Newest first. Get it from the [Chrome Web Store](https://chromewebstore.google.com/detail/pbiobnkpgohjcpednldpopbkedlhgpcd) – updates arrive automatically.
 
-## 0.8.1 – (testing)
+## 0.8.1 – 20 Dec 2026
 - **Production plan alerts** – when a step of one of your production plans (Logistics Hub › Production) finishes, you get a pop-up and a number on the extension's icon, even when the Command Deck isn't open. Click the pop-up – or the icon while it shows a number – to open that plan, finish the step and start the next one – nothing is sent until you approve it in your wallet. Needs the new "Display notifications" permission. Switch it off in Options.
 
 ## 0.8.0 – 9 Dec 2026
