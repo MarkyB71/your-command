@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 20 Dec 2026 – ⏭ Production plans: a finished step can now be collected and the next step started in ONE wallet approval – look for the ticked “collect it in this approval” line on the plan.
+
 ## 20 Dec 2026 – 🔎 Search everything: each resource found now has 🏭 Make more and 🚚 Load a ship buttons that open the Logistics Hub ready to go.
 
 ## 20 Dec 2026 – 🆕 Captain's log › Log: a "Since you were last here" button shows only what's happened since your last visit, with a quick count by kind; new entries get a green dot.

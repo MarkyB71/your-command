@@ -631,7 +631,7 @@ ${R.map(route).join('')}
     // S.feedCalls: Production can feed both its crews (Mark, 9 Nov – LIVE 9 Nov); otherwise the one S.feedCall
     (S.feedCalls || (S.feed && S.feedCall ? [S.feedCall] : [])).forEach((f) => calls.push({ contract_address: DISPATCHER, entry_point: 'run_system', calldata: [short('ResupplyFood'), '0x6', '0x5', hex(f.src), hex(SLOT), hex(f.give), '0x1', hex(f.crew)] }));
     S.batchDel = []; S.batchStart = [];
-    // FINSTART (Mark 20 Dec – ?beta=1): plan tracker finishes collected steps first, so the next step can start in the same approval
+    // FINSTART (Mark 20 Dec – LIVE): plan tracker finishes collected steps first, so the next step can start in the same approval
     (S.finList || []).forEach((f) => { const data = [5, f.b.id, f.slot || 1, 1, f.crew]; calls.push({ contract_address: DISPATCHER, entry_point: 'run_system', calldata: [short('ProcessProductsFinish'), hex(data.length), ...data.map(hex)] }); });
     S.calls.forEach((x) => {
       if (calls.length >= n) return;
