@@ -317,11 +317,16 @@
       }
     }
     if (t.done === plan.steps.length) return h + '<div class="card"><div class="src"><span class="ok">✓ All done.</span> You can forget this plan from the list.</div></div>';
+    // 🍽 TFEED (Mark, 20 Dec – ?beta=1): feed the crew that runs the processes from the plan tracker too – shared feed box,
+    // goes first in the same approval (dock.js S.feedCalls); a feed on its own can be approved
+    let feedT = '';
+    if (isBeta() && runner) { const FB = window.YICFEEDBOX, r = FB.row({ c: runner, rock: plan.rock, food: FB.pool(), state: P.feed, key: 't', attr: 'data-feed' }); if (r.call) S.feedCalls = [r.call]; feedT = r.html; }
+    const nFeed = S.feedCalls.length;
     h += `<div class="card"><h2><span class="n">▶</span>Start the next ones</h2>` + (cl.length
-      ? `<div class="row"><span class="src" style="min-width:150px">⚙ Runs the processes</span>${window.YICPICK.crew({ id: 'pp-trun', list: cl, sel: P.runner })}</div>`
+      ? `<div class="row"><span class="src" style="min-width:150px">⚙ Runs the processes</span>${window.YICPICK.crew({ id: 'pp-trun', list: cl, sel: P.runner })}</div>${feedT}`
       : '<div class="src" style="color:var(--red)">None of your crews is on this rock.</div>') +
       (fixes.length ? `<div class="src" style="margin-top:8px">🚚 Move to where the plan needs it:<br>${fixes.map((f) => '• ' + f.items.map(([p2, a2]) => esc(k.pname(p2)) + ' ' + k.amt(p2, a2)).join(', ') + ' from <b>' + esc(f.fromName) + '</b> → <b>' + esc(f.toName) + '</b>').join('<br>')}</div>` : '') +
-      `${window.YICAPPROVE.html({ id: 'pp-tgo', label: ready.length || fixes.length ? 'APPROVE IN WALLET (' + [fixes.length ? 'move ' + fixes.length : '', ready.length ? 'start ' + ready.length : ''].filter(Boolean).join(' · ') + ')' : 'NOTHING READY TO START YET', can: (ready.length || fixes.length) && runner, busy: S.busy, pre: 'Press ↻ Check the game again to update. A process is ready when its inputs are in the materials warehouse and a building is free. ', msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr, style: 'margin-top:10px' })}</div>`;
+      `${window.YICAPPROVE.html({ id: 'pp-tgo', label: ready.length || fixes.length || nFeed ? 'APPROVE IN WALLET (' + [nFeed ? 'feed ' + nFeed : '', fixes.length ? 'move ' + fixes.length : '', ready.length ? 'start ' + ready.length : ''].filter(Boolean).join(' · ') + ')' : 'NOTHING READY TO START YET', can: (ready.length || fixes.length || nFeed) && runner, busy: S.busy, pre: 'Press ↻ Check the game again to update. A process is ready when its inputs are in the materials warehouse and a building is free. ', msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr, style: 'margin-top:10px' })}</div>`;
     return h;
   }
 
@@ -1761,7 +1766,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     const sent = () => !S.msgErr && /Sent to the game/.test(S.msg || '');
     on('pp-go', 'click', async () => { const snap = P.snap; S.msg = ''; await k.approve(); if (snap && sent()) { noteStarts(snap, S.batchStart); savePlan(snap); P.track = snap.id; k.render(); } });
     on('pp-tgo', 'click', async () => { const id = P.track; S.msg = ''; await k.approve(); if (sent()) { const pl = plansGet().find((x) => x.id === id); if (pl) { noteStarts(pl, S.batchStart); savePlan(pl); } k.render(); } });
-    on('pp-trun', 'change', (e) => { P.runner = +e.target.value; k.render(); });
+    on('pp-trun', 'change', (e) => { P.runner = +e.target.value; delete P.feed.t; k.render(); });
     on('pp-back', 'click', () => { P.track = ''; S.msg = ''; k.render(); });
     m.querySelectorAll('[data-track]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); P.track = b.dataset.track; S.msg = ''; k.render(); }));
     m.querySelectorAll('[data-ppforget]').forEach((b) => b.addEventListener('click', () => { plansPut(plansGet().filter((x) => x.id !== b.dataset.ppforget)); k.render(); }));
