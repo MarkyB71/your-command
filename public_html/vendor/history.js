@@ -34,10 +34,10 @@ const CATS=[
 const cat=n=>CATS.find(c=>c[3](n));
 const words=n=>n.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase()).toLowerCase().replace(/^./,c=>c.toUpperCase());
 const HC={},LD={};let HT=0;const S={cat:'',q:'',crew:'',show:300,range:'100',belt:false,bq:'',since:false};
-/* 🆕 SINCE (Mark 20 Dec 2026 – ?beta=1): "Since you were last here" on the Captain's log › 📜 Log. The time you last opened the log
+/* 🆕 SINCE (Mark 20 Dec 2026 – LIVE 20 Dec, tested on ?beta=1): "Since you were last here" on the Captain's log › 📜 Log. The time you last opened the log
    is kept in this browser (sk_cl_seen); the first open on each page load reads it, then saves now. A button shows only what
    happened since, with a one-line count by kind; new rows get a small dot. */
-const SINCEB=/[?&]beta=1\b/.test(location.search),SKEY='sk_cl_seen';let SEEN=undefined;
+const SKEY='sk_cl_seen';let SEEN=undefined;
 const seenAt=()=>{if(SEEN===undefined){let v=null;try{v=+localStorage.getItem(SKEY)||null}catch(e){}SEEN=v;try{localStorage.setItem(SKEY,String(Math.floor(Date.now()/1000)))}catch(e){}}return SEEN};
 /* Whole belt – ships in flight now (community idea, Mark 15 Nov 2026 – now live). From flights.php: every ship in
    flight across the belt (Escape Modules too), shared by all visitors and rebuilt at most every 5 minutes. */
@@ -142,7 +142,7 @@ export function drawHistory(m,opt){opt=opt||{}; /* opt.into: drawn somewhere els
     cs.addEventListener('change',()=>{S.cat=cs.value;S.show=300;draw()});cr.addEventListener('change',()=>{S.crew=cr.value;S.show=300;draw()});
     q.addEventListener('input',()=>{S.q=q.value;S.show=300;const p=q.selectionStart;draw();const n=m.querySelector('.hl-bar input');n.focus();n.setSelectionRange(p,p)});
     [cs,cr,q].forEach(x=>bar.appendChild(x));
-    const ON=SINCEB&&opt.into,SN=ON?seenAt():null,nNew=SN?rows.filter(r=>r.t>SN).length:0;
+    const ON=!!opt.into,SN=ON?seenAt():null,nNew=SN?rows.filter(r=>r.t>SN).length:0;
     if(ON){const sb=el('button');sb.type='button';sb.textContent='🆕 Since you were last here ('+nNew.toLocaleString()+')';sb.title=!SN?'First visit – from your next visit this shows what is new':'Last here '+new Date(SN*1000).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
       sb.style.cssText='padding:5px 12px;border-radius:6px;border:1px solid #57ff65;cursor:pointer;font-weight:bold;'+(S.since?'background:#1d4626;color:#fff':'background:#14202c;color:#57ff65');
       sb.addEventListener('click',()=>{S.since=!S.since;S.show=300;draw()});bar.appendChild(sb)}

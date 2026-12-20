@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 20 Dec 2026 – 🆕 Captain's log › Log: a "Since you were last here" button shows only what's happened since your last visit, with a quick count by kind; new entries get a green dot.
+
 ## 20 Dec 2026 – 🧪 Captain's log › Today: "Ready to collect" now counts your finished core samples too (one line per rock).
 
 ## 20 Dec 2026 – 🍽 Feeding crews: every crew drop-down in the Logistics Hub now has a small "Feed first" tick box beside it (plan tracker, Drag & drop, Unload/Fuel a fleet, Fuel/Load a ship too), and Mining, Core samples and the plan builder use the same tidy tick box. Just before your wallet opens the page asks the game exactly how much each crew can take, so they're filled to full and a feed can't go over the limit (no more "E6030 food limit reached").
