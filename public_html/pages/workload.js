@@ -9,7 +9,10 @@
   // window.YIC is only set once app.js has loaded your data, so look it up each time
   const APP = new Proxy({}, { get: (_, k) => window.YIC[k], set: (_, k, v) => ((window.YIC[k] = v), true) });
 
-  function drawAlerts(m) {
+  // SAMPCOUNT (Mark 20 Dec – ?beta=1): core samples ready to finish go in "Ready to collect" (they were counted as 0)
+  const SBETA = /[?&]beta=1\b/.test(location.search);
+  let sampWait = false;
+  function drawAlerts(m, redo) {
     const ai = APP.$('#ast').value,
       an = ai === '' ? null : APP.asts[+ai].name,
       q = APP.$('#q').value.trim().toLowerCase(),
@@ -144,6 +147,27 @@
           );
       }
     });
+    if (SBETA && window.YICFINALL && window.YICFINALL.samples) {
+      const sp = window.YICFINALL.samples();
+      if (sp) {
+        // one row per rock (93 samples would be 93 lines) – cnt makes the card count every sample
+        const g = {};
+        sp.forEach((x) => {
+          const a = x[4] || '?';
+          if (!okA(a) || !okQ('core sample', APP.pn(x[1]), a)) return;
+          const o = (g[a] = g[a] || { n: 0, t: x[7], res: {}, crew: new Set() });
+          o.n++; o.t = Math.min(o.t, x[7]); o.res[APP.pn(x[1])] = (o.res[APP.pn(x[1])] || 0) + 1;
+          const cn = (APP.D.crewN || {})[x[8]]; if (cn) o.crew.add(cn);
+        });
+        Object.keys(g).forEach((a) => {
+          const o = g[a];
+          S.collect.push({ lvl: 2, cnt: o.n, t: o.t, a, type: 'Core sample', pic: 'Extractor', crew: [...o.crew].join(', '),
+            name: 'Core samples',
+            what: o.n + ' core sample' + (o.n === 1 ? '' : 's') + ' finished – ' + Object.keys(o.res).map((r) => r + (o.res[r] > 1 ? ' ×' + o.res[r] : '')).join(', ') });
+        });
+      }
+      else if (!sampWait && redo) { sampWait = true; window.YICFINALL.load().then(() => { sampWait = false; if (m.isConnected) redo(); }); }
+    }
     (APP.D.crewList || []).forEach((c) => {
       if (!c.mates || c.food == null || c.food >= 0.65) return;
       add('food', {
@@ -544,7 +568,7 @@
   window.YICdrawToday = (el, ai) => {
     const sel = APP.$('#ast'), old = sel ? sel.value : '';
     if (sel && ai != null) sel.value = ai;
-    try { drawAlerts(el); animTiles(el); } finally { if (sel) sel.value = old; }
+    try { drawAlerts(el, () => window.YICdrawToday(el, ai)); animTiles(el); } finally { if (sel) sel.value = old; }
   };
 
   function animTiles(m) {
@@ -804,7 +828,7 @@
       log.className = 'brs-log';
       vs.insertBefore(log, plate);
       if (map) map.style.display = 'none';
-      drawAlerts(log);
+      drawAlerts(log, () => { drawAlerts(log); });
       animTiles(log);
       log.scrollTop = brTop;
       log.addEventListener('scroll', () => (brTop = log.scrollTop), { passive: true });

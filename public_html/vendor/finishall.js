@@ -215,5 +215,8 @@
       say(/reject|cancel|abort|denied|User/i.test(t) && !/Checked just before/.test(t) ? 'Cancelled in the wallet – nothing was changed.' : 'Not sent: ' + (/^Checked just before/.test(t) ? t : K().esc(t)), true);
     }
   }
-  window.YICFINALL = { render, count, load: () => loadSamples() };
+  // SAMPCOUNT (Mark 20 Dec – ?beta=1): the Captain's log 🗓 Today "Ready to collect" card lists core samples too.
+  // samples() = the core sample rows ready to finish (null until loaded); load() reads them (kept 5 minutes).
+  const samples = () => (F.samp ? F.samp.filter((r) => r[6] === 1 && r[7] && r[7] <= now() && !F.done['s' + r[0]]) : null);
+  window.YICFINALL = { render, count, samples, load: () => loadSamples() };
 })();
