@@ -33,7 +33,12 @@ const CATS=[
   ['other','Other','•',()=>true]];
 const cat=n=>CATS.find(c=>c[3](n));
 const words=n=>n.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase()).toLowerCase().replace(/^./,c=>c.toUpperCase());
-const HC={},LD={};let HT=0;const S={cat:'',q:'',crew:'',show:300,range:'100',belt:false,bq:''};
+const HC={},LD={};let HT=0;const S={cat:'',q:'',crew:'',show:300,range:'100',belt:false,bq:'',since:false};
+/* 🆕 SINCE (Mark 20 Dec 2026 – ?beta=1): "Since you were last here" on the Captain's log › 📜 Log. The time you last opened the log
+   is kept in this browser (sk_cl_seen); the first open on each page load reads it, then saves now. A button shows only what
+   happened since, with a one-line count by kind; new rows get a small dot. */
+const SINCEB=/[?&]beta=1\b/.test(location.search),SKEY='sk_cl_seen';let SEEN=undefined;
+const seenAt=()=>{if(SEEN===undefined){let v=null;try{v=+localStorage.getItem(SKEY)||null}catch(e){}SEEN=v;try{localStorage.setItem(SKEY,String(Math.floor(Date.now()/1000)))}catch(e){}}return SEEN};
 /* Whole belt – ships in flight now (community idea, Mark 15 Nov 2026 – now live). From flights.php: every ship in
    flight across the belt (Escape Modules too), shared by all visitors and rebuilt at most every 5 minutes. */
  /* LIVE 15 Nov 2026 (tested on ?beta=1 – Mark) */let FL=null,FLL=null;
@@ -136,16 +141,23 @@ export function drawHistory(m,opt){opt=opt||{}; /* opt.into: drawn somewhere els
     q.placeholder='Search the log';q.value=S.q;
     cs.addEventListener('change',()=>{S.cat=cs.value;S.show=300;draw()});cr.addEventListener('change',()=>{S.crew=cr.value;S.show=300;draw()});
     q.addEventListener('input',()=>{S.q=q.value;S.show=300;const p=q.selectionStart;draw();const n=m.querySelector('.hl-bar input');n.focus();n.setSelectionRange(p,p)});
-    [cs,cr,q].forEach(x=>bar.appendChild(x));m.appendChild(bar);
+    [cs,cr,q].forEach(x=>bar.appendChild(x));
+    const SN=(SINCEB&&opt.into)?seenAt():null,nNew=SN?rows.filter(r=>r.t>SN).length:0;
+    if(SN){const sb=el('button');sb.type='button';sb.textContent='🆕 Since you were last here ('+nNew.toLocaleString()+')';sb.title='Last here '+new Date(SN*1000).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+      sb.style.cssText='padding:5px 12px;border-radius:6px;border:1px solid #57ff65;cursor:pointer;font-weight:bold;'+(S.since?'background:#1d4626;color:#fff':'background:#14202c;color:#57ff65');
+      sb.addEventListener('click',()=>{S.since=!S.since;S.show=300;draw()});bar.appendChild(sb)}
+    m.appendChild(bar);
+    if(SN&&S.since){const c={};rows.forEach(r=>{if(r.t>SN){const k=cat(r.n);c[k[0]]=c[k[0]]||[k,0];c[k[0]][1]++}});
+      m.appendChild(el('div','note',nNew?'Since '+esc(new Date(SN*1000).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+': '+Object.values(c).sort((a,b)=>b[1]-a[1]).map(([k,n])=>k[2]+' '+n+' '+esc(k[1].toLowerCase())).join(' · '):'Nothing new since you were last here.'))}
     const qq=S.q.trim().toLowerCase();
-    const list=[];for(const r of rows){if(S.cat&&cat(r.n)[0]!==S.cat)continue;if(S.crew&&String(r.c)!==String(S.crew))continue;
+    const list=[];for(const r of rows){if(SN&&S.since&&!(r.t>SN))continue;if(S.cat&&cat(r.n)[0]!==S.cat)continue;if(S.crew&&String(r.c)!==String(S.crew))continue;
       const d=describe(r);if(qq&&!(d.replace(/<[^>]+>/g,'')+' '+(crewName[r.c]||'')+' '+r.n).toLowerCase().includes(qq))continue;list.push([r,d])}
     if(!list.length){m.appendChild(el('div','note','Nothing matches.'));return}
     let day='';const box=el('div');
     list.slice(0,S.show).forEach(([r,d])=>{const dt=new Date(r.t*1000),dy=dt.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'});
       const tm=dt.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
       if(dy!==day){day=dy;box.appendChild(el('div','hl-day',opt.stardate?'Adalia Stardate '+esc(SD(r.t,0))+' <span class="hl-real">· '+esc(dy)+'</span>':esc(dy)))}
-      box.appendChild(el('div','hl-row','<span class="hl-tm">'+(opt.stardate?'<b class="hl-sd">'+esc(SD(r.t,2))+'</b><span class="hl-real">'+tm+'</span>':tm)+'</span><span class="hl-ic" title="'+esc(cat(r.n)[1])+'">'+cat(r.n)[2]+'</span><span class="hl-what">'+d+'</span><span class="hl-crew">'+esc(crewName[r.c]||('Crew #'+r.c))+'</span>'))});
+      box.appendChild(el('div','hl-row','<span class="hl-tm">'+(opt.stardate?'<b class="hl-sd">'+esc(SD(r.t,2))+'</b><span class="hl-real">'+tm+'</span>':tm)+'</span><span class="hl-ic" title="'+esc(cat(r.n)[1])+'">'+(SN&&r.t>SN?'<b style="color:#57ff65" title="New since you were last here">●</b>':'')+cat(r.n)[2]+'</span><span class="hl-what">'+d+'</span><span class="hl-crew">'+esc(crewName[r.c]||('Crew #'+r.c))+'</span>'))});
     m.appendChild(box);
     if(list.length>S.show){const b=el('button','hl-more','Show more ('+(list.length-S.show).toLocaleString()+' left)');b.addEventListener('click',()=>{S.show+=500;draw()});m.appendChild(b)}
   }
