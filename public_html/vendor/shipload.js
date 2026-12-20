@@ -299,7 +299,7 @@
       if (!k.sameAddr(a, k.D().wallet)) throw new Error('That wallet (' + k.esc(a) + ') is not the one this page is showing. Switch account in your wallet and try again.');
       const errs = checks(list);
       if (errs.length) throw new Error('Checked just before sending – nothing was sent:<br>• ' + errs.map(k.esc).join('<br>• '));
-      const cs = calls(list); const FT = window.YICPICK.feedTx('sl-crew'); // 🍽 PICKFEED (?beta=1): feed first, in the same approval
+      const cs = calls(list); const FT = await window.YICPICK.feedTx('sl-crew'); // 🍽 PICKFEED (?beta=1): feed first, in the same approval
       const swBefore = SWB() ? await SWB().snap() : null; // 📡 delivery ids before sending
       say('Waiting for your wallet… check the wallet window and approve (or reject) it there.');
       let res;

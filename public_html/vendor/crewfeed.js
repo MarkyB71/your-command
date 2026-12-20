@@ -172,7 +172,11 @@ ${window.YICAPPROVE.html({ id: 'cf-go', label: 'APPROVE IN WALLET (feed ' + pick
       const a = await account(w);
       if (!a) throw new Error('The wallet did not share an address.');
       if (!sameAddr(a, d.wallet)) throw new Error('That wallet (' + esc(a) + ') is not the one this page is showing. Switch account in your wallet and try again.');
-      const calls = pick.map((r) => ({ contract_address: DISPATCHER, entry_point: 'run_system', calldata: [short('ResupplyFood'), '0x6', '0x5', hex(r.src.id), hex(SLOT), hex(r.give), '0x1', hex(r.c.id)] }));
+      { // 🍽 FOODMAX (?beta=1): set each feed to what the game really allows right now
+        const fl = pick.map((r) => ({ crew: r.c.id, src: r.src.id, give: r.give, r }));
+        if (window.YICFEEDBOX && window.YICFEEDBOX.fit && (await window.YICFEEDBOX.fit(fl)).ok) { pick.forEach((r) => { r.give = 0; }); fl.forEach((f) => { f.r.give = f.give; }); }
+      }
+      const calls = pick.filter((r) => r.give > 0).map((r) => ({ contract_address: DISPATCHER, entry_point: 'run_system', calldata: [short('ResupplyFood'), '0x6', '0x5', hex(r.src.id), hex(SLOT), hex(r.give), '0x1', hex(r.c.id)] }));
       let res;
       if (typeof w.request === 'function') res = await w.request({ type: 'wallet_addInvokeTransaction', params: { calls } });
       else if (w.account && typeof w.account.execute === 'function') res = await w.account.execute(calls.map((c) => ({ contractAddress: c.contract_address, entrypoint: c.entry_point, calldata: c.calldata })));

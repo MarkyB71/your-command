@@ -280,6 +280,7 @@
       if (Date.now() - (k.S.dataAt || 0) > 30 * 60000) errs.push('The game data is over 30 minutes old – press ↻ Check the game again first.');
       cs.forEach((c) => { if (c.e.x.status !== 0) errs.push(k.nm(c.e.b) + ' is no longer idle.'); if (!(c.y > 0) || c.y > c.s[2]) errs.push(k.nm(c.e.b) + ': amount is more than the sample has left.'); });
       if (errs.length) throw new Error('Checked just before sending – nothing was sent:<br>• ' + errs.map(k.esc).join('<br>• '));
+      if (M.feeds && M.feeds.length && window.YICFEEDBOX.fit) await window.YICFEEDBOX.fit(M.feeds); // 🍽 FOODMAX (?beta=1)
       const calls = (M.feeds || []).map((f) => ({ contract_address: k.DISPATCHER, entry_point: 'run_system', calldata: [k.short('ResupplyFood'), '0x6', '0x5', k.hex(f.src), k.hex(k.SLOT), k.hex(f.give), '0x1', k.hex(f.crew)] })).concat(cs.map((c) => {
         const data = [7, c.s[0], c.y, 5, c.e.b.id, c.e.slot, 5, c.st.id, k.SLOT, 1, c.crew.id];
         return { contract_address: k.DISPATCHER, entry_point: 'run_system', calldata: [k.short('ExtractResourceStart'), k.hex(data.length), ...data.map(k.hex)] };

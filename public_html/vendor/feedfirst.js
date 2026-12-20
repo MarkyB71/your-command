@@ -90,5 +90,22 @@
     host.querySelectorAll('[' + attr + ']').forEach((x) => x.addEventListener('change', () => { state[x.getAttribute(attr)] = x.checked; re(); }));
   }
 
-  window.YICFEEDBOX = { FULL, AUTO, pool, will, row, rows, card, wire, isOn };
+  /* 🍽 FOODMAX (Mark, 20 Dec 2026 – ?beta=1: "so we know they are full"): just before the wallet opens, ask the game
+     (foodmax.php simulates the feed – nothing sent) for the most each crew can really take, and set each feed to it.
+     list = [{ crew, src, give }] – changed in place; a crew that can take nothing is taken out of the list.
+     If the check can't be done the page's own amount is kept (with the 0.5% gap). */
+  async function fit(list) {
+    if (!isBeta() || !list || !list.length) return { ok: false };
+    const k = K();
+    try {
+      const r = await fetch('foodmax.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ wallet: k.D().wallet, feeds: list.map((f) => ({ crew: f.crew, src: f.src, slot: k.SLOT, give: f.give })) }) }).then((x) => (x.ok ? x.json() : null));
+      if (!r || !Array.isArray(r.fit) || r.fit.length !== list.length) return { ok: false };
+      const drop = [];
+      r.fit.forEach((x, i) => { if (x.max == null) return; if (x.max > 0) list[i].give = x.max; else drop.push(i); });
+      drop.reverse().forEach((i) => list.splice(i, 1));
+      return { ok: true, fit: r.fit };
+    } catch (e) { return { ok: false }; }
+  }
+
+  window.YICFEEDBOX = { FULL, AUTO, pool, will, row, rows, card, wire, isOn, fit };
 })();

@@ -50,9 +50,10 @@
     return r.html; // nothing when fed or busy – the drop-down line already says so
   }
   const feedCalls = (id) => { const x = PF[id]; return x && x.call ? [x.call] : []; };
-  function feedTx(id) {
-    const k = window.YICDOCK;
-    return feedCalls(id).map((f) => ({ contract_address: k.DISPATCHER, entry_point: 'run_system', calldata: [k.short('ResupplyFood'), '0x6', '0x5', k.hex(f.src), k.hex(k.SLOT), k.hex(f.give), '0x1', k.hex(f.crew)] }));
+  async function feedTx(id) {
+    const k = window.YICDOCK, l = feedCalls(id).map((f) => Object.assign({}, f));
+    if (l.length && window.YICFEEDBOX && window.YICFEEDBOX.fit) await window.YICFEEDBOX.fit(l); // 🍽 FOODMAX (?beta=1)
+    return l.map((f) => ({ contract_address: k.DISPATCHER, entry_point: 'run_system', calldata: [k.short('ResupplyFood'), '0x6', '0x5', k.hex(f.src), k.hex(k.SLOT), k.hex(f.give), '0x1', k.hex(f.crew)] }));
   }
   document.addEventListener('change', (e) => {
     const t = e.target; if (!t || !t.matches || !t.matches('[data-pickfeed]')) return;
