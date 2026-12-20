@@ -622,7 +622,7 @@
     const food = {}; k.onRock().filter(k.isStore).forEach((b) => { food[b.id] = ((k.inv(b) || { contents: [] }).contents || []).reduce((t, c) => t + (c.product === 129 ? c.amount : 0), 0); });
     const feeds = [];
     const FB = window.YICFEEDBOX; // 🍽 shared feed section
-    const fbFood = FB.pool(), fbOne = (c, key) => { const r = FB.row({ c, rock: S.rock, food: fbFood, state: P.feed, key, attr: 'data-feed', noName: isBeta() }); if (r.call) feeds.push(r.call); return r.html; };
+    const fbFood = FB.pool(), fbOne = (c, key) => { const r = FB.row({ c, rock: S.rock, food: fbFood, state: P.feed, key, attr: 'data-feed', noName: true }); if (r.call) feeds.push(r.call); return r.html; };
     const feedM = fbOne(crew, 'm'), feedR = runner && runner.id !== (crew && crew.id) ? fbOne(runner, 'r') : '';
     S.feedCalls = feeds; S.feed = false;
     const tot = S.calls.length + S.startList.length + feeds.length;
@@ -635,8 +635,8 @@
       (Object.keys(W.mine).length ? `<div class="hint">⛏ Mine into ${esc(k.nm(mat))}: ${Object.keys(W.mine).map((p) => esc(k.pname(+p)) + ' ' + k.amt(+p, W.mine[p])).join(', ')}.</div>` : '') +
       (Object.keys(W.fly).length ? `<div class="hint">✈ Fly or buy into ${esc(k.nm(mat))}: ${Object.keys(W.fly).map((p) => esc(k.pname(+p)) + ' ' + k.amt(+p, W.fly[p])).join(', ')} – the 🚀 Cargo bay can load a ship for it.</div>` : '') + '</div>';
     h += `<div class="card"><h2><span class="n">7</span>Crews</h2>` + (cl.length
-      ? `<div class="row"><span class="src" style="min-width:150px">🚚 Does the moves</span>${window.YICPICK.crew({ id: 'pp-crew', list: byM, sel: S.mover, info: (x) => (moves.length ? 'moves ' + (moveSecs(x) ? k.tripTxt(moveSecs(x)) : 'instant') + ' · ' : '') + 'free distance ×' + x.free.toFixed(2) + ' · speed ×' + x.speed.toFixed(2) })}${isBeta() ? feedM : ''}</div>${isBeta() ? '' : feedM}
-<div class="row" style="margin-top:12px"><span class="src" style="min-width:150px">⚙ Runs the processes</span>${window.YICPICK.crew({ id: 'pp-run', list: byP, sel: P.runner, info: (x) => k.BTN[mainBt].toLowerCase() + ' speed ×' + pBonus(x).toFixed(2) })}${isBeta() ? feedR : ''}</div>${isBeta() ? '' : feedR}
+      ? `<div class="row"><span class="src" style="min-width:150px">🚚 Does the moves</span>${window.YICPICK.crew({ id: 'pp-crew', list: byM, sel: S.mover, info: (x) => (moves.length ? 'moves ' + (moveSecs(x) ? k.tripTxt(moveSecs(x)) : 'instant') + ' · ' : '') + 'free distance ×' + x.free.toFixed(2) + ' · speed ×' + x.speed.toFixed(2) })}${feedM}</div>
+<div class="row" style="margin-top:12px"><span class="src" style="min-width:150px">⚙ Runs the processes</span>${window.YICPICK.crew({ id: 'pp-run', list: byP, sel: P.runner, info: (x) => k.BTN[mainBt].toLowerCase() + ' speed ×' + pBonus(x).toFixed(2) })}${feedR}</div>
 <div class="hint">Both must be on this rock. Best picked for you: moves by the total trip time of these moves (free distance and speed, Logistician included), processes by ${esc(k.BTN[mainBt]).toLowerCase()} speed (most of this plan's time). Can be the same crew.</div>`
       : '<div class="src" style="color:var(--red)">None of your crews is on this rock – a crew must be on the rock to move goods or start processes.</div>') + '</div>';
     // TIMES (Mark, 9 Nov): duration with the process crew's speed bonus for that building type, and an estimated finish:

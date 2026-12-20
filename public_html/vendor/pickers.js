@@ -32,18 +32,17 @@
     return sel + (o.feed ? feed({ id: o.id, c: (o.list || []).find((c) => c.id === o.sel), rock: o.feed.rock }) : '');
   }
 
-  /* 🍽 PICKFEED (Mark, 20 Dec 2026 – ?beta=1): "this needs to be a default for all things like this … made once and shared".
+  /* 🍽 PICKFEED (Mark, 20 Dec 2026 – LIVE 20 Dec, tested on ?beta=1): "this needs to be a default for all things like this … made once and shared".
      Any crew picker given feed: { rock } shows the shared feed box (feedfirst.js) for the picked crew under it.
      YICPICK.feedCalls(id) → [the feed] when ticked, else []. Pages using the hub's approve put it in S.feedCalls;
      pages sending their own approval put YICPICK.feedTx(id) at the front of their calls. Ticking the box fires the
      picker's own change event, so the page redraws the same way as picking a crew.
      YICPICK.feed({ id, c, rock }) – the same box without a drop-down (a page that picks the crew for you). */
-  const isBeta = () => !!window.__YICBETA || /[?&]beta=1/.test(location.search);
   const PF = {}, FST = {};
   function feed(o) {
     PF[o.id] = null;
     const FB = window.YICFEEDBOX;
-    if (!isBeta() || !FB || !o.c || !o.rock) return '';
+    if (!FB || !o.c || !o.rock) return '';
     const key = o.id + ':' + o.c.id, r = FB.row({ c: o.c, rock: o.rock, food: FB.pool(), state: FST, key, attr: 'data-pickfeed', compact: true, noName: true });
     const cand = FB.row({ c: o.c, rock: o.rock, food: FB.pool(), state: { [key]: true }, key, attr: 'data-pickfeed', compact: true, noName: true }).call; // the feed if ticked
     PF[o.id] = { key, call: r.call, cand };

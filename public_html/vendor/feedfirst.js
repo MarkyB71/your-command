@@ -15,7 +15,6 @@
   'use strict';
   const K = () => window.YICDOCK;
   const FULL = 0.95, AUTO = 0.6, FOOD = 129;
-  const isBeta = () => !!window.__YICBETA || /[?&]beta=1/.test(location.search);
   const pct = (c) => Math.round(c.food * 100) + '%';
   const freeNow = (c) => K().crewReady(c) <= Date.now() / 1000;
   const isOn = (state, key, c) => (state[key] != null ? !!state[key] : c.food <= AUTO);
@@ -45,11 +44,11 @@
     const k = K(), c = o.c, esc = k.esc, note = o.note || '';
     if (!c) return { html: '', call: null };
     // 🍽 compact (Mark, 20 Dec – ?beta=1 on every page): just a tick box line; nothing when the crew is fed or busy
-    const cpt = o.compact || (isBeta() && o.compact !== false);
+    const cpt = o.compact !== false; // 🍽 compact tick box – LIVE 20 Dec 2026
     if (cpt && (c.food >= FULL || !freeNow(c))) return { html: '', call: null };
     if (c.food >= FULL) return { html: `<div class="src" style="margin:3px 0">✓ <b>${esc(c.name)}</b> is ${pct(c)} fed${note}</div>`, call: null };
     if (!freeNow(c)) return { html: `<div class="src" style="margin:3px 0">${c.fm < 1 ? '⚠ ' : ''}<b>${esc(c.name)}</b> is ${pct(c)} fed${note} · busy until about ${new Date(k.crewReady(c) * 1000).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })} – the game only lets a free crew be fed</div>`, call: null };
-    const fr = o.food(o.rock), need = Math.max(0, Math.floor(c.mates * 1000 * (isBeta() ? 0.995 : 1)) - Math.ceil(c.mates * 1000 * c.food)); // 🍽 FEEDGAP (20 Dec, ?beta=1): stop 0.5% short – the game counts food by ITS clock (block time), which can lag this computer's; a full feed then went a few kg over = E6030 (Skippys Hippies, 4 Dietitians)
+    const fr = o.food(o.rock), need = Math.max(0, Math.floor(c.mates * 1000 * 0.995) - Math.ceil(c.mates * 1000 * c.food)); // 🍽 FEEDGAP (LIVE 20 Dec 2026): stop 0.5% short – only matters if the FOODMAX check below can't be done – the game counts food by ITS clock (block time), which can lag this computer's; a full feed then went a few kg over = E6030 (Skippys Hippies, 4 Dietitians)
     const sid = Object.keys(fr).filter((id) => fr[id] > 0).sort((a, b) => fr[b] - fr[a])[0];
     const src = sid && k.allB().find((b) => b.id === +sid);
     const f = src && need > 0 ? { src: src.id, give: Math.min(need, fr[sid]), crew: c.id } : null;
@@ -90,12 +89,12 @@
     host.querySelectorAll('[' + attr + ']').forEach((x) => x.addEventListener('change', () => { state[x.getAttribute(attr)] = x.checked; re(); }));
   }
 
-  /* 🍽 FOODMAX (Mark, 20 Dec 2026 – ?beta=1: "so we know they are full"): just before the wallet opens, ask the game
+  /* 🍽 FOODMAX (Mark, 20 Dec 2026 – LIVE 20 Dec, tested on ?beta=1: "so we know they are full"): just before the wallet opens, ask the game
      (foodmax.php simulates the feed – nothing sent) for the most each crew can really take, and set each feed to it.
      list = [{ crew, src, give }] – changed in place; a crew that can take nothing is taken out of the list.
      If the check can't be done the page's own amount is kept (with the 0.5% gap). */
   async function fit(list) {
-    if (!isBeta() || !list || !list.length) return { ok: false };
+    if (!list || !list.length) return { ok: false };
     const k = K();
     try {
       const r = await fetch('foodmax.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ wallet: k.D().wallet, feeds: list.map((f) => ({ crew: f.crew, src: f.src, slot: k.SLOT, give: f.give })) }) }).then((x) => (x.ok ? x.json() : null));

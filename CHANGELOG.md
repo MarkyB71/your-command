@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 20 Dec 2026 – 🍽 Feeding crews: every crew drop-down in the Logistics Hub now has a small "Feed first" tick box beside it (plan tracker, Drag & drop, Unload/Fuel a fleet, Fuel/Load a ship too), and Mining, Core samples and the plan builder use the same tidy tick box. Just before your wallet opens the page asks the game exactly how much each crew can take, so they're filled to full and a feed can't go over the limit (no more "E6030 food limit reached").
+
 ## 17 Dec 2026 – ✖ Production › Simple Make: a CLEAR button next to FILL starts step 2 again (what to make, amount and search cleared; the rock stays).
 
 ## 16 Dec 2026 – ⚡ Production: Simple Make is live for everyone (pick the rock, what and how much, and where to put it – the rest is done for you), with a new 🛢 FILL button: the most that fits in the store you put it in, and every input it needs.
