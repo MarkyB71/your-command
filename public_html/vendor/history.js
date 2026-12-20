@@ -142,11 +142,12 @@ export function drawHistory(m,opt){opt=opt||{}; /* opt.into: drawn somewhere els
     cs.addEventListener('change',()=>{S.cat=cs.value;S.show=300;draw()});cr.addEventListener('change',()=>{S.crew=cr.value;S.show=300;draw()});
     q.addEventListener('input',()=>{S.q=q.value;S.show=300;const p=q.selectionStart;draw();const n=m.querySelector('.hl-bar input');n.focus();n.setSelectionRange(p,p)});
     [cs,cr,q].forEach(x=>bar.appendChild(x));
-    const SN=(SINCEB&&opt.into)?seenAt():null,nNew=SN?rows.filter(r=>r.t>SN).length:0;
-    if(SN){const sb=el('button');sb.type='button';sb.textContent='🆕 Since you were last here ('+nNew.toLocaleString()+')';sb.title='Last here '+new Date(SN*1000).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    const ON=SINCEB&&opt.into,SN=ON?seenAt():null,nNew=SN?rows.filter(r=>r.t>SN).length:0;
+    if(ON){const sb=el('button');sb.type='button';sb.textContent='🆕 Since you were last here ('+nNew.toLocaleString()+')';sb.title=!SN?'First visit – from your next visit this shows what is new':'Last here '+new Date(SN*1000).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
       sb.style.cssText='padding:5px 12px;border-radius:6px;border:1px solid #57ff65;cursor:pointer;font-weight:bold;'+(S.since?'background:#1d4626;color:#fff':'background:#14202c;color:#57ff65');
       sb.addEventListener('click',()=>{S.since=!S.since;S.show=300;draw()});bar.appendChild(sb)}
     m.appendChild(bar);
+    if(ON&&!SN&&S.since)m.appendChild(el('div','note','This is your first visit with this button, so there is nothing to compare yet. Next time you come back it shows what happened in between.'));
     if(SN&&S.since){const c={};rows.forEach(r=>{if(r.t>SN){const k=cat(r.n);c[k[0]]=c[k[0]]||[k,0];c[k[0]][1]++}});
       m.appendChild(el('div','note',nNew?'Since '+esc(new Date(SN*1000).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+': '+Object.values(c).sort((a,b)=>b[1]-a[1]).map(([k,n])=>k[2]+' '+n+' '+esc(k[1].toLowerCase())).join(' · '):'Nothing new since you were last here.'))}
     const qq=S.q.trim().toLowerCase();
