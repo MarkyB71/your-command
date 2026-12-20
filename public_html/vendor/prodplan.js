@@ -89,20 +89,26 @@
   function planKeep(plan) { const a = plansGet(), i = a.findIndex((x) => x.id === plan.id); if (i >= 0) { a[i] = plan; plansPut(a); } }
   function savePlan(plan) { const a = plansGet().filter((x) => x.id !== plan.id); a.unshift(plan); plansPut(a.slice(0, 30)); }
   // where each step of a saved plan stands now
-  function planStatus(plan) {
+  // FINSTART (Mark, 20 Dec 2026 – ?beta=1): "finish a plan step and start the next in ONE approval". With o.fin (plan tracker,
+  // test only) a step that's finished but not collected is finished in the approval (ProcessProductsFinish, the building's crew),
+  // its output counted as already in its store (main output in full, by-products at 62.5% like the planner) and its building
+  // counted as free – so the next step can start in the same approval. ss.fin = [{ b, slot, crew, i }]. P.noFin[plan:i] = left out.
+  const FINSTART = /[?&]beta=1\b/.test(location.search);
+  function planStatus(plan, opt) {
     const k = K(), R = k.recipes(), now = Date.now() / 1000;
     const on = k.allB().filter((b) => k.rockOf(b) === plan.rock), byId = (id) => on.find((b) => b.id === +id);
     const mat = byId(plan.mat);
     // each step takes its inputs from its own store: the materials warehouse, or the fuel processing store (26 Nov)
     const pools = {}, poolOf = (b) => { if (!b) return {}; if (!pools[b.id]) { const q = pools[b.id] = {}; (k.inv(b) || { contents: [] }).contents.forEach((c) => { q[c.product] = (q[c.product] || 0) + c.amount; }); } return pools[b.id]; };
     const used = new Set(), doneP = new Set(), runB = {};
+    const fin = [], freed = {}, doFin = !!(opt && opt.fin), fs = (x) => fs(x) || freed[x.id] || 0;
     // ⛔ NOGO (Mark, 14 Dec 2026 – LIVE 14 Dec, tested on ?beta=1): a Calcium plan sat "waiting" for Fluorine with none anywhere on the rock and
     // nothing in the plan making it – "rather than just sitting there not giving any clues". An input with none in ANY store on the
     // rock (or on its way) that no step of the plan makes = the step can't run; later steps that need its output are stuck too.
     const NOGO = true, stuckP = {}, madeAt = {};
     plan.steps.forEach((s2, j) => { if (madeAt[String(s2.p)] == null) madeAt[String(s2.p)] = j; });
     const onRock = (ip) => on.reduce((t, x) => t + ((k.inv(x) || { contents: [] }).contents || []).reduce((u, c) => u + (c.product === +ip ? c.amount : 0), 0) + (((k.S.inc && k.S.inc[x.id]) || []).filter((y) => y[0] === +ip).reduce((u, y) => u + y[1], 0)), 0);
-    return plan.steps.map((st, i) => {
+    const out = plan.steps.map((st, i) => {
       const org = (st.from && byId(st.from)) || mat, pool = poolOf(org);
       const r = R.find((x) => x.name === st.name), pid = k.PID[st.name], bt = r ? k.FBT[r.type] : 0;
       if (pid) {
@@ -127,6 +133,22 @@
       const left = Math.max(0, st.runs - startedRuns);
       const o = { i, st, r, bt, left, runningFin, toCollect, colB, game: starts.some((x) => x.g) };
       if (runningFin) o.s = 'run'; else if (toCollect) o.s = 'collect'; else if (!left) o.s = 'done';
+      // FINSTART: finish it in this approval – then its output is in the store and the building free for the next step
+      if (doFin && o.s === 'collect' && r && !(P.noFin || {})[plan.id + ':' + i]) {
+        o.fin = 1;
+        const dst = st.ship ? null : (byId(st.to) || mat);
+        const seen = new Set();
+        starts.forEach((x) => {
+          const b = byId(x.b); if (!b || seen.has(b.id)) return;
+          const pr = (b.Processors || []).find((q) => q.status === 1 && q.runningProcess === pid && q.finishTime <= now);
+          if (!pr) return; seen.add(b.id);
+          const runs = Math.max(1, +pr.recipeTally || x.runs);
+          fin.push({ b, slot: pr.slot || 1, crew: (b.Control && b.Control.controller && b.Control.controller.id) || 0, i });
+          freed[b.id] = pr.slot || 1;
+          if (dst) { const q = poolOf(dst); Object.keys(r.out).forEach((op) => { q[op] = (q[op] || 0) + (+op === +st.p ? r.out[op] * runs : Math.floor(r.out[op] * runs * 0.625)); }); }
+        });
+        if (!left && fin.some((f) => f.i === i)) doneP.add(String(st.p));
+      }
       if (o.s === 'done') doneP.add(String(st.p));
       if (!left) return o;
       // still running but runs left (Mark, 15 Nov – LIVE 18 Nov): "nothing ready" while a second Bioreactor
@@ -174,12 +196,12 @@
             return k.pname(+ip) + ' ' + k.amt(+ip, tot) + ' in other stores here: ' + hold.slice(0, 2).map(([x, n]) => k.nm(x) + ' ' + k.amt(+ip, n)).join(', ') + (hold.length > 2 ? ' +' + (hold.length - 2) + ' more' : '') + ' – move it to ' + k.nm(org);
           }).filter(Boolean).join(' · ');
         }
-        const pb = can >= 1 && on.filter((x) => x.Building.buildingType === bt && k.freeSlot(x) && !used.has(x.id))[0];
+        const pb = can >= 1 && on.filter((x) => x.Building.buildingType === bt && fs(x) && !used.has(x.id))[0];
         if (pb) {
           const to = st.ship ? { ship: true, id: st.to, slot: 1, Name: { name: 'the ship’s tank' } } : (byId(st.to) || mat);
           used.add(pb.id); Object.keys(r.inp).forEach((ip) => { pool[ip] -= r.inp[ip] * can; });
           o.part = 1; o.why = 'option: start ' + can.toLocaleString('en-GB') + ' of the ' + left.toLocaleString('en-GB') + ' runs now with what’s here';
-          o.start = { i, b: pb, slot: k.freeSlot(pb), r, p: st.p, runs: can, from: org, to };
+          o.start = { i, b: pb, slot: fs(pb), r, p: st.p, runs: can, from: org, to };
           return o;
         }
         if (busy) return o;
@@ -202,7 +224,7 @@
       // The earlier step is done but only part of its output is here – offer to start the runs it covers (unticked), as PARTRUN.
       if (partly.length) {
         const can = Math.min(one.runs, ...Object.keys(r.inp).map((ip) => Math.floor((pool[ip] || 0) / r.inp[ip])));
-        const pb = can >= 1 && on.filter((x) => x.Building.buildingType === bt && k.freeSlot(x) && !used.has(x.id))[0];
+        const pb = can >= 1 && on.filter((x) => x.Building.buildingType === bt && fs(x) && !used.has(x.id))[0];
         if (pb) {
           o.need = lack.slice(0, 3).map((ip) => k.pname(+ip) + ' ' + k.amt(+ip, pool[ip] || 0) + ' of ' + k.amt(+ip, r.inp[ip] * one.runs) + ' in ' + k.nm(org) + ' – ' + k.amt(+ip, r.inp[ip] * one.runs - (pool[ip] || 0)) + ' short').join(', ');
           const to = st.ship ? { ship: true, id: st.to, slot: 1, Name: { name: 'the ship’s tank' } } : (byId(st.to) || mat);
@@ -211,13 +233,13 @@
           o.partTxt = 'option: start now with the ' + k.amt(+lim, pool[lim] || 0) + ' here (' + k.nm(pb) + ')';
           used.add(pb.id); Object.keys(r.inp).forEach((ip) => { pool[ip] -= r.inp[ip] * can; });
           o.part = 1; o.why = 'option: start ' + can.toLocaleString('en-GB') + ' of the ' + left.toLocaleString('en-GB') + ' runs now with what’s here';
-          o.start = { i, b: pb, slot: k.freeSlot(pb), r, p: st.p, runs: can, from: org, to };
+          o.start = { i, b: pb, slot: fs(pb), r, p: st.p, runs: can, from: org, to };
           return o;
         }
       }
       if (partly.length) return nope('short in ' + k.nm(org) + ': ' + partly.map((ip) => k.pname(+ip) + ' ' + k.amt(+ip, pool[ip]) + ' of ' + k.amt(+ip, r.inp[ip] * one.runs)).join(', '));
       if (lack.length) return nope('📡 Confirmation is still crawling here at the speed of light');
-      const b = on.filter((x) => x.Building.buildingType === bt && k.freeSlot(x) && !used.has(x.id))[0];
+      const b = on.filter((x) => x.Building.buildingType === bt && fs(x) && !used.has(x.id))[0];
       if (!b) {
         // the building of that type that frees up first
         { const fin = (x) => Math.min(...(x.Processors || []).filter((q) => q.status === 1).map((q) => q.finishTime || Infinity), Infinity); o.wb = (on.filter((x) => x.Building.buildingType === bt).sort((x, y) => fin(x) - fin(y))[0] || {}).id || 0; }
@@ -227,9 +249,11 @@
       used.add(b.id); Object.keys(r.inp).forEach((ip) => { pool[ip] -= r.inp[ip] * one.runs; });
       if (busy) o.why = 'the other ' + one.runs.toLocaleString('en-GB') + ' runs can start now';
       else o.s = 'ready';
-      o.start = { i, b, slot: k.freeSlot(b), r, p: st.p, runs: one.runs, capTxt: one.capTxt, from: org, to };
+      o.start = { i, b, slot: fs(b), r, p: st.p, runs: one.runs, capTxt: one.capTxt, from: org, to };
       return o;
     });
+    out.fin = fin;
+    return out;
   }
   // NEEDWT (Mark, 7 Dec 2026 – LIVE 7 Dec, tested on ?beta=1): the Runs column shows the weight of each input still needed instead
   const needWt = (x) => { const k = K(), n = x.left || x.st.runs; return Object.keys(x.r.inp).map((ip) => '<span style="white-space:nowrap">' + k.esc(k.pname(+ip)) + ' ' + k.amt(+ip, x.r.inp[ip] * n) + '</span>').join('<br>') + (x.left && x.left < x.st.runs ? '<br><span class="src">still to start</span>' : '') || '–'; };
@@ -247,7 +271,7 @@
     }).join('') + '<div class="hint">Saved in this browser when you approve a plan. Click one to see where it’s up to.</div></div>';
   }
   function trackHTML(plan) {
-    const k = K(), esc = k.esc, S = k.S, ss = planStatus(plan), t = tally(ss);
+    const k = K(), esc = k.esc, S = k.S, ss = planStatus(plan, { fin: FINSTART }), t = tally(ss);
     const on = k.allB().filter((b) => k.rockOf(b) === plan.rock), byId = (id) => on.find((b) => b.id === +id);
     const cl = k.crews(plan.rock);
     { const qf = (c) => !!(window.YICPICK.full && window.YICPICK.full(c)), cur = cl.find((c) => c.id === P.runner); // 🚫 QUEUE FULL (LIVE 8 Dec)
@@ -261,6 +285,7 @@
     const ready = ss.filter((x) => x.start && pick(x)).map((x) => Object.assign(x.start, { crew: P.runner }));
     S.rock = plan.rock; S.calls = []; S.feedCalls = []; S.feed = false; S.mover = P.runner; S.moverObj = runner;
     S.startList = ready;
+    S.finList = ss.fin || []; const nFin = S.finList.length; // FINSTART (?beta=1)
     P.mvPick = P.mvPick || {};
     const mvOn = (x) => !!(x.mv && x.mv.length && P.mvPick[plan.id + ':' + x.i]); // MOVEIN – unticked until chosen
     const fixes = [].concat(...ss.filter((x) => x.fix && x.fix.length).map((x) => x.fix), ...ss.filter(mvOn).map((x) => x.mv));
@@ -292,7 +317,7 @@
         const tick = x.start ? `<input type="checkbox" data-pick="${plan.id}:${x.i}"${pick(x) ? ' checked' : ''} title="${x.part ? 'Tick to start these runs now with what’s here' : 'Start this one'}" style="margin:0 6px 0 0">` : '';
         const c = colOf(x), rs = ` style="box-shadow:inset 4px 0 0 ${c}"`, ss2 = ` style="color:${c}"`;
         const icon = `<b style="color:${c};font-weight:600">${{ done: '✓ done', run: '⚙ running', collect: '✓ finished – collect it in the game', ready: '▶ ready to start', wait: '⏳ waiting' }[x.s] || ''}</b>`;
-        return `<tr${rs}><td>${tick}${x.i + 1}</td><td>${esc(st.name)}</td><td>${esc(k.pname(st.p))}</td><td class="num">${x.r ? needWt(x) : st.runs.toLocaleString('en-GB') + (x.left && x.left < st.runs ? '<br><span class="src">' + x.left.toLocaleString('en-GB') + ' left</span>' : '')}</td><td>${icon}<span${ss2}>${extra}</span>${x.need ? '<br><span class="src" style="color:' + COL.wait + '">' + esc(x.need) + '</span>' : ''}${x.els ? '<br><span class="src">📦 ' + esc(x.els) + '</span>' : ''}${x.mv && x.mv.length ? '<br><span class="ok" data-mvpick="' + plan.id + ':' + x.i + '" style="cursor:pointer" title="Click to ' + (mvOn(x) ? 'leave the move out' : 'add the move to the approval') + '">' + (mvOn(x) ? '☑ ' : '☐ ') + 'option: move ' + esc(x.mv.map((f) => k.amt(f.items[0][0], f.items[0][1]) + ' ' + k.pname(f.items[0][0]) + ' from ' + f.fromName).slice(0, 2).join(', ') + (x.mv.length > 2 ? ' +' + (x.mv.length - 2) + ' more' : '')) + ' into ' + esc(x.mv[0].toName) + '</span>' : ''}${x.none ? '<br><b style="color:#ff4d4d">❌ You don’t have ' + esc(x.none.map(([p2]) => k.pname(p2)).join(', ')) + ' on ' + esc(plan.rock) + ' – fly it in or buy it</b>' : x.blk ? '<br><b style="color:#ff4d4d">⛔ Stuck – step ' + x.blk.step + ' can’t run until you get ' + esc(x.blk.need.join(', ')) + '</b>' : (more || (x.why ? '<br><span class="src"' + ss2 + '>' + esc(x.why) + '</span>' : ''))}${wLink(x)}${cLink(x)}</td></tr>`;
+        return `<tr${rs}><td>${tick}${x.i + 1}</td><td>${esc(st.name)}</td><td>${esc(k.pname(st.p))}</td><td class="num">${x.r ? needWt(x) : st.runs.toLocaleString('en-GB') + (x.left && x.left < st.runs ? '<br><span class="src">' + x.left.toLocaleString('en-GB') + ' left</span>' : '')}</td><td>${icon}<span${ss2}>${extra}</span>${x.need ? '<br><span class="src" style="color:' + COL.wait + '">' + esc(x.need) + '</span>' : ''}${x.els ? '<br><span class="src">📦 ' + esc(x.els) + '</span>' : ''}${x.mv && x.mv.length ? '<br><span class="ok" data-mvpick="' + plan.id + ':' + x.i + '" style="cursor:pointer" title="Click to ' + (mvOn(x) ? 'leave the move out' : 'add the move to the approval') + '">' + (mvOn(x) ? '☑ ' : '☐ ') + 'option: move ' + esc(x.mv.map((f) => k.amt(f.items[0][0], f.items[0][1]) + ' ' + k.pname(f.items[0][0]) + ' from ' + f.fromName).slice(0, 2).join(', ') + (x.mv.length > 2 ? ' +' + (x.mv.length - 2) + ' more' : '')) + ' into ' + esc(x.mv[0].toName) + '</span>' : ''}${x.none ? '<br><b style="color:#ff4d4d">❌ You don’t have ' + esc(x.none.map(([p2]) => k.pname(p2)).join(', ')) + ' on ' + esc(plan.rock) + ' – fly it in or buy it</b>' : x.blk ? '<br><b style="color:#ff4d4d">⛔ Stuck – step ' + x.blk.step + ' can’t run until you get ' + esc(x.blk.need.join(', ')) + '</b>' : (more || (x.why ? '<br><span class="src"' + ss2 + '>' + esc(x.why) + '</span>' : ''))}${wLink(x)}${cLink(x)}${FINSTART && x.s === 'collect' && x.r ? '<br><span class="ok" data-finpick="' + plan.id + ':' + x.i + '" style="cursor:pointer" title="Click to ' + (x.fin ? 'leave it for the game' : 'collect it in this approval') + '">' + (x.fin ? '☑ ' : '☐ ') + 'collect it in this approval' + (x.fin && ss.some((y) => y.start && y.i > x.i) ? ' – the next step starts straight after' : '') + '</span>' : ''}</td></tr>`;
       }).join('') + '</tbody></table>' +
       ((t.ready > 1) ? '<div class="hint">Tick the ready processes you want to start – only those go in the approval.</div>' : '') +
       (ss.some((x) => x.mv && x.mv.length) ? '<div class="hint">“Option: move” – tick to add the move into the materials warehouse to this approval. The process can start once the move is finished in the game.</div>' : '') +
@@ -324,7 +349,7 @@
       ? `<div class="row"><span class="src" style="min-width:150px">⚙ Runs the processes</span>${trunH}</div>`
       : '<div class="src" style="color:var(--red)">None of your crews is on this rock.</div>') +
       (fixes.length ? `<div class="src" style="margin-top:8px">🚚 Move to where the plan needs it:<br>${fixes.map((f) => '• ' + f.items.map(([p2, a2]) => esc(k.pname(p2)) + ' ' + k.amt(p2, a2)).join(', ') + ' from <b>' + esc(f.fromName) + '</b> → <b>' + esc(f.toName) + '</b>').join('<br>')}</div>` : '') +
-      `${window.YICAPPROVE.html({ id: 'pp-tgo', label: ready.length || fixes.length || nFeed ? 'APPROVE IN WALLET (' + [nFeed ? 'feed ' + nFeed : '', fixes.length ? 'move ' + fixes.length : '', ready.length ? 'start ' + ready.length : ''].filter(Boolean).join(' · ') + ')' : 'NOTHING READY TO START YET', can: (ready.length || fixes.length || nFeed) && runner, busy: S.busy, pre: 'Press ↻ Check the game again to update. A process is ready when its inputs are in the materials warehouse and a building is free. ', msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr, style: 'margin-top:10px' })}</div>`;
+      `${window.YICAPPROVE.html({ id: 'pp-tgo', label: ready.length || fixes.length || nFeed || nFin ? 'APPROVE IN WALLET (' + [nFeed ? 'feed ' + nFeed : '', nFin ? 'collect ' + nFin : '', fixes.length ? 'move ' + fixes.length : '', ready.length ? 'start ' + ready.length : ''].filter(Boolean).join(' · ') + ')' : 'NOTHING READY TO START YET', can: (ready.length || fixes.length || nFeed || nFin) && runner, busy: S.busy, pre: 'Press ↻ Check the game again to update. A process is ready when its inputs are in the materials warehouse and a building is free. ', msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr, style: 'margin-top:10px' })}</div>`;
     return h;
   }
 
@@ -1776,6 +1801,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     on('pp-n', 'change', (e) => { P.n = e.target.value; fillFor(); k.render(); });
     on('pp-u', 'change', (e) => { P.unit = e.target.value; k.render(); });
     m.querySelectorAll('[data-pick]').forEach((e) => e.addEventListener('change', () => { P.noStart[e.dataset.pick] = e.checked ? 0 : 1; k.render(); }));
+    m.querySelectorAll('[data-finpick]').forEach((e) => e.addEventListener('click', () => { P.noFin = P.noFin || {}; P.noFin[e.dataset.finpick] = !P.noFin[e.dataset.finpick]; k.render(); })); // FINSTART
     m.querySelectorAll('[data-mvpick]').forEach((e) => e.addEventListener('click', () => { P.mvPick[e.dataset.mvpick] = !P.mvPick[e.dataset.mvpick]; k.render(); }));
     m.querySelectorAll('[data-picktxt]').forEach((e) => e.addEventListener('click', () => { const cb = m.querySelector('[data-pick="' + e.dataset.picktxt + '"]'); if (cb) { cb.checked = !cb.checked; cb.dispatchEvent(new Event('change')); } }));
     m.querySelectorAll('[data-illmine]').forEach((b) => b.addEventListener('click', () => { const n = mineGet(), p = +b.dataset.illmine; if (!n.includes(p)) n.push(p); minePut(n); P.maxTxt = ''; k.render(); }));

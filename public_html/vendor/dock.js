@@ -622,7 +622,8 @@ ${R.map(route).join('')}
         if (t.Building.buildingType === TANK && !TANKOK.has(p)) errs.push(nm(t) + ' is a tank farm and can’t take ' + pname(p) + '.');
       });
     });
-    (S.batchStart || []).forEach((x) => { if (!freeSlot(x.b)) errs.push(nm(x.b) + ' is no longer free.'); });
+    (S.batchStart || []).forEach((x) => { if (!freeSlot(x.b) && !(S.finList || []).some((f) => f.b.id === x.b.id && f.slot === x.slot)) errs.push(nm(x.b) + ' is no longer free.'); });
+    (S.finList || []).forEach((f) => { const q = (f.b.Processors || []).find((p) => (p.slot || 1) === f.slot); if (!q || q.status !== 1 || !(q.finishTime <= Date.now() / 1000)) errs.push(nm(f.b) + ' has already been collected – press ↻ Check the game again.'); });
     return [...new Set(errs)];
   }
   function buildCalls() {
@@ -630,6 +631,8 @@ ${R.map(route).join('')}
     // S.feedCalls: Production can feed both its crews (Mark, 9 Nov – LIVE 9 Nov); otherwise the one S.feedCall
     (S.feedCalls || (S.feed && S.feedCall ? [S.feedCall] : [])).forEach((f) => calls.push({ contract_address: DISPATCHER, entry_point: 'run_system', calldata: [short('ResupplyFood'), '0x6', '0x5', hex(f.src), hex(SLOT), hex(f.give), '0x1', hex(f.crew)] }));
     S.batchDel = []; S.batchStart = [];
+    // FINSTART (Mark 20 Dec – ?beta=1): plan tracker finishes collected steps first, so the next step can start in the same approval
+    (S.finList || []).forEach((f) => { const data = [5, f.b.id, f.slot || 1, 1, f.crew]; calls.push({ contract_address: DISPATCHER, entry_point: 'run_system', calldata: [short('ProcessProductsFinish'), hex(data.length), ...data.map(hex)] }); });
     S.calls.forEach((x) => {
       if (calls.length >= n) return;
       // x.ship: into a ship's cargo hold (Cargo bay, Mark 9 Nov – LIVE 9 Nov): [6, shipId, cargo slot] (SDK 2.8.1, as shipload.js)
@@ -709,7 +712,7 @@ ${R.map(route).join('')}
     if (!m || !S.ok) return;
     if (!S.ready) { m.innerHTML = '<div class="card"><div class="src">Loading your command…</div></div>'; return; }
     // Logistics Bridge (Mark, 9 Nov – LIVE 9 Nov, vendor/hubbridge.js): consoles + viewscreen; the tool is drawn ON the viewscreen
-    S.feedCalls = null; S.srcRock = null; // only Production / Cargo bay (prodplan.js) set these, each time they draw
+    S.feedCalls = null; S.srcRock = null; S.finList = null; // only Production / Cargo bay (prodplan.js) set these, each time they draw
     const LB = window.YICHUBBRIDGE;
     if (LB) { m = LB.screen(m, S, render); if (!m) return; }
     // new Production screen (Mark, 9 Nov – now live, vendor/prodplan.js): rock → what to make + amount → what you need → processes
