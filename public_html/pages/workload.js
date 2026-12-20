@@ -9,8 +9,7 @@
   // window.YIC is only set once app.js has loaded your data, so look it up each time
   const APP = new Proxy({}, { get: (_, k) => window.YIC[k], set: (_, k, v) => ((window.YIC[k] = v), true) });
 
-  // SAMPCOUNT (Mark 20 Dec – ?beta=1): core samples ready to finish go in "Ready to collect" (they were counted as 0)
-  const SBETA = /[?&]beta=1\b/.test(location.search);
+  // SAMPCOUNT (Mark 20 Dec – LIVE 20 Dec, tested on ?beta=1): core samples ready to finish go in "Ready to collect" (they were counted as 0)
   let sampWait = false;
   function drawAlerts(m, redo) {
     const ai = APP.$('#ast').value,
@@ -147,7 +146,7 @@
           );
       }
     });
-    if (SBETA && window.YICFINALL && window.YICFINALL.samples) {
+    if (window.YICFINALL && window.YICFINALL.samples) {
       const sp = window.YICFINALL.samples();
       if (sp) {
         // one row per rock (93 samples would be 93 lines) – cnt makes the card count every sample
