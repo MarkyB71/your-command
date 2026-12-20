@@ -7,11 +7,10 @@
   // window.YIC is only set once app.js has loaded your data, so look it up each time
   const APP = new Proxy({}, { get: (_, k) => window.YIC[k], set: (_, k, v) => ((window.YIC[k] = v), true) });
 
-  // 🔎 ACT (Mark 20 Dec 2026 – ?beta=1): "action buttons on the search results" – each Resources row gets
+  // 🔎 ACT (Mark 20 Dec 2026 – LIVE 20 Dec, tested on ?beta=1): "action buttons on the search results" – each Resources row gets
   // 🏭 Make more (Hub › Production filled in: that product, 100 t, that rock) and 🚚 Load a ship (Hub › Cargo bay on that rock).
   // Both only open the Hub – nothing is sent until you approve there.
-  const ACT = /[?&]beta=1\b/.test(location.search);
-  const hub = (q) => location.pathname + '?' + (ACT ? 'beta=1&' : '') + 'dock=1&' + q;
+  const hub = (q) => location.pathname + '?' + (/[?&]beta=1\b/.test(location.search) ? 'beta=1&' : '') + 'dock=1&' + q;
   const bst = 'display:inline-block;margin:0 6px 0 0;padding:1px 8px;border:1px solid;border-radius:5px;font-size:12px;font-weight:600;text-decoration:none';
   const act = (x) => '<a href="' + APP.esc(hub('mk=' + (+x.p) + '&q=100000&rock=' + encodeURIComponent(x.a))) + '" title="Open Production in the Logistics Hub with ' + APP.esc(APP.pn(x.p)) + ' on ' + APP.esc(x.a) + ' filled in" style="' + bst + ';color:#ffb547;border-color:#ffb547">🏭 Make more</a>' +
     '<a href="' + APP.esc(hub('cargo=' + encodeURIComponent(x.a))) + '" title="Open the Cargo bay on ' + APP.esc(x.a) + ' to load it onto a ship" style="' + bst + ';color:#57d5ff;border-color:#57d5ff">🚚 Load a ship</a>';
@@ -133,7 +132,7 @@
     h += sec(
       'Resources',
       prod.length,
-      [['Product'], ['Asteroid'], ['Amount', 1], ['In buildings']].concat(ACT ? [['Do something']] : []),
+      [['Product'], ['Asteroid'], ['Amount', 1], ['In buildings']].concat([['Do something']]),
       prod.map(
         (x) =>
           '<tr><td>' +
@@ -145,7 +144,7 @@
           APP.fq(x.p, x.amt) +
           '</td><td class="cls" style="white-space:normal">' +
           APP.esc(x.bs.join(', ')) +
-          '</td>' + (ACT ? '<td style="white-space:nowrap">' + act(x) + '</td>' : '') + '</tr>',
+          '</td><td style="white-space:nowrap">' + act(x) + '</td></tr>',
       ),
     );
     h += sec(
