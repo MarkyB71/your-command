@@ -52,6 +52,12 @@
     const tick = isOn(o.state, o.key, c);
     if (f) fr[sid] -= f.give;
     const head = c.fm < 1 ? '⚠ ' + esc(c.name) + ' is hungry – slower.' : esc(c.name) + ' is ' + pct(c) + ' fed.';
+    // compact (Mark, 20 Dec – crew picker ?beta=1): just a tick box beside the drop-down, no box, no in-game link
+    if (o.compact) return {
+      call: f && tick ? f : null,
+      html: f ? `<label style="margin:0 0 0 10px;white-space:nowrap" title="${k.tonnes(f.give)} Food from ${esc(k.nm(src))}"><input type="checkbox" ${o.attr}="${esc(String(o.key))}"${tick ? ' checked' : ''}> 🍽 Feed first <span class="src">(${k.tonnes(f.give)} Food)</span></label>`
+        : `<span class="src" style="margin-left:10px">No Food on ${esc(o.rock)}</span>`
+    };
     return {
       call: f && tick ? f : null,
       html: `<div style="margin:6px 0;padding:8px 12px;border-radius:8px;background:#3fd68a12;border:1px solid #3fd68a55"><div style="color:var(--amber);margin-bottom:4px">${head}${note ? ' ' + note.replace(/^ · /, '') : ''}</div>` +
