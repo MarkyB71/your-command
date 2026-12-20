@@ -49,7 +49,7 @@
     if (cpt && (c.food >= FULL || !freeNow(c))) return { html: '', call: null };
     if (c.food >= FULL) return { html: `<div class="src" style="margin:3px 0">✓ <b>${esc(c.name)}</b> is ${pct(c)} fed${note}</div>`, call: null };
     if (!freeNow(c)) return { html: `<div class="src" style="margin:3px 0">${c.fm < 1 ? '⚠ ' : ''}<b>${esc(c.name)}</b> is ${pct(c)} fed${note} · busy until about ${new Date(k.crewReady(c) * 1000).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })} – the game only lets a free crew be fed</div>`, call: null };
-    const fr = o.food(o.rock), need = Math.max(0, c.mates * 1000 - Math.ceil(c.mates * 1000 * c.food));
+    const fr = o.food(o.rock), need = Math.max(0, Math.floor(c.mates * 1000 * (isBeta() ? 0.995 : 1)) - Math.ceil(c.mates * 1000 * c.food)); // 🍽 FEEDGAP (20 Dec, ?beta=1): stop 0.5% short – the game counts food by ITS clock (block time), which can lag this computer's; a full feed then went a few kg over = E6030 (Skippys Hippies, 4 Dietitians)
     const sid = Object.keys(fr).filter((id) => fr[id] > 0).sort((a, b) => fr[b] - fr[a])[0];
     const src = sid && k.allB().find((b) => b.id === +sid);
     const f = src && need > 0 ? { src: src.id, give: Math.min(need, fr[sid]), crew: c.id } : null;

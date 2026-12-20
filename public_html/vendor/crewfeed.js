@@ -68,7 +68,7 @@
         // minus current food (max x food ratio). Our earlier time-based sum went over the game's limit
         // below 50% food (E6030: food limit reached), which cancels the whole approval (fixed 10 Nov 2026)
         const max = c.roster.length * 1000;
-        const need = Math.max(0, max - Math.ceil(max * c.food));
+        const need = Math.max(0, Math.floor(max * ((!!window.__YICBETA || /[?&]beta=1/.test(location.search)) ? 0.995 : 1)) - Math.ceil(max * c.food)); // 🍽 FEEDGAP (?beta=1) – see feedfirst.js
         const list = (stock[c.ast] || []).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
         if (need <= 0) row.why = 'full';
         else if (!list.length) row.why = stock[c.ast] ? 'Food on ' + c.ast + ' all used above' : 'no Food on ' + c.ast;
