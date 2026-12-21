@@ -18,7 +18,7 @@
   'use strict';
   const K = () => window.YICDOCK, Y = () => window.YIC || {};
   const DRILL = 175, SAMPLE_SECS = 3600;
-  const M = { feed: {}, done: {}, rock: '', res: 0, pick: {}, rsel: {}, crew: {}, fin: {}, busy: false, msg: '', msgErr: false, samp: null, sampAt: 0, err: '', ab: {} };
+  const M = { feed: {}, done: {}, rock: '', res: 0, pick: {}, rsel: {}, crew: {}, fin: {}, busy: false, msg: '', msgErr: false, samp: null, sampAt: 0, err: '', ab: {}, hiMin: 50 };
   const now = () => Date.now() / 1000;
   // 💾 Saved sets (Mark, 30 Nov: "set it up once and just select that when I need water") – LIVE 30 Nov 2026 (Mark).
   // A named set = the asteroid, the ticked extractors and each one's resource, kept in this browser (localStorage yicCoreSets).
@@ -38,6 +38,7 @@
   // 48 samples worked (27 Nov), so a cap on new samples per approval; the rest stay ticked for the next one.
   const MAXTAKE = 100; // was 40 – Mark 9 Dec 19:35 "increase … to 100"
   const lotIdx = (id) => Math.floor(id / 4294967296);
+  const HIB = /[?&]beta=1\b/.test(location.search); // ⭐ HIGHAB test switch
 
   function loadSamples(force) {
     const d = K().D() || {};
@@ -198,7 +199,7 @@
     });
     if (rows.length) {
       const n0 = ready.length || going.length ? 2 : 1;
-      h += `<div class="card"><h2><span class="n">${n0}</span>Take new samples (${rows.length} extractor lot${rows.length === 1 ? '' : 's'})</h2><div class="row" style="gap:8px;margin:0 0 8px"><button type="button" class="dk-shipbtn" id="cs-all" style="cursor:pointer">Select all</button><button type="button" class="dk-shipbtn" id="cs-none" style="cursor:pointer">Clear selected</button>${rows.some((r) => r.e.planned) ? `<button type="button" class="dk-shipbtn" id="cs-plan" style="cursor:pointer">🏗 Planned only (${rows.filter((r) => r.e.planned).length})</button>` : ''}</div><table><thead><tr><th></th><th>Extractor lot</th><th>Sample for</th><th>Core Drill from</th><th>Crew</th></tr></thead><tbody>` +
+      h += `<div class="card"><h2><span class="n">${n0}</span>Take new samples (${rows.length} extractor lot${rows.length === 1 ? '' : 's'})</h2><div class="row" style="gap:8px;margin:0 0 8px"><button type="button" class="dk-shipbtn" id="cs-all" style="cursor:pointer">Select all</button><button type="button" class="dk-shipbtn" id="cs-none" style="cursor:pointer">Clear selected</button>${HIB ? `<span class="row" style="gap:4px;align-items:center"><button type="button" class="dk-shipbtn" id="cs-hi" style="cursor:pointer" title="Tick only the lots where the resource picked in “Sample for” is at least this abundant – unticks the rest">⭐ High abundance (${rows.filter((r) => r.ab * 100 >= M.hiMin).length})</button><span class="src">at least</span><input id="cs-himin" type="number" min="1" max="100" step="1" value="${M.hiMin}" style="width:62px"><span class="src">%</span></span>` : ''}${rows.some((r) => r.e.planned) ? `<button type="button" class="dk-shipbtn" id="cs-plan" style="cursor:pointer">🏗 Planned only (${rows.filter((r) => r.e.planned).length})</button>` : ''}</div><table><thead><tr><th></th><th>Extractor lot</th><th>Sample for</th><th>Core Drill from</th><th>Crew</th></tr></thead><tbody>` +
         rows.map((x) => `<tr><td><input type="checkbox" data-cpick="${x.key}"${M.pick[x.key] ? ' checked' : ''}></td>` +
           `<td><b>${esc(k.nm(x.e.b))}</b><div class="src">${esc(x.e.rock)} · lot ${x.e.lot} · ${x.e.planned ? '<span style="color:var(--cyan)">🏗 ' + (x.e.planned === 2 ? 'being built' : 'planned') + '</span>' : x.e.idle ? '<span style="color:var(--amber)">idle</span>' : 'still mining'}${window.YICSTK ? window.YICSTK('Core sample ' + (x.r ? k.pname(x.r) + ' ' : '') + 'on lot ' + x.e.lot + ' (' + k.nm(x.e.b) + ')', x.e.rock, '') : ''}</div>${x.e.left.length ? `<div class="src" style="white-space:normal;max-width:460px">Sample to mine: ${(() => { const g = {}; x.e.left.forEach((r) => { const o = g[r[1]] = g[r[1]] || [0, 0]; o[0] += r[2]; o[1]++; }); return Object.keys(g).map((p) => esc(k.pname(+p)) + ' ' + k.tonnes(g[p][0]) + (g[p][1] > 1 ? ' (' + g[p][1] + ' samples)' : '')).join(', '); })()}</div>` : ''}${x.e.taking.length ? `<div class="src">Sample being taken: ${x.e.taking.map((r) => esc(k.pname(r[1]))).join(', ')}</div>` : ''}${x.e.res[0] ? `<div class="src" style="color:var(--cyan)">Richest here: <b>${esc(k.pname(x.e.res[0][0]))}</b> ${(x.e.res[0][1] * 100).toFixed(0)}%</div>` : ''}</td>` +
           `<td>${x.e.res.length ? `<select data-cres="${x.key}">${x.e.res.map(([p, v]) => `<option value="${p}"${p === x.r ? ' selected' : ''}>${esc(k.pname(p))} · ${(v * 100).toFixed(v < 0.1 ? 1 : 0)}%${p === x.e.last ? ' (last time)' : ''}</option>`).join('')}</select>` : '<span class="src">no resource scan for this rock</span>'}</td>` +
@@ -256,6 +257,10 @@
     if (q('#cs-all')) q('#cs-all').addEventListener('click', () => { rows.forEach((r) => { M.pick[r.key] = true; }); re(); });
     // (Mark, 9 Dec 19:30 – LIVE 9 Dec) "pick just the planned extractors" – ticks the planned / being-built ones, unticks the rest
     if (q('#cs-plan')) q('#cs-plan').addEventListener('click', () => { rows.forEach((r) => { M.pick[r.key] = !!r.e.planned; }); re(); });
+    // ⭐ HIGHAB (Mark 21 Dec – ?beta=1): "an option to pick … extractors with high abundance" – ticks lots where the resource in
+    // "Sample for" is at least M.hiMin % (default 50, typed in the box beside it), unticks the rest
+    if (q('#cs-hi')) q('#cs-hi').addEventListener('click', () => { rows.forEach((r) => { M.pick[r.key] = r.ab * 100 >= M.hiMin; }); re(); });
+    if (q('#cs-himin')) q('#cs-himin').addEventListener('change', (e) => { const v = Math.round(+e.target.value); M.hiMin = v >= 1 && v <= 100 ? v : 50; re(); });
     if (q('#cs-none')) q('#cs-none').addEventListener('click', () => { rows.forEach((r) => { M.pick[r.key] = false; }); re(); });
     const go = q('#cs-go'); if (go) go.addEventListener('click', () => { if (!M.busy) send(); });
   }
