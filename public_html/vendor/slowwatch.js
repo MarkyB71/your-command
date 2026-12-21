@@ -22,7 +22,7 @@
   // heartbeat (any browser): a 100 ms tick that arrives late means the page was busy running code
   let last = performance.now();
   setInterval(() => { const n = performance.now(), gap = n - last - 100; last = n;
-    if (gap >= MIN) { list.unshift(new Date().toLocaleTimeString('en-GB') + ' – heartbeat: page busy ~' + Math.round(gap) + ' ms'); try { console.log('[slowwatch] heartbeat gap', Math.round(gap)); } catch (x) {} show(); } }, 100);
+    if (gap >= MIN && !document.hidden) { list.unshift(new Date().toLocaleTimeString('en-GB') + ' – heartbeat: page busy ~' + Math.round(gap) + ' ms'); try { console.log('[slowwatch] heartbeat gap', Math.round(gap)); } catch (x) {} show(); } }, 100);
   const start = () => { if (document.body) show(); else setTimeout(start, 200); }; start();
   if (LOAF) try {
     new PerformanceObserver((l) => {
