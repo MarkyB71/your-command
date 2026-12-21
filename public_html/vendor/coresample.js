@@ -62,6 +62,21 @@
   const ABK = 'sk_lotab'; let abSaveT = 0;
   try { Object.assign(M.ab, JSON.parse(localStorage.getItem(ABK) || '{}') || {}); } catch (e) {}
   const abSave = () => { clearTimeout(abSaveT); abSaveT = setTimeout(() => { try { localStorage.setItem(ABK, JSON.stringify(M.ab)); } catch (e) {} }, 1000); };
+  // ⛏ SITE (Mark, 21 Dec 2026 – used by the plan tracker on ?beta=1): the best lots of yours on a rock for one resource –
+  // the best planned / being-built extractor site and the best built one, with the biggest sample ready to mine there.
+  // null while the samples and the maths are still loading (the page redraws when they're in).
+  function one(ast, lot, r) {
+    const y = Y(), c = celestial(ast); if (!c || !y.ABM) return 0;
+    const k = ast + '_' + lot + '_' + r;
+    if (M.ab[k] == null) { const n = y.ABM.lotCount(ast), v = y.ABM.lotOne ? y.ABM.lotOne(ast, c.abundances, r, n, lot) : (y.ABM.lotsFor(ast, c.abundances, r, n)[lot] || 0); M.ab[k] = Math.round((+v || 0) * 1e4) / 1e4; abSave(); }
+    return M.ab[k] || 0;
+  }
+  function sites(rock, r) {
+    if (!M.samp || !Y().ABM) { if (!M.err && !M.siteLd) { M.siteLd = true; Promise.all([loadSamples(), loadMaths()]).finally(() => { M.siteLd = false; if (M.samp && Y().ABM) K().render(); }); } return null; }
+    const l = list().filter((e) => e.rock === rock).map((e) => ({ b: e.b, lot: e.lot, planned: e.planned, idle: e.idle, ab: one(e.ast, e.lot, r), samp: Math.max(0, ...e.left.filter((x) => x[1] === r).map((x) => x[2])) })).filter((e) => e.ab > 0.0005);
+    const top = (a) => a.sort((x, y) => y.ab - x.ab || y.samp - x.samp)[0] || null;
+    return { site: top(l.filter((e) => e.planned)), built: top(l.filter((e) => !e.planned)) };
+  }
   function lotRes(ast, lot) {
     const y = Y(), c = celestial(ast); if (!c || !y.ABM) return [];
     const all = y.ABM.abundances(c.abundances), n = y.ABM.lotCount(ast), out = [];
@@ -360,5 +375,5 @@
       say(/reject|cancel|abort|denied|User/i.test(t) && !/Checked just before/.test(t) ? 'Cancelled in the wallet – nothing was changed.' : 'Not sent: ' + (/^Checked just before/.test(t) ? t : K().esc(t)), true);
     }
   }
-  window.YICCORE = { render, count, load: () => Promise.all([loadSamples(), loadMaths()]), plan: () => ({ finish: (M.fcalls || []).slice(), take: (M.calls || []).map((c) => ({ lot: c.e.lot, ent: c.e.ent, rock: c.e.rock, res: c.r, drillFrom: c.st.id, crew: c.crew.id, crewName: c.crew.name })) }) };
+  window.YICCORE = { render, count, sites, load: () => Promise.all([loadSamples(), loadMaths()]), plan: () => ({ finish: (M.fcalls || []).slice(), take: (M.calls || []).map((c) => ({ lot: c.e.lot, ent: c.e.ent, rock: c.e.rock, res: c.r, drillFrom: c.st.id, crew: c.crew.id, crewName: c.crew.name })) }) };
 })();

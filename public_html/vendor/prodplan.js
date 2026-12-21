@@ -297,6 +297,26 @@
       return `<div class="dkp-t${t.done === n ? ' fin' : ''}" style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><a href="#" data-track="${esc(pl.id)}" style="flex:1;color:inherit;text-decoration:none"><b>${esc(k.pname(pl.p))}</b> ${k.amt(pl.p, pl.qty)} · ${esc(pl.rock)}<div class="src" style="margin-top:2px">${bits.join(' · ')}</div></a><button type="button" data-ppforget="${esc(pl.id)}" title="Forget this plan" style="min-width:0;flex:none">✕</button></div>`;
     }).join('') + '<div class="hint">Saved in this browser when you approve a plan. Click one to see where it’s up to.</div></div>';
   }
+  // ⛏ SITE (Mark, 21 Dec 2026 – ?beta=1): his Habitation Module plan was 186 t short of Graphite and the best lot for it (26%) was a
+  // PLANNED extractor – "show that there is a site to mine but it's not built yet. That might make the player build the extractor".
+  // For each raw resource the steps still to start need, that the plan doesn't make and the whole rock is short of
+  // (deliveries counted): the best planned site, when it beats every extractor already built there. YICCORE.sites (coresample.js).
+  function siteHTML(plan, ss) {
+    if (!isBeta() || !window.YICCORE || !window.YICCORE.sites) return '';
+    const k = K(), esc = k.esc, on = k.allB().filter((b) => k.rockOf(b) === plan.rock), made = new Set(plan.steps.map((s) => +s.p)), need = {};
+    ss.forEach((x) => { if (x.r && x.left && x.s !== 'done') Object.keys(x.r.inp).forEach((ip) => { if (+ip <= 22 && !made.has(+ip)) (need[ip] = need[ip] || { q: 0, st: x.i + 1, nm: x.st.name }).q += x.r.inp[ip] * x.left; }); });
+    const has = (ip) => on.reduce((t, b) => t + ((k.inv(b) || { contents: [] }).contents || []).reduce((u, c) => u + (c.product === +ip ? c.amount : 0), 0) + k.incoming(b, +ip), 0);
+    const pc = (v) => (v * 100).toFixed(v < 0.1 ? 1 : 0) + '%';
+    const L = Object.keys(need).map((ip) => {
+      const sh = need[ip].q - has(ip); if (!(sh > 0)) return '';
+      const s = window.YICCORE.sites(plan.rock, +ip); if (!s || !s.site || (s.built && s.built.ab >= s.site.ab)) return '';
+      const t = s.site, link = window.GL && window.GL.on() ? window.GL('/building/' + t.b.id, 'Open this site in the game') : ' <a href="https://game.influenceth.io/building/' + t.b.id + '" target="influencegame" rel="noopener" style="color:var(--cyan)" title="Open this site in the game">in game ↗</a>';
+      return `<div style="margin-top:4px"><b style="color:#ffd94f">⛏ ${esc(k.pname(+ip))} – ${k.amt(+ip, sh)} short on ${esc(plan.rock)}</b> <span class="src">(step ${need[ip].st}, ${esc(need[ip].nm)})</span><br>` +
+        `You have a better site for it: <b>lot ${t.lot.toLocaleString('en-GB')}</b>, ${pc(t.ab)} ${esc(k.pname(+ip))}. The extractor is ${t.planned === 2 ? 'still being built' : '<b>planned but not built yet</b>'}.${link}` +
+        `<br><span class="src">${t.samp > 0 ? '🧪 A ' + k.amt(+ip, t.samp) + ' core sample is ready there.' : '🧪 No ' + esc(k.pname(+ip)) + ' core sample there yet.'} ${s.built ? 'Your best built extractor for it here is on ' + pc(s.built.ab) + '.' : 'None of your built extractors here can mine it.'}</span></div>`;
+    }).filter(Boolean);
+    return L.length ? '<div style="margin-top:10px;padding:8px 10px;border:1px solid #ffd94f;border-radius:6px;background:rgba(255,217,79,.07)">' + L.join('') + '</div>' : '';
+  }
   function trackHTML(plan) {
     const k = K(), esc = k.esc, S = k.S, ss = planStatus(plan, { fin: true }), t = tally(ss);
     const on = k.allB().filter((b) => k.rockOf(b) === plan.rock), byId = (id) => on.find((b) => b.id === +id);
@@ -360,6 +380,7 @@
       `<div class="row"><button type="button" class="dk-shipbtn" id="pp-back" style="cursor:pointer">← All plans / new plan</button><span class="src">Planned ${esc(whenTxt(plan.made / 1000))} · materials in ${esc(byId(plan.mat) ? k.nm(byId(plan.mat)) : '?')}</span></div>` +
       (`<div class="dkp-sum" style="margin-top:10px">${sumBox(t.done, 'done', COL.done)}${sumBox(t.run, 'running', COL.run)}${firstC ? sumBox(t.col, 'to collect' + wGL('/building/' + firstC.colB, 'Open ' + k.nm(byId(firstC.colB)) + ' in the game to collect it'), COL.collect) : sumBox(t.col, 'to collect', COL.collect)}${sumBox(t.ready, 'ready now', COL.ready)}${firstW && byId(firstW.wb) ? sumBox(t.wait, 'waiting' + wGL('/building/' + firstW.wb, 'Open ' + k.nm(byId(firstW.wb)) + ' in the game'), COL.wait) : sumBox(t.wait, 'waiting', COL.wait)}</div>`) +
       (ss.some((x) => x.none) ? `<div style="margin-top:10px;padding:8px 10px;border:1px solid #ff4d4d;border-radius:6px;background:rgba(255,77,77,.08)"><b style="color:#ff4d4d">⛔ This plan can’t finish yet.</b> You don’t have ${ss.filter((x) => x.none).map((x) => x.none.map(([p2, n2]) => '<b>' + esc(k.pname(p2)) + '</b> (' + k.amt(p2, n2) + ' needed for step ' + (x.i + 1) + ')').join(', ')).join(', ')} anywhere on ${esc(plan.rock)}, and nothing in this plan makes it. Fly it in or buy it – the 🚀 Cargo bay can load a ship for it – and the plan carries on from there.</div>` : '') +
+      siteHTML(plan, ss) +
       `<table style="margin-top:10px"><thead><tr><th>#</th><th>Process</th><th>Makes</th><th class="num">Needs</th><th>Status</th></tr></thead><tbody>` +
       ss.map((x) => {
         const st = x.st, b = x.start && x.start.b;
