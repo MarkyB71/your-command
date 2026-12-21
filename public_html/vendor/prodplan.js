@@ -99,6 +99,12 @@
     // each step takes its inputs from its own store: the materials warehouse, or the fuel processing store (26 Nov)
     const pools = {}, poolOf = (b) => { if (!b) return {}; if (!pools[b.id]) { const q = pools[b.id] = {}; (k.inv(b) || { contents: [] }).contents.forEach((c) => { q[c.product] = (q[c.product] || 0) + c.amount; }); } return pools[b.id]; };
     const used = new Set(), doneP = new Set(), runB = {};
+    // 📬 ARRIVED (Mark, 21 Dec 2026 – ?beta=1): his Habitation Module plan said "57.2 t more needed" and offered to move more Ammonia,
+    // when his moves had already arrived and only needed accepting. Deliveries into a step's own store now count towards what it
+    // needs: arrived ones say "accept them" (Finish all), ones still travelling say when they get here, and neither is offered
+    // as a move again. Each delivery is shared out once, step by step. arrOf(store) = { product: { a: arrived, w: on the way, t } }
+    const ARRIVED = isBeta(), arrs = {};
+    const arrOf = (b) => { if (!arrs[b.id]) { const q = arrs[b.id] = {}; (k.S.incList || []).forEach((d) => { if (d[4][0] !== 5 || d[4][1] !== b.id) return; d[5].forEach((c) => { const e = q[c[0]] = q[c[0]] || { a: 0, w: 0, t: 0 }; if (d[2] > now) { e.w += c[1]; e.t = Math.max(e.t, d[2]); } else e.a += c[1]; }); }); } return arrs[b.id]; };
     const fin = [], freed = {}, doFin = !!(opt && opt.fin), fs = (x) => k.freeSlot(x) || freed[x.id] || 0;
     // ⛔ NOGO (Mark, 14 Dec 2026 – LIVE 14 Dec, tested on ?beta=1): a Calcium plan sat "waiting" for Fluorine with none anywhere on the rock and
     // nothing in the plan making it – "rather than just sitting there not giving any clues". An input with none in ANY store on the
@@ -167,6 +173,18 @@
       // WFD (Mark, 23 Nov – now live): leave out inputs whose own step is already done – "waiting for Pump, Computer"
       // with Computer done. If only done ones are short, say they haven't reached the materials store yet.
       const lackW = lack.filter((ip) => !doneP.has(String(ip)));
+      const miss = {}; lack.forEach((ip) => { miss[ip] = Math.max(0, r.inp[ip] * one.runs - (pool[ip] || 0)); });
+      if (ARRIVED && lack.length) {
+        o.arr = []; o.way = [];
+        lack.forEach((ip) => {
+          const e = arrOf(org)[ip]; if (!e) return;
+          const a = Math.min(e.a, miss[ip]); if (a > 0) { e.a -= a; miss[ip] -= a; o.arr.push([+ip, a]); }
+          const w = Math.min(e.w, miss[ip]); if (w > 0) { e.w -= w; miss[ip] -= w; o.way.push([+ip, w, e.t]); }
+        });
+        // everything it's short of has arrived – accepting it is all that's left to do
+        if (!lack.some((ip) => miss[ip] > 0) && !o.way.length) { o.arrAll = 1; o.wb = org.id; return o; }
+      }
+      const short = lackW.filter((ip) => miss[ip] > 0); // still needed after what's arrived / on its way
       if (NOGO && !busy && lackW.length) {
         const none = lackW.filter((ip) => madeAt[String(ip)] == null && !(onRock(ip) > 0));
         const blk = lackW.filter((ip) => stuckP[String(ip)]);
@@ -181,17 +199,17 @@
       // always say how much more of each input is still needed for the rest
       if (lackW.length) {
         const can = Math.min(one.runs, ...Object.keys(r.inp).map((ip) => Math.floor((pool[ip] || 0) / r.inp[ip])));
-        o.need = lackW.slice(0, 3).map((ip) => k.pname(+ip) + ' ' + k.amt(+ip, pool[ip] || 0) + ' of ' + k.amt(+ip, r.inp[ip] * one.runs) + ' here – ' + k.amt(+ip, r.inp[ip] * one.runs - (pool[ip] || 0)) + ' more needed').join(', ');
+        o.need = short.slice(0, 3).map((ip) => k.pname(+ip) + ' ' + k.amt(+ip, pool[ip] || 0) + ' of ' + k.amt(+ip, r.inp[ip] * one.runs) + ' here – ' + k.amt(+ip, miss[ip]) + ' more needed').join(', ');
         // ELSEWHERE (Mark, 8 Dec 2026 – LIVE 8 Dec, tested on ?beta=1): "how do I tell what warehouse this production is using?" – new Olivine had gone
         // to another warehouse. Say how much of each missing input sits in the rock's OTHER stores: a total, the two biggest, "+N more".
         {
           // MOVEIN (Mark, 8 Dec – LIVE 8 Dec, tested on ?beta=1): "can we add the option to move in there as well?" – an unticked option to move
           // what's still needed (biggest stores first) into the materials warehouse in the same approval
           o.mv = [];
-          o.els = lackW.slice(0, 3).map((ip) => {
+          o.els = short.slice(0, 3).map((ip) => {
             const hold = on.filter((x) => x.id !== org.id && k.isStore(x)).map((x) => [x, ((k.inv(x) || { contents: [] }).contents || []).reduce((t, c) => t + (c.product === +ip ? c.amount : 0), 0)]).filter((y) => y[1] > 0).sort((a, b) => b[1] - a[1]);
             if (!hold.length) return '';
-            let want = Math.max(0, r.inp[ip] * one.runs - (pool[ip] || 0));
+            let want = miss[ip];
             hold.forEach(([x, n]) => { const a = Math.min(n, want); if (a > 0) { want -= a; o.mv.push({ from: x.id, to: org.id, items: [[+ip, a]], fromName: k.nm(x), toName: k.nm(org) }); } });
             const tot = hold.reduce((t, y) => t + y[1], 0);
             return k.pname(+ip) + ' ' + k.amt(+ip, tot) + ' in other stores here: ' + hold.slice(0, 2).map(([x, n]) => k.nm(x) + ' ' + k.amt(+ip, n)).join(', ') + (hold.length > 2 ? ' +' + (hold.length - 2) + ' more' : '') + ' – move it to ' + k.nm(org);
@@ -208,16 +226,18 @@
         if (busy) return o;
       }
       // NEEDWT (Mark, 7 Dec 2026 – LIVE 7 Dec, tested on ?beta=1): "runs can be misleading" – say how much is there of how much is needed
+      if (lackW.length && !short.length) return nope(''); // the rest is on its way – the 🚚 line says when
       if (lackW.length) return nope('waiting for ' + lackW.slice(0, 3).map((ip) => k.pname(+ip) + ' – ' + k.amt(+ip, pool[ip] || 0) + ' of ' + k.amt(+ip, r.inp[ip] * one.runs) + ' here').join(', ') + (lackW.length > 3 ? '…' : ''));
       // COMMS (Mark, 23 Nov – now live): a bit of fun – the step is done, the game just hasn't told us yet
       // Mark (24 Nov): still showing 10+ minutes after accepting – some of it may be there but not enough. Say how much.
       // Mark (24 Nov): "maybe it delivered them to another location?" – look in the rock's other buildings and say where
       const elsewhere = [];
-      lack.forEach((ip) => on.forEach((x) => { if (x.id === org.id) return; const n = ((k.inv(x) || { contents: [] }).contents || []).filter((c) => c.product === +ip).reduce((t, c) => t + c.amount, 0); if (n > 0) elsewhere.push([ip, x, n]); }));
+      if (lack.length && !lack.some((ip) => miss[ip] > 0)) return nope(''); // ARRIVED: all on its way
+      lack.filter((ip) => miss[ip] > 0).forEach((ip) => on.forEach((x) => { if (x.id === org.id) return; const n = ((k.inv(x) || { contents: [] }).contents || []).filter((c) => c.product === +ip).reduce((t, c) => t + c.amount, 0); if (n > 0) elsewhere.push([ip, x, n]); }));
       if (elsewhere.length) {
         o.wb = elsewhere[0][1].id;
         // FXB (Mark, 24 Nov – now live): "can't it now tell me to move them?" – offer the move in the approval
-        { const want = {}; lack.forEach((ip) => { want[ip] = Math.max(0, r.inp[ip] * one.runs - (pool[ip] || 0)); });
+        { const want = {}; lack.forEach((ip) => { want[ip] = miss[ip]; });
           o.fix = []; elsewhere.forEach(([ip, x, n]) => { const a = Math.min(n, want[ip]); if (a > 0) { want[ip] -= a; o.fix.push({ from: x.id, to: org.id, items: [[+ip, a]], fromName: k.nm(x), toName: k.nm(org) }); } }); }
         return nope('found it: ' + elsewhere.slice(0, 3).map(([ip, x, n]) => k.pname(+ip) + ' ' + k.amt(+ip, n) + ' in ' + k.nm(x)).join(', ') + ' – move it to ' + k.nm(org)); }
       const partly = lack.filter((ip) => (pool[ip] || 0) > 0);
@@ -227,7 +247,7 @@
         const can = Math.min(one.runs, ...Object.keys(r.inp).map((ip) => Math.floor((pool[ip] || 0) / r.inp[ip])));
         const pb = can >= 1 && on.filter((x) => x.Building.buildingType === bt && fs(x) && !used.has(x.id))[0];
         if (pb) {
-          o.need = lack.slice(0, 3).map((ip) => k.pname(+ip) + ' ' + k.amt(+ip, pool[ip] || 0) + ' of ' + k.amt(+ip, r.inp[ip] * one.runs) + ' in ' + k.nm(org) + ' – ' + k.amt(+ip, r.inp[ip] * one.runs - (pool[ip] || 0)) + ' short').join(', ');
+          o.need = lack.filter((ip) => miss[ip] > 0).slice(0, 3).map((ip) => k.pname(+ip) + ' ' + k.amt(+ip, pool[ip] || 0) + ' of ' + k.amt(+ip, r.inp[ip] * one.runs) + ' in ' + k.nm(org) + ' – ' + k.amt(+ip, miss[ip]) + ' short').join(', ');
           const to = st.ship ? { ship: true, id: st.to, slot: 1, Name: { name: 'the ship’s tank' } } : (byId(st.to) || mat);
           // shorter green line (Mark, 8 Dec: "a little complex to read"): the amount here of what runs short, and the building
           const lim = lack.slice().sort((a2, b2) => (pool[a2] || 0) / r.inp[a2] - (pool[b2] || 0) / r.inp[b2])[0];
@@ -289,7 +309,7 @@
             const e = w.find((z) => z.nm === nm); const q = y.r.inp[ip] * y.left; if (e) e.q += q; else w.push({ nm, q }); });
         });
       });
-      const rockHas = (ip) => on.reduce((t, b) => t + ((k.inv(b) || { contents: [] }).contents || []).reduce((u, c) => u + (c.product === +ip ? c.amount : 0), 0), 0);
+      const rockHas = (ip) => on.reduce((t, b) => t + ((k.inv(b) || { contents: [] }).contents || []).reduce((u, c) => u + (c.product === +ip ? c.amount : 0), 0) + (isBeta() ? k.incoming(b, +ip) : 0), 0); // ARRIVED: deliveries not accepted yet are on the rock too
       const mine = new Set(plan.steps.map((y) => String(y.p)));
       ss.forEach((x) => {
         if (!x.r || !x.left || x.s === 'done') return;
@@ -344,7 +364,11 @@
         const tick = x.start ? `<input type="checkbox" data-pick="${plan.id}:${x.i}"${pick(x) ? ' checked' : ''} title="${x.part ? 'Tick to start these runs now with what’s here' : 'Start this one'}" style="margin:0 6px 0 0">` : '';
         const c = colOf(x), rs = ` style="box-shadow:inset 4px 0 0 ${c}"`, ss2 = ` style="color:${c}"`;
         const icon = `<b style="color:${c};font-weight:600">${{ done: '✓ done', run: '⚙ running', collect: '✓ finished – collect it in the game', ready: '▶ ready to start', wait: '⏳ waiting' }[x.s] || ''}</b>`;
-        return `<tr${rs}><td>${tick}${x.i + 1}</td><td>${esc(st.name)}</td><td>${esc(k.pname(st.p))}</td><td class="num">${x.r ? needWt(x) : st.runs.toLocaleString('en-GB') + (x.left && x.left < st.runs ? '<br><span class="src">' + x.left.toLocaleString('en-GB') + ' left</span>' : '')}</td><td>${icon}<span${ss2}>${extra}</span>${x.need ? '<br><span class="src" style="color:' + COL.wait + '">' + esc(x.need) + '</span>' : ''}${x.els ? '<br><span class="src">📦 ' + esc(x.els) + '</span>' : ''}${x.mv && x.mv.length ? '<br><span class="ok" data-mvpick="' + plan.id + ':' + x.i + '" style="cursor:pointer" title="Click to ' + (mvOn(x) ? 'leave the move out' : 'add the move to the approval') + '">' + (mvOn(x) ? '☑ ' : '☐ ') + 'option: move ' + esc(x.mv.map((f) => k.amt(f.items[0][0], f.items[0][1]) + ' ' + k.pname(f.items[0][0]) + ' from ' + f.fromName).slice(0, 2).join(', ') + (x.mv.length > 2 ? ' +' + (x.mv.length - 2) + ' more' : '')) + ' into ' + esc(x.mv[0].toName) + '</span>' : ''}${x.none ? '<br><b style="color:#ff4d4d">❌ You don’t have ' + esc(x.none.map(([p2]) => k.pname(p2)).join(', ')) + ' on ' + esc(plan.rock) + ' – fly it in or buy it</b>' : x.blk ? '<br><b style="color:#ff4d4d">⛔ Stuck – step ' + x.blk.step + ' can’t run until you get ' + esc(x.blk.need.join(', ')) + '</b>' : (more || (x.why ? '<br><span class="src"' + ss2 + '>' + esc(x.why) + '</span>' : ''))}${x.shr || ''}${wLink(x)}${cLink(x)}${x.s === 'collect' && x.r ? '<br><span class="ok" data-finpick="' + plan.id + ':' + x.i + '" style="cursor:pointer" title="Click to ' + (x.fin ? 'leave it for the game' : 'collect it in this approval') + '">' + (x.fin ? '☑ ' : '☐ ') + 'collect it in this approval' + (x.fin && x.finDel ? ' – it goes to ' + esc(x.finDel) + ' as a delivery, so the next step can start once that’s accepted' : x.fin && ss.some((y) => y.start && y.i > x.i) ? ' – the next step starts straight after' : '') + '</span>' : ''}</td></tr>`;
+        // 📬 ARRIVED: accept what's here / when the rest lands
+        const list = (l) => esc(l.map(([p2, n2]) => k.pname(p2) + ' ' + k.amt(p2, n2)).join(', '));
+        const arr = (x.arr && x.arr.length ? '<br><span class="src" style="color:' + COL.collect + '">📬 Arrived, not accepted yet: ' + list(x.arr) + '</span>' + finBtn() : '') +
+          (x.way && x.way.length ? '<br><span class="src" style="color:' + COL.run + '">🚚 On its way: ' + list(x.way) + ' – here by ' + esc(whenTxt(Math.max(...x.way.map((w) => w[2])))) + '</span>' : '');
+        return `<tr${rs}><td>${tick}${x.i + 1}</td><td>${esc(st.name)}</td><td>${esc(k.pname(st.p))}</td><td class="num">${x.r ? needWt(x) : st.runs.toLocaleString('en-GB') + (x.left && x.left < st.runs ? '<br><span class="src">' + x.left.toLocaleString('en-GB') + ' left</span>' : '')}</td><td>${icon}<span${ss2}>${extra}</span>${arr}${x.need ? '<br><span class="src" style="color:' + COL.wait + '">' + esc(x.need) + '</span>' : ''}${x.els ? '<br><span class="src">📦 ' + esc(x.els) + '</span>' : ''}${x.mv && x.mv.length ? '<br><span class="ok" data-mvpick="' + plan.id + ':' + x.i + '" style="cursor:pointer" title="Click to ' + (mvOn(x) ? 'leave the move out' : 'add the move to the approval') + '">' + (mvOn(x) ? '☑ ' : '☐ ') + 'option: move ' + esc(x.mv.map((f) => k.amt(f.items[0][0], f.items[0][1]) + ' ' + k.pname(f.items[0][0]) + ' from ' + f.fromName).slice(0, 2).join(', ') + (x.mv.length > 2 ? ' +' + (x.mv.length - 2) + ' more' : '')) + ' into ' + esc(x.mv[0].toName) + '</span>' : ''}${x.none ? '<br><b style="color:#ff4d4d">❌ You don’t have ' + esc(x.none.map(([p2]) => k.pname(p2)).join(', ')) + ' on ' + esc(plan.rock) + ' – fly it in or buy it</b>' : x.blk ? '<br><b style="color:#ff4d4d">⛔ Stuck – step ' + x.blk.step + ' can’t run until you get ' + esc(x.blk.need.join(', ')) + '</b>' : (more || (x.why ? '<br><span class="src"' + ss2 + '>' + esc(x.why) + '</span>' : ''))}${x.shr || ''}${wLink(x)}${cLink(x)}${x.s === 'collect' && x.r ? '<br><span class="ok" data-finpick="' + plan.id + ':' + x.i + '" style="cursor:pointer" title="Click to ' + (x.fin ? 'leave it for the game' : 'collect it in this approval') + '">' + (x.fin ? '☑ ' : '☐ ') + 'collect it in this approval' + (x.fin && x.finDel ? ' – it goes to ' + esc(x.finDel) + ' as a delivery, so the next step can start once that’s accepted' : x.fin && ss.some((y) => y.start && y.i > x.i) ? ' – the next step starts straight after' : '') + '</span>' : ''}</td></tr>`;
       }).join('') + '</tbody></table>' +
       ((t.ready > 1) ? '<div class="hint">Tick the ready processes you want to start – only those go in the approval.</div>' : '') +
       (ss.some((x) => x.mv && x.mv.length) ? '<div class="hint">“Option: move” – tick to add the move into the materials warehouse to this approval. The process can start once the move is finished in the game.</div>' : '') +
