@@ -955,7 +955,12 @@
       if (changed) k.render();
     }).catch(() => { C.busy = false; });
   }
+  // ⏱ SLOWTIME (Mark 21 Dec – ?beta=1 only, to find the pause on first opening Production): times the slow-looking
+  // parts of a Production draw and shows them in a small grey line at the bottom (and the console). Remove once found.
+  const TMB = /[?&]beta=1\b/.test(location.search); let TM = null;
+  const tm = (n, fn) => { if (!TM) return fn(); const t = performance.now(); try { return fn(); } finally { TM[n] = (TM[n] || 0) + performance.now() - t; } };
   function render(m, mode) {
+    if (TMB) TM = { _t0: performance.now(), _n: (TM && TM._n || 0) + 1 };
     const k = K();
     const cargo = mode === 'ship'; // Cargo bay (Mark, 9 Nov): same steps 1–3 on the rock to make it on, then load a ship with what's left to fly in
     if (!k) return;
@@ -1020,10 +1025,10 @@
     // step 10 (now live): a saved plan open → show where it's up to; otherwise the list of plans goes above step 1
     P.snap = null;
     if (!cargo && window.YICPRODTRACK) { P.track = window.YICPRODTRACK; window.YICPRODTRACK = null; }
-    if (!cargo && P.track) { const pl = myPlans().find((x) => x.id === P.track); if (pl) return finish(m, trackHTML(pl)); P.track = ''; }
+    if (!cargo && P.track) { const pl = myPlans().find((x) => x.id === P.track); if (pl) return finish(m, tm('plan tracker', () => trackHTML(pl))); P.track = ''; }
     const types = new Set(k.onRock().map((b) => b.Building.buildingType));
     const canHere = (p) => k.recipes().some((r) => r.out[p] && !/Unbundling/.test(r.name) && types.has(k.FBT[r.type]));
-    const prods = products();
+    const prods = tm('product list', products);
     const f = P.find.trim().toLowerCase();
     // search by input or process too (Mark, 13 Nov – now live): "Pyroxene" also finds what's made FROM it,
     // e.g. Sodium Chromate from Pyroxene Acid Leaching. via(p) = the matching process, shown on the button.
@@ -1037,7 +1042,7 @@
     const qty = P.p ? Math.max(0, bulk ? Math.round((+P.q || 0) * UNITS[P.unit]) : Math.ceil(+P.q || 0)) : 0;
 
     const simple = !cargo && SIMPLE();
-    let h = !cargo ? plansListHTML() + modeBarHTML() : '';
+    let h = !cargo ? tm('plans list', plansListHTML) + modeBarHTML() : '';
     if (!cargo && !simple) h += msetHTML();
     if (cargo) h += cmodeBar();
     h += `<div class="card"><h2><span class="n">1</span>${cargo ? 'Rock to make it on' : 'Rock'}</h2>${cargo ? '<div class="src" style="margin-bottom:8px">The rock where you’ll make it. The ship brings what this rock is missing here.</div>' : ''}${window.YICPICK.rock({ id: 'pp-rock', list: rl, sel: S.rock })}</div>`;
@@ -1053,7 +1058,7 @@
     const hTop = h; // ⚡ Simple Make keeps cards 1–2 and adds its own
 
     if (P.p && qty > 0) {
-      const W = work(P.p, fsh ? Math.min(qty, fRoom) : qty);
+      const W = tm('working it out', () => work(P.p, fsh ? Math.min(qty, fRoom) : qty));
       P.stkW = { W, qty }; // for 🗒️ Sticky
       if (!W.steps.length) {
         h += `<div class="card"><h2><span class="n">3</span>What you need</h2><div class="src" style="color:var(--red)">✗ ${esc(k.pname(P.p))} can’t be made on ${esc(S.rock)}` +
@@ -1729,6 +1734,9 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
   function finish(m, h) {
     const k = K(), S = k.S;
     m.innerHTML = h;
+    if (TM) { const tot = performance.now() - TM._t0, bits = Object.keys(TM).filter((x) => x[0] !== '_').map((x) => x + ' ' + Math.round(TM[x]) + ' ms');
+      const d = document.createElement('div'); d.className = 'src'; d.style.cssText = 'margin-top:8px;opacity:.7'; d.textContent = '⏱ test only – draw ' + TM._n + ' took ' + Math.round(tot) + ' ms' + (bits.length ? ' (' + bits.join(', ') + ')' : '');
+      m.appendChild(d); try { console.log('[prodplan timing]', d.textContent); } catch (e) {} TM = null; }
     const sh = m.querySelector('#pp-ship');
     if (sh && P.shipItems) cargoPanel(sh, P.shipItems);
     const on = (id, ev, fn) => { const e = m.querySelector('#' + id); if (e) e.addEventListener(ev, fn); };
