@@ -7,14 +7,14 @@
   if (!/[?&]beta=1\b/.test(location.search)) return;
   const LOAF = !!(window.PerformanceObserver && (PerformanceObserver.supportedEntryTypes || []).includes('long-animation-frame'));
   const MIN = 300, list = [];
-  let box = null;
+  let box = null, hid = false;
   const short = (u) => String(u || '').replace(/^.*\//, '').replace(/\?.*$/, '') || 'page';
   function show() {
-    if (!box) {
+    if (!box || !box.isConnected) {
       box = document.createElement('div');
       box.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:2147483647;max-width:560px;max-height:40vh;overflow:auto;background:rgba(10,14,20,.92);color:#cfd8e3;border:1px solid #4a5868;border-radius:8px;padding:6px 10px;font:12px/1.4 system-ui,sans-serif';
       box.title = 'Test only – click to hide';
-      box.addEventListener('click', () => { box.remove(); box = null; });
+      box.addEventListener('click', () => { box.remove(); box = null; hid = true; });
       document.body.appendChild(box);
     }
     box.innerHTML = '<b>⏱ test only – watching for freezes' + (LOAF ? '' : ' (simple check – this browser can’t name the script)') + '. Click to hide.</b><br>' + (list.length ? list.slice(0, 12).join('<br>') : 'Nothing caught yet.');
@@ -22,8 +22,9 @@
   // heartbeat (any browser): a 100 ms tick that arrives late means the page was busy running code
   let last = performance.now();
   setInterval(() => { const n = performance.now(), gap = n - last - 100; last = n;
-    if (gap >= MIN && !document.hidden) { list.unshift(new Date().toLocaleTimeString('en-GB') + ' – heartbeat: page busy ~' + Math.round(gap) + ' ms'); try { console.log('[slowwatch] heartbeat gap', Math.round(gap)); } catch (x) {} show(); } }, 100);
+    if (gap >= MIN && !document.hidden) { hid = false; list.unshift(new Date().toLocaleTimeString('en-GB') + ' – heartbeat: page busy ~' + Math.round(gap) + ' ms'); try { console.log('[slowwatch] heartbeat gap', Math.round(gap)); } catch (x) {} show(); } }, 100);
   const start = () => { if (document.body) show(); else setTimeout(start, 200); }; start();
+  setInterval(() => { if (!hid && (!box || !box.isConnected)) show(); }, 3000); // the page rebuilds itself after loading
   if (LOAF) try {
     new PerformanceObserver((l) => {
       l.getEntries().forEach((e) => {
