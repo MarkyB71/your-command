@@ -84,7 +84,7 @@
   }
   // Processes started in the game (Mark, 28 Nov 2026 – LIVE, tested on ?beta=1): "does it check if the process was already started in game?" – it didn't:
   // only starts sent from here counted. Now a processor on the plan's rock running this step's process, that finishes after
-  // the plan was made and isn't one of the plan's own starts, counts as started in the game (runs = its recipeTally, else
+  // the plan was made and isn't one of the plan's own starts, counts as started in the game (runs = the game's own count, else
   // the runs still left). Saved into the plan (g: 1) so it stays counted after it's collected.
   function planKeep(plan) { const a = plansGet(), i = a.findIndex((x) => x.id === plan.id); if (i >= 0) { a[i] = plan; plansPut(a); } }
   function savePlan(plan) { const a = plansGet().filter((x) => x.id !== plan.id); a.unshift(plan); plansPut(a.slice(0, 30)); }
@@ -103,7 +103,7 @@
     // when his moves had already arrived and only needed accepting. Deliveries into a step's own store now count towards what it
     // needs: arrived ones say "accept them" (Finish all), ones still travelling say when they get here, and neither is offered
     // as a move again. Each delivery is shared out once, step by step. arrOf(store) = { product: { a: arrived, w: on the way, t } }
-    const RUNC = isBeta(), jobRuns = (q) => (RUNC && +q.recipes > 0 ? Math.max(1, Math.floor(+q.recipes + 0.01)) : +q.recipeTally || 0); // runs in a job (stored as a decimal, e.g. 0.99999)
+    const jobRuns = (q) => (+q.recipes > 0 ? Math.max(1, Math.floor(+q.recipes + 0.01)) : 0); // runs in a job (stored as a decimal, e.g. 0.99999)
     const ARRIVED = isBeta(), arrs = {};
     const arrOf = (b) => { if (!arrs[b.id]) { const q = arrs[b.id] = {}; (k.S.incList || []).forEach((d) => { if (d[4][0] !== 5 || d[4][1] !== b.id) return; d[5].forEach((c) => { const e = q[c[0]] = q[c[0]] || { a: 0, w: 0, t: 0 }; if (d[2] > now) { e.w += c[1]; e.t = Math.max(e.t, d[2]); } else e.a += c[1]; }); }); } return arrs[b.id]; };
     const fin = [], freed = {}, doFin = !!(opt && opt.fin), fs = (x) => k.freeSlot(x) || freed[x.id] || 0;
@@ -119,10 +119,10 @@
       if (pid) {
         const mine = plan.started[i] || []; let had = mine.reduce((t, x) => t + x.runs, 0);
         let add = 0, fixed = false;
-        // RUNCOUNT (21 Dec 2026 – ?beta=1): the game calls a job's run count "recipes", not recipeTally – so any job seen in the
+        // RUNCOUNT (LIVE 21 Dec 2026, tested on ?beta=1): the game calls a job's run count "recipes", not recipeTally – so any job seen in the
         // game counted as ALL the runs left (a 25-run leaching job hid 2,031 runs). Counts already saved are put right
         // while the job is still in its building. Only jobs found in the game (g: 1) – the plan's own starts are right.
-        if (RUNC) mine.forEach((x) => { if (!x.g) return; const b = byId(x.b), q = b && (b.Processors || []).find((y) => y.status === 1 && y.runningProcess === pid && y.finishTime === x.f), n = q ? jobRuns(q) : 0; if (n && n < x.runs) { x.runs = n; fixed = true; } });
+        mine.forEach((x) => { if (!x.g) return; const b = byId(x.b), q = b && (b.Processors || []).find((y) => y.status === 1 && y.runningProcess === pid && y.finishTime === x.f), n = q ? jobRuns(q) : 0; if (n && n < x.runs) { x.runs = n; fixed = true; } });
         if (fixed) had = mine.reduce((t, x) => t + x.runs, 0);
         on.forEach((b) => (b.Processors || []).forEach((q) => {
           if (q.status !== 1 || q.runningProcess !== pid || !(q.finishTime > plan.made / 1000)) return;
@@ -297,12 +297,12 @@
       return `<div class="dkp-t${t.done === n ? ' fin' : ''}" style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><a href="#" data-track="${esc(pl.id)}" style="flex:1;color:inherit;text-decoration:none"><b>${esc(k.pname(pl.p))}</b> ${k.amt(pl.p, pl.qty)} · ${esc(pl.rock)}<div class="src" style="margin-top:2px">${bits.join(' · ')}</div></a><button type="button" data-ppforget="${esc(pl.id)}" title="Forget this plan" style="min-width:0;flex:none">✕</button></div>`;
     }).join('') + '<div class="hint">Saved in this browser when you approve a plan. Click one to see where it’s up to.</div></div>';
   }
-  // ⛏ SITE (Mark, 21 Dec 2026 – ?beta=1): his Habitation Module plan was 186 t short of Graphite and the best lot for it (26%) was a
+  // ⛏ SITE (Mark, 21 Dec 2026 – LIVE 21 Dec, tested on ?beta=1): his Habitation Module plan was 186 t short of Graphite and the best lot for it (26%) was a
   // PLANNED extractor – "show that there is a site to mine but it's not built yet. That might make the player build the extractor".
   // For each raw resource the steps still to start need, that the plan doesn't make and the whole rock is short of
   // (deliveries counted): the best planned site, when it beats every extractor already built there. YICCORE.sites (coresample.js).
   function siteHTML(plan, ss) {
-    if (!isBeta() || !window.YICCORE || !window.YICCORE.sites) return '';
+    if (!window.YICCORE || !window.YICCORE.sites) return '';
     const k = K(), esc = k.esc, on = k.allB().filter((b) => k.rockOf(b) === plan.rock), made = new Set(plan.steps.map((s) => +s.p)), need = {};
     ss.forEach((x) => { if (x.r && x.left && x.s !== 'done') Object.keys(x.r.inp).forEach((ip) => { if (+ip <= 22 && !made.has(+ip)) (need[ip] = need[ip] || { q: 0, st: x.i + 1, nm: x.st.name }).q += x.r.inp[ip] * x.left; }); });
     const has = (ip) => on.reduce((t, b) => t + ((k.inv(b) || { contents: [] }).contents || []).reduce((u, c) => u + (c.product === +ip ? c.amount : 0), 0) + k.incoming(b, +ip), 0);

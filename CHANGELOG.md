@@ -2,6 +2,10 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 21 Dec 2026 – 📋 Plan tracker: ⛏ when a plan is short of something you can mine, a yellow box shows your better planned extractor site for it, even if it's not built yet.
+
+## 21 Dec 2026 – 📋 Plan tracker: a job you started in the game now counts only the runs it's really doing, so the rest of the step is still offered.
+
 ## 21 Dec 2026 – ⛏ Mining: the Asteroid list now shows rocks where every extractor is busy, greyed out with why.
 
 ## 21 Dec 2026 – ⛏ Mining: "All go into" and "All use crew" set Into and Crew on every row at once.

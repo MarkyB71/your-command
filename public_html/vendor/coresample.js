@@ -62,7 +62,7 @@
   const ABK = 'sk_lotab'; let abSaveT = 0;
   try { Object.assign(M.ab, JSON.parse(localStorage.getItem(ABK) || '{}') || {}); } catch (e) {}
   const abSave = () => { clearTimeout(abSaveT); abSaveT = setTimeout(() => { try { localStorage.setItem(ABK, JSON.stringify(M.ab)); } catch (e) {} }, 1000); };
-  // ⛏ SITE (Mark, 21 Dec 2026 – used by the plan tracker on ?beta=1): the best lots of yours on a rock for one resource –
+  // ⛏ SITE (Mark, 21 Dec 2026 – LIVE 21 Dec, used by the plan tracker): the best lots of yours on a rock for one resource –
   // the best planned / being-built extractor site and the best built one, with the biggest sample ready to mine there.
   // null while the samples and the maths are still loading (the page redraws when they're in).
   function one(ast, lot, r) {
