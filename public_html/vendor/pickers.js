@@ -63,7 +63,9 @@
   });
   function rock(o) {
     return `<select id="${o.id}">` + (o.all ? `<option value="">${esc(o.all)}</option>` : '') +
-      (o.list || []).map((r) => `<option value="${esc(r)}"${r === o.sel ? ' selected' : ''}>${esc(r)}${o.info ? esc(o.info(r)) : ''}</option>`).join('') + '</select>';
+      (o.list || []).map((r) => `<option value="${esc(r)}"${r === o.sel ? ' selected' : ''}>${esc(r)}${o.info ? esc(o.info(r)) : ''}</option>`).join('') +
+      // o.off = [[rock, why]]: shown greyed out, can't be picked (Mark 21 Dec: "show it but make it not selectable")
+      (o.off || []).map(([r, why]) => `<option value="" disabled>${esc(r)}${why ? ' – ' + esc(why) : ''}</option>`).join('') + '</select>';
   }
 
   window.YICPICK = { crew, rock, crewLine, full, feed, feedCalls, feedTx };
