@@ -91,9 +91,8 @@
       `<span class="src" style="margin-left:10px">All use crew</span><select id="mn-allcr"><option value="">– pick a crew for every row –</option><option value="auto">Auto (each row picks)</option>${[...cr.values()].sort((a, c) => a.name.localeCompare(c.name)).map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>`;
   }
 
-  // 🪨 ROFF (Mark 21 Dec – ?beta=1): TRCS CMS was missing from the Asteroid list (all its extractors busy) – "show it but make
+  // 🪨 ROFF (Mark 21 Dec – LIVE 21 Dec): TRCS CMS was missing from the Asteroid list (all its extractors busy) – "show it but make
   // it not selectable". Rocks with a built extractor but nothing to restart are listed greyed out, with why.
-  const ROFF = /[?&]beta=1\b/.test(location.search);
   function busyRocks(rl) {
     const k = K(), have = new Set(rl), o = {};
     k.allB().forEach((b) => { if (!b.Building || b.Building.status !== 3 || !(b.Extractors || []).length) return; const r = k.rockOf(b); if (!r || have.has(r)) return;
@@ -121,7 +120,7 @@
     const ready = M.res ? ready0.filter((e) => e.samples.some((s) => s[1] === M.res)) : ready0;
     let h = (SW ? SW.card('mine') : '') + `<div class="card"><h2><span class="n">⛏</span>Restart mining</h2><div class="src">Idle extractors that have a core sample with yield left on the same lot. Each one mines everything left in its sample, as long as the storage has room – change the amount if you want less.</div>` +
       (M.err ? `<div class="src" style="color:var(--red);margin-top:8px">${esc(M.err)}</div>` : '') +
-      ((rl.length > 1 || (ROFF && busyRocks(rl).length)) ? `<div class="row" style="margin-top:10px"><span class="src">Asteroid</span>${window.YICPICK.rock({ id: 'mn-rock', list: rl, sel: M.rock, all: 'All asteroids', off: ROFF ? busyRocks(rl) : [] })}</div>` : '') +
+      ((rl.length > 1 || busyRocks(rl).length) ? `<div class="row" style="margin-top:10px"><span class="src">Asteroid</span>${window.YICPICK.rock({ id: 'mn-rock', list: rl, sel: M.rock, all: 'All asteroids', off: busyRocks(rl) })}</div>` : '') +
       (rlist.length ? `<div class="row" style="margin-top:10px"><span class="src">Resource</span><select id="mn-res"><option value="0">All resources</option>${rlist.map((p) => `<option value="${p}"${p === M.res ? ' selected' : ''}>${esc(k.pname(p))} · ${rc[p]} extractor${rc[p] === 1 ? '' : 's'}</option>`).join('')}</select></div>` : '') +
       SS().html() + '</div>';
     if (done.length) h += `<div class="card"><div class="src" style="color:var(--amber)">⏳ ${done.length} extractor${done.length > 1 ? 's have' : ' has'} finished but not been collected: ${done.map((e) => '<b>' + esc(k.nm(e.b)) + '</b> (' + esc(e.rock) + ')' + (window.GL && window.GL.on() ? window.GL('/building/' + e.b.id, 'Open this extractor in the game to finish it') : ' <a href="https://game.influenceth.io/building/' + e.b.id + '" target="influencegame" rel="noopener" style="color:var(--cyan)" title="Open this extractor in the game to finish it">in game ↗</a>')).join(', ')}. Finish ${done.length > 1 ? 'them' : 'it'} in the game first, then ↻ Check the game again.</div></div>`;
