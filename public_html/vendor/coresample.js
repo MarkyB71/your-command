@@ -58,12 +58,17 @@
   // the asteroid's scanned abundances, or null
   function celestial(ast) { const a = ((K().D() || {}).owned || []).find((x) => x.id === ast); const c = a && a.Celestial; return c && c.abundances && (c.scanStatus || 0) >= 4 ? c : null; }
   // resources on a lot, richest first: [[resource, fraction 0–1], …]
+  // ABSAVE (Mark 21 Dec): the Core samples page took ~5.8 s each time – every lot's resource mix was worked out again.
+  // A lot's abundances never change, so they're kept in this browser (sk_lotab) and only new lots are worked out.
+  const ABK = 'sk_lotab'; let abSaveT = 0;
+  try { Object.assign(M.ab, JSON.parse(localStorage.getItem(ABK) || '{}') || {}); } catch (e) {}
+  const abSave = () => { clearTimeout(abSaveT); abSaveT = setTimeout(() => { try { localStorage.setItem(ABK, JSON.stringify(M.ab)); } catch (e) {} }, 1000); };
   function lotRes(ast, lot) {
     const y = Y(), c = celestial(ast); if (!c || !y.ABM) return [];
     const all = y.ABM.abundances(c.abundances), n = y.ABM.lotCount(ast), out = [];
     Object.keys(all).map(Number).filter((r) => all[r] > 0).forEach((r) => {
       // one lot at a time (abund.js lotOne, added 27 Nov) – a whole-rock lotsFor per resource is too slow on big rocks
-      const k = ast + '_' + lot + '_' + r; if (M.ab[k] == null) M.ab[k] = y.ABM.lotOne ? y.ABM.lotOne(ast, c.abundances, r, n, lot) : (y.ABM.lotsFor(ast, c.abundances, r, n)[lot] || 0);
+      const k = ast + '_' + lot + '_' + r; if (M.ab[k] == null) { const v0 = y.ABM.lotOne ? y.ABM.lotOne(ast, c.abundances, r, n, lot) : (y.ABM.lotsFor(ast, c.abundances, r, n)[lot] || 0); M.ab[k] = Math.round((+v0 || 0) * 1e4) / 1e4; abSave(); }
       const v = M.ab[k] || 0; if (v > 0.0005) out.push([r, v]);
     });
     return out.sort((a, b) => b[1] - a[1]);
