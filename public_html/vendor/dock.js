@@ -699,7 +699,8 @@ ${R.map(route).join('')}
   // KEEPY (Mark 9 Dec – LIVE 10 Dec): a redraw (e.g. after the 📡 Sent watcher's quiet game check) jumped the viewscreen back
   // to the top. Keep the viewscreen's and the Hub's scroll place across every redraw. A click that means to go to the
   // top (console buttons) still sets scrollTop = 0 after this.
-  function render() {
+  function render() { return (window.YICTIME || ((n, f) => f()))('whole Hub draw', renderT); }
+  function renderT() {
     const sc = document.querySelector('#dk-ov .lb-scr'), ov = document.getElementById('dk-ov'), y = sc ? sc.scrollTop : 0, oy = ov ? ov.scrollTop : 0;
     const r = render0();
     const sc2 = document.querySelector('#dk-ov .lb-scr');
@@ -714,15 +715,15 @@ ${R.map(route).join('')}
     // Logistics Bridge (Mark, 9 Nov – LIVE 9 Nov, vendor/hubbridge.js): consoles + viewscreen; the tool is drawn ON the viewscreen
     S.feedCalls = null; S.srcRock = null; S.finList = null; // only Production / Cargo bay (prodplan.js) set these, each time they draw
     const LB = window.YICHUBBRIDGE;
-    if (LB) { m = LB.screen(m, S, render); if (!m) return; }
+    if (LB) { m = (window.YICTIME || ((n, f) => f()))('hub screen', () => LB.screen(m, S, render)); if (!m) return; }
     // new Production screen (Mark, 9 Nov – now live, vendor/prodplan.js): rock → what to make + amount → what you need → processes
     // 🗄 Storage tidy (Mark, 10 Nov – moved into the hub; LIVE 13 Nov 2026)
     if (LB && S.mode === 'tidy' && LB.storage) { LB.storage(m, S, render); return; } // Storage console: tidy · Storage Management · Deliveries (Mark, 14 Nov – now live)
     if (LB && S.mode === 'tidy' && window.YICTIDY) { window.YICTIDY.render(m); return; }
-    if (LB && S.mode === 'fin' && window.YICFINALL) { window.YICFINALL.render(m); return; } // ✅ Finish all (Mark, 29 Nov – LIVE 29 Nov)
-    if (LB && S.mode === 'core' && window.YICCORE) { window.YICCORE.render(m); return; } // 🧪 Core samples (Mark, 27 Nov – LIVE 27 Nov)
-    if (LB && S.mode === 'mine' && window.YICMINE) { window.YICMINE.render(m); return; } // ⛏ Mining (Mark, 26 Nov – LIVE 27 Nov)
-    if (LB && window.YICPROD && S.mode !== 'feed') { window.YICPROD.render(m, S.mode === 'ship' ? 'ship' : 'make'); return; } // Cargo bay uses it too (Mark, 9 Nov)
+    if (LB && S.mode === 'fin' && window.YICFINALL) { (window.YICTIME || ((n, f) => f()))('Finish all page', () => window.YICFINALL.render(m)); return; } // ✅ Finish all (Mark, 29 Nov – LIVE 29 Nov)
+    if (LB && S.mode === 'core' && window.YICCORE) { (window.YICTIME || ((n, f) => f()))('Core samples page', () => window.YICCORE.render(m)); return; } // 🧪 Core samples (Mark, 27 Nov – LIVE 27 Nov)
+    if (LB && S.mode === 'mine' && window.YICMINE) { (window.YICTIME || ((n, f) => f()))('Mining page', () => window.YICMINE.render(m)); return; } // ⛏ Mining (Mark, 26 Nov – LIVE 27 Nov)
+    if (LB && window.YICPROD && S.mode !== 'feed') { (window.YICTIME || ((n, f) => f()))('Production page', () => window.YICPROD.render(m, S.mode === 'ship' ? 'ship' : 'make')); return; } // Cargo bay uses it too (Mark, 9 Nov)
     if (S.mode === 'feed' && window.YICFEED) {
       m.innerHTML = (LB ? '' : modeBar('feed')) + '<div id="dk-feedpg"></div>';
       m.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { S.mode = b.dataset.mode; S.ship = null; render(); }));

@@ -24,6 +24,9 @@
     }
     box.innerHTML = '<b>⏱ test only – watching for freezes' + (LOAF ? '' : ' (simple check – this browser can’t name the script)') + '.</b> <span data-swc="1" title="Copy the list" style="cursor:pointer;margin-left:10px;color:#57d5ff">📋 Copy</span><span data-swx="1" title="Hide" style="cursor:pointer;float:right;margin-left:10px">✕</span><br>' + (list.length ? list.slice(0, 12).join('<br>') : 'Nothing caught yet.');
   }
+  // window.YICTIME(name, fn) – named timers put round suspect parts (Hub draw etc.); any over 200 ms goes in the list
+  window.YICTIME = (name, fn) => { const t = performance.now(); try { return fn(); } finally { const ms = performance.now() - t;
+    if (ms >= 200) { list.unshift(new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' – part: ' + name + ' ' + Math.round(ms) + ' ms'); keep(); if (document.body) show(); } } };
   // heartbeat (any browser): a 100 ms tick that arrives late means the page was busy running code
   let last = performance.now();
   setInterval(() => { const n = performance.now(), gap = n - last - 100; last = n;

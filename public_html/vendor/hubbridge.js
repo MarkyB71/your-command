@@ -134,7 +134,7 @@
 
   // the chair: what needs doing (Mark's Bridge has today's workload on the captain's chair)
   function home(scr, S, render) {
-    const N = nums(S);
+    const N = (window.YICTIME || ((n, f) => f()))('hub numbers (nums)', () => nums(S));
     if (window.YICMINE && window.YICMINE.count() == null) window.YICMINE.load().then(() => render());
     if (window.YICFINALL && window.YICFINALL.count() == null) window.YICFINALL.load().then(() => render());
     const t = (m, n, l, go, hot) => `<button type="button" class="lb-t${hot ? ' hot' : ''}" data-lb="${m}"><b>${n}</b><span>${esc(l)}</span><i>${go}</i></button>`;
@@ -227,7 +227,7 @@
     // ⛏ Mining (Mark, 26 Nov – LIVE 27 Nov, vendor/mining.js): two tabs on the Production screen
     // 🧪 Core samples (Mark, 27 Nov – LIVE 27 Nov, vendor/coresample.js): a third tab
     if ((mode === 'make' || mode === 'mine' || mode === 'core') && window.YICMINE) {
-      const n = window.YICMINE.count(), CO = window.YICCORE, nc = CO ? CO.count() : 0;
+      const n = (window.YICTIME || ((n, f) => f()))('Mining count', () => window.YICMINE.count()), CO = window.YICCORE, nc = CO ? (window.YICTIME || ((n, f) => f()))('Core samples count', () => CO.count()) : 0;
       const b = (v, x) => `<button type="button" class="dk-shipbtn${mode === v ? ' on' : ''}" data-lb="${v}" style="cursor:pointer">${x}</button>`;
       scr.innerHTML = `<div class="card"><div class="row" style="gap:8px">${b('make', '🏭 Make on this rock')}${b('mine', '⛏ Mining' + (n ? ' (' + n + ')' : ''))}${CO ? b('core', '🧪 Core samples' + (nc ? ' (' + nc + ')' : '')) : ''}</div></div><div id="lb-sub2"></div>`;
       wire(scr, S, render);
