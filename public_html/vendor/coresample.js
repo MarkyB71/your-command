@@ -132,7 +132,7 @@
     const rl = [...new Set(all.map((e) => e.rock))].sort();
     if (M.rock && !rl.includes(M.rock)) M.rock = '';
     const rows0 = all.filter((e) => !M.rock || e.rock === M.rock);
-    const rc = {}; rows0.forEach((e) => e.res.forEach(([r]) => { rc[r] = (rc[r] || 0) + 1; }));
+    const rc = {}; (window.YICTIME || ((n, f) => f()))('core: resource mix of ' + rows0.length + ' lots', () => rows0.forEach((e) => e.res.forEach(([r]) => { rc[r] = (rc[r] || 0) + 1; })));
     const rlist = Object.keys(rc).map(Number).sort((a, c) => k.pname(a).localeCompare(k.pname(c)));
     if (M.res && !rc[M.res]) M.res = 0;
     const rows1 = (M.res ? rows0.filter((e) => e.res.some(([r]) => r === M.res)) : rows0).filter((e) => !pend.has('t' + e.ent));
@@ -173,7 +173,7 @@
     const FB = window.YICFEEDBOX, fbFood = FB.pool(); // 🍽 shared feed section
     const willFeed = (c, rock) => FB.will(c, rock, M.feed, c.id, fbFood);
     const drillsLeft = {}, Q = {}, calls = [], rows = [];
-    rows1.forEach((e) => {
+    (window.YICTIME || ((n, f) => f()))('core: each lot row (' + rows1.length + ')', () => rows1.forEach((e) => {
       const key = e.ent;
       if (M.pick[key] == null) M.pick[key] = M.setOn ? false : (e.idle || e.planned) && e.free;
       const has = (r) => e.res.some(([x]) => x === r);
@@ -201,7 +201,7 @@
       const on = !!(M.pick[key] && r && st && crew && !over);
       if (on) { drillsLeft[st.id]--; calls.push({ e, r, st, crew }); }
       rows.push({ e, key, r, ab, st, stores, km, crew, cl, over, on, capped });
-    });
+    }));
     if (rows.length) {
       const n0 = ready.length || going.length ? 2 : 1;
       h += `<div class="card"><h2><span class="n">${n0}</span>Take new samples (${rows.length} extractor lot${rows.length === 1 ? '' : 's'})</h2><div class="row" style="gap:8px;margin:0 0 8px"><button type="button" class="dk-shipbtn" id="cs-all" style="cursor:pointer">Select all</button><button type="button" class="dk-shipbtn" id="cs-none" style="cursor:pointer">Clear selected</button>${HIB ? `<span class="row" style="gap:4px;align-items:center"><button type="button" class="dk-shipbtn" id="cs-hi" style="cursor:pointer" title="Tick only the lots where the resource picked in “Sample for” is at least this abundant – unticks the rest">⭐ High abundance (${rows.filter((r) => r.ab * 100 >= M.hiMin).length})</button><span class="src">at least</span><input id="cs-himin" type="number" min="1" max="100" step="1" value="${M.hiMin}" style="width:62px"><span class="src">%</span></span>` : ''}${rows.some((r) => r.e.planned) ? `<button type="button" class="dk-shipbtn" id="cs-plan" style="cursor:pointer">🏗 Planned only (${rows.filter((r) => r.e.planned).length})</button>` : ''}</div><table><thead><tr><th></th><th>Extractor lot</th><th>Sample for</th><th>Core Drill from</th><th>Crew</th></tr></thead><tbody>` +
