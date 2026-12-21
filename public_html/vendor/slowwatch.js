@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   if (!/[?&]beta=1\b/.test(location.search)) return;
-  if (!window.PerformanceObserver || !(PerformanceObserver.supportedEntryTypes || []).includes('long-animation-frame')) return;
+  const LOAF = !!(window.PerformanceObserver && (PerformanceObserver.supportedEntryTypes || []).includes('long-animation-frame'));
   const MIN = 300, list = [];
   let box = null;
   const short = (u) => String(u || '').replace(/^.*\//, '').replace(/\?.*$/, '') || 'page';
@@ -17,9 +17,14 @@
       box.addEventListener('click', () => { box.remove(); box = null; });
       document.body.appendChild(box);
     }
-    box.innerHTML = '<b>⏱ test only – page frozen (newest first, click to hide)</b><br>' + list.slice(0, 12).join('<br>');
+    box.innerHTML = '<b>⏱ test only – watching for freezes' + (LOAF ? '' : ' (simple check – this browser can’t name the script)') + '. Click to hide.</b><br>' + (list.length ? list.slice(0, 12).join('<br>') : 'Nothing caught yet.');
   }
-  try {
+  // heartbeat (any browser): a 100 ms tick that arrives late means the page was busy running code
+  let last = performance.now();
+  setInterval(() => { const n = performance.now(), gap = n - last - 100; last = n;
+    if (gap >= MIN) { list.unshift(new Date().toLocaleTimeString('en-GB') + ' – heartbeat: page busy ~' + Math.round(gap) + ' ms'); try { console.log('[slowwatch] heartbeat gap', Math.round(gap)); } catch (x) {} show(); } }, 100);
+  const start = () => { if (document.body) show(); else setTimeout(start, 200); }; start();
+  if (LOAF) try {
     new PerformanceObserver((l) => {
       l.getEntries().forEach((e) => {
         if (e.duration < MIN) return;
