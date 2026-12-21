@@ -77,6 +77,10 @@
     // k.allB() is built buildings only – planned ones come from the full list (Mark 9 Dec 19:03: "not seeing planned extractors")
     const src = (k.D() || {}).allB || [];
     const astNm = (b) => { const l = ((b.Location || {}).locations || []).find((x) => x.label === 3); return l ? ((Y().asts || []).find((a) => a.id === l.id) || {}).name || '' : ''; };
+    // SLOWFIX (Mark 21 Dec): the page froze ~5.5 s when the Hub opened Production – count() (the "Core samples (N)" tab number)
+    // called list(), which worked out every extractor lot's resource mix (lotRes – heavy abundance maths) and filtered all
+    // samples once per lot. Now: samples grouped by lot once, and res is only worked out when something reads it (the page).
+    const byEnt = {}; samp.forEach((r) => { (byEnt[r[3]] = byEnt[r[3]] || []).push(r); });
     src.forEach((b) => {
       const B = b.Building; if (!B) return;
       const built = B.status === 3 && (b.Extractors || []).length;
@@ -86,10 +90,13 @@
       if (!ast || !lot || seen.has(ent)) return;
       seen.add(ent);
       const idle = !!built && (b.Extractors || []).some((x) => x.status === 0), planned = plan ? B.status : 0;
-      const last = samp.filter((r) => r[3] === ent).sort((a, c) => c[0] - a[0])[0];
-      const left = samp.filter((r) => r[3] === ent && (r[6] === 2 || r[6] === 3) && r[2] > 0 && !r[5]);
-      const taking = samp.filter((r) => r[3] === ent && r[6] === 1);
-      out.push({ b, rock, ast, lot, ent, idle, planned, left, taking, free: !left.length && !taking.length, last: last ? last[1] : 0, res: lotRes(ast, lot) });
+      const mine = byEnt[ent] || [];
+      const last = mine.slice().sort((a, c) => c[0] - a[0])[0];
+      const left = mine.filter((r) => (r[6] === 2 || r[6] === 3) && r[2] > 0 && !r[5]);
+      const taking = mine.filter((r) => r[6] === 1);
+      const e = { b, rock, ast, lot, ent, idle, planned, left, taking, free: !left.length && !taking.length, last: last ? last[1] : 0 };
+      let res = null; Object.defineProperty(e, 'res', { enumerable: true, get: () => (res || (res = lotRes(ast, lot))) });
+      out.push(e);
     });
     const want = (e) => (e.idle || e.planned) && e.free; // idle or planned, nothing to mine yet
     return out.sort((a, c) => (want(c) - want(a)) || (c.free - a.free) || (c.idle - a.idle) || a.rock.localeCompare(c.rock) || k.nm(a.b).localeCompare(k.nm(c.b)));
