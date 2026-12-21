@@ -6,14 +6,20 @@
   'use strict';
   if (!/[?&]beta=1\b/.test(location.search)) return;
   const LOAF = !!(window.PerformanceObserver && (PerformanceObserver.supportedEntryTypes || []).includes('long-animation-frame'));
-  const MIN = 300, list = [];
+  const MIN = 300, LK = 'sk_slowwatch';
+  let list = []; try { list = JSON.parse(localStorage.getItem(LK) || '[]') || []; } catch (e) {}
+  const keep = () => { try { localStorage.setItem(LK, JSON.stringify(list.slice(0, 30))); } catch (e) {} };
   let box = null, hid = false;
   const short = (u) => String(u || '').replace(/^.*\//, '').replace(/\?.*$/, '') || 'page';
   function show() {
     if (!box || !box.isConnected) {
       box = document.createElement('div');
       box.style.cssText = 'user-select:text;position:fixed;left:8px;bottom:8px;z-index:2147483647;max-width:560px;max-height:40vh;overflow:auto;background:rgba(10,14,20,.92);color:#cfd8e3;border:1px solid #4a5868;border-radius:8px;padding:6px 10px;font:12px/1.4 system-ui,sans-serif';
-      box.addEventListener('click', (e) => { if (e.target && e.target.dataset && e.target.dataset.swx) { box.remove(); box = null; hid = true; } });
+      box.addEventListener('click', (e) => {
+        if (e.target && e.target.dataset && e.target.dataset.swc) { const t = list.map((x) => x.replace(/&lt;/g, '<')).join('\n') || 'Nothing caught yet.';
+          const done = () => { e.target.textContent = '✓ Copied'; setTimeout(() => { if (e.target) e.target.textContent = '📋 Copy'; }, 1500); };
+          try { navigator.clipboard.writeText(t).then(done, () => { prompt('Copy this:', t); }); } catch (x) { prompt('Copy this:', t); } return; }
+        if (e.target && e.target.dataset && e.target.dataset.swx) { box.remove(); box = null; hid = true; } });
       document.body.appendChild(box);
     }
     box.innerHTML = '<b>⏱ test only – watching for freezes' + (LOAF ? '' : ' (simple check – this browser can’t name the script)') + '.</b> <span data-swx="1" title="Hide" style="cursor:pointer;float:right;margin-left:10px">✕</span><br>' + (list.length ? list.slice(0, 12).join('<br>') : 'Nothing caught yet.');
@@ -21,7 +27,7 @@
   // heartbeat (any browser): a 100 ms tick that arrives late means the page was busy running code
   let last = performance.now();
   setInterval(() => { const n = performance.now(), gap = n - last - 100; last = n;
-    if (gap >= MIN && !document.hidden) { hid = false; list.unshift(new Date().toLocaleTimeString('en-GB') + ' – heartbeat: page busy ~' + Math.round(gap) + ' ms'); try { console.log('[slowwatch] heartbeat gap', Math.round(gap)); } catch (x) {} show(); } }, 100);
+    if (gap >= MIN && !document.hidden) { hid = false; list.unshift(new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' – heartbeat: page busy ~' + Math.round(gap) + ' ms'); try { console.log('[slowwatch] heartbeat gap', Math.round(gap)); } catch (x) {} keep(); show(); } }, 100);
   const start = () => { if (document.body) show(); else setTimeout(start, 200); }; start();
   setInterval(() => { if (!hid && (!box || !box.isConnected)) show(); }, 3000); // the page rebuilds itself after loading
   if (LOAF) try {
@@ -30,11 +36,11 @@
         if (e.duration < MIN) return;
         const s = (e.scripts || []).slice().sort((a, b) => b.duration - a.duration).slice(0, 3)
           .map((x) => short(x.sourceURL) + (x.sourceFunctionName ? ' › ' + x.sourceFunctionName : '') + ' ' + Math.round(x.duration) + ' ms' + (x.invoker ? ' [' + String(x.invoker).slice(0, 40) + ']' : ''));
-        const when = new Date().toLocaleTimeString('en-GB');
+        const when = new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' });
         const line = when + ' – frozen ' + Math.round(e.duration) + ' ms' + (s.length ? ': ' + s.join(' · ') : ' (no script named – style/layout work)') + (e.styleAndLayoutStart ? ' · layout ' + Math.round(e.startTime + e.duration - e.styleAndLayoutStart) + ' ms' : '');
         list.unshift(line.replace(/</g, '&lt;'));
         try { console.log('[slowwatch]', line, e); } catch (x) {}
-        show();
+        keep(); show();
       });
     }).observe({ type: 'long-animation-frame', buffered: true });
   } catch (e) {}
