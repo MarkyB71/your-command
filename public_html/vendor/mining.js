@@ -80,6 +80,18 @@
   }
   function count() { if (M.err) return 0; if (!M.samp) return null; return list().out.filter((e) => e.samples.length).length; }
 
+  // 📌 SETALL (Mark 21 Dec – ?beta=1): "a building selection that all extractions go to and possibly the same for the crews".
+  // Two drop-downs above the table: picking a store sets Into on every row that can use it; picking a crew sets Crew on
+  // every row on that crew's rock (Auto puts every row back to Auto). Rows can still be changed one by one after.
+  const SETALL = /[?&]beta=1\b/.test(location.search);
+  function setAllHTML(rows) {
+    const k = K(), esc = k.esc, st = new Map(), cr = new Map(), rocks = new Set(rows.map((r) => r.e.rock));
+    rows.forEach((r) => { r.stores.forEach((b) => st.set(b.id, b)); r.cl.forEach((c) => cr.set(c.id, c)); });
+    const rk = (b) => (rocks.size > 1 ? ' (' + k.rockOf(b) + ')' : '');
+    return `<div class="row" style="gap:8px;margin:0 0 10px;align-items:center"><span class="src">All go into</span><select id="mn-allst"><option value="">– pick a store for every row –</option>${[...st.values()].sort((a, c) => k.nm(a).localeCompare(k.nm(c))).map((b) => `<option value="${b.id}">${esc(k.nm(b) + rk(b))}</option>`).join('')}</select>` +
+      `<span class="src" style="margin-left:10px">All use crew</span><select id="mn-allcr"><option value="">– pick a crew for every row –</option><option value="auto">Auto (each row picks)</option>${[...cr.values()].sort((a, c) => a.name.localeCompare(c.name)).map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>`;
+  }
+
   function render(host) {
     const k = K(), esc = k.esc;
     if (!M.samp && !M.err) { host.innerHTML = '<div class="card"><div class="src">Reading your core samples…</div></div>'; loadSamples().then(() => k.render()); return; }
@@ -175,7 +187,7 @@
     });
     if (M.applySet) { const A = M.applySet, n = rows.filter((r) => A.keys.includes(r.key)).length; M.setMsg = n < A.keys.length ? n + ' of the set’s ' + A.keys.length + ' extractors are idle with a sample ready now – the rest are left out.' : ''; M.applySet = null; }
     if (rows.length) {
-      h += `<div class="card"><h2><span class="n">1</span>Extractors to restart (${rows.length})</h2><div class="row" style="gap:8px;margin:0 0 8px"><button type="button" class="dk-shipbtn" id="mn-all" style="cursor:pointer">Select all</button><button type="button" class="dk-shipbtn" id="mn-none" style="cursor:pointer">Clear selected</button></div><table><thead><tr><th></th><th>Extractor</th><th>Core sample</th><th class="num">Mine</th><th>Into</th><th>Crew</th><th class="num">Time</th></tr></thead><tbody>` +
+      h += `<div class="card"><h2><span class="n">1</span>Extractors to restart (${rows.length})</h2><div class="row" style="gap:8px;margin:0 0 8px"><button type="button" class="dk-shipbtn" id="mn-all" style="cursor:pointer">Select all</button><button type="button" class="dk-shipbtn" id="mn-none" style="cursor:pointer">Clear selected</button></div>${SETALL ? setAllHTML(rows) : ''}<table><thead><tr><th></th><th>Extractor</th><th>Core sample</th><th class="num">Mine</th><th>Into</th><th>Crew</th><th class="num">Time</th></tr></thead><tbody>` +
         rows.map((r) => {
           const t = r.y ? realSecs(r.y, r.left, r.p) / (r.crew ? exBonus(r.crew, willFeed(r.crew, r.e.rock)) : 1) : 0, short = r.y < r.want;
           return `<tr><td><input type="checkbox" data-mpick="${r.key}"${M.pick[r.key] ? ' checked' : ''}></td>` +
@@ -238,6 +250,8 @@
         return { set: { rock: M.rock || '', keys: on.map((r) => r.key), res, store }, what: on.length + ' extractor' + (on.length === 1 ? '' : 's') };
       }
     });
+    if (q('#mn-allst')) q('#mn-allst').addEventListener('change', (e) => { const id = +e.target.value; if (!id) return; rows.forEach((r) => { if (r.stores.some((b) => b.id === id)) M.store[r.key] = id; }); re(); });
+    if (q('#mn-allcr')) q('#mn-allcr').addEventListener('change', (e) => { const v = e.target.value; if (!v) return; rows.forEach((r) => { if (v === 'auto') delete M.crew[r.key]; else if (r.cl.some((c) => c.id === +v)) M.crew[r.key] = +v; }); re(); });
     if (q('#mn-all')) q('#mn-all').addEventListener('click', () => { rows.forEach((r) => { M.pick[r.key] = true; M.user[r.key] = true; }); re(); });
     if (q('#mn-none')) q('#mn-none').addEventListener('click', () => { rows.forEach((r) => { M.pick[r.key] = false; M.user[r.key] = true; }); re(); });
     const go = host.querySelector('#mn-go'); if (go) go.addEventListener('click', () => { if (!M.busy) send(); });
