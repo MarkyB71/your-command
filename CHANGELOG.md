@@ -2,6 +2,14 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 21 Dec 2026 – ⛏ Mining: "All go into" and "All use crew" set Into and Crew on every row at once.
+
+## 21 Dec 2026 – 🧪 Core samples: ⭐ High abundance button ticks only lots at or above the % you set (50% to start).
+
+## 21 Dec 2026 – 📋 Plan tracker: ⚠ warns when another plan on the same rock needs the same input, and whether there's enough for both. Collected output going to another lot is treated as a delivery.
+
+## 21 Dec 2026 – ⚡ Faster: opening Production and Core samples no longer freezes the page for several seconds.
+
 ## 20 Dec 2026 – ⏭ Production plans: a finished step can now be collected and the next step started in ONE wallet approval – look for the ticked “collect it in this approval” line on the plan.
 
 ## 20 Dec 2026 – 🔎 Search everything: each resource found now has 🏭 Make more and 🚚 Load a ship buttons that open the Logistics Hub ready to go.

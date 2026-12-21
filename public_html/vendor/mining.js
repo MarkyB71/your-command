@@ -80,10 +80,9 @@
   }
   function count() { if (M.err) return 0; if (!M.samp) return null; return list().out.filter((e) => e.samples.length).length; }
 
-  // 📌 SETALL (Mark 21 Dec – ?beta=1): "a building selection that all extractions go to and possibly the same for the crews".
+  // 📌 SETALL (Mark 21 Dec – LIVE 21 Dec): "a building selection that all extractions go to and possibly the same for the crews".
   // Two drop-downs above the table: picking a store sets Into on every row that can use it; picking a crew sets Crew on
   // every row on that crew's rock (Auto puts every row back to Auto). Rows can still be changed one by one after.
-  const SETALL = /[?&]beta=1\b/.test(location.search);
   function setAllHTML(rows) {
     const k = K(), esc = k.esc, st = new Map(), cr = new Map(), rocks = new Set(rows.map((r) => r.e.rock));
     rows.forEach((r) => { r.stores.forEach((b) => st.set(b.id, b)); r.cl.forEach((c) => cr.set(c.id, c)); });
@@ -187,7 +186,7 @@
     });
     if (M.applySet) { const A = M.applySet, n = rows.filter((r) => A.keys.includes(r.key)).length; M.setMsg = n < A.keys.length ? n + ' of the set’s ' + A.keys.length + ' extractors are idle with a sample ready now – the rest are left out.' : ''; M.applySet = null; }
     if (rows.length) {
-      h += `<div class="card"><h2><span class="n">1</span>Extractors to restart (${rows.length})</h2><div class="row" style="gap:8px;margin:0 0 8px"><button type="button" class="dk-shipbtn" id="mn-all" style="cursor:pointer">Select all</button><button type="button" class="dk-shipbtn" id="mn-none" style="cursor:pointer">Clear selected</button></div>${SETALL ? setAllHTML(rows) : ''}<table><thead><tr><th></th><th>Extractor</th><th>Core sample</th><th class="num">Mine</th><th>Into</th><th>Crew</th><th class="num">Time</th></tr></thead><tbody>` +
+      h += `<div class="card"><h2><span class="n">1</span>Extractors to restart (${rows.length})</h2><div class="row" style="gap:8px;margin:0 0 8px"><button type="button" class="dk-shipbtn" id="mn-all" style="cursor:pointer">Select all</button><button type="button" class="dk-shipbtn" id="mn-none" style="cursor:pointer">Clear selected</button></div>${setAllHTML(rows)}<table><thead><tr><th></th><th>Extractor</th><th>Core sample</th><th class="num">Mine</th><th>Into</th><th>Crew</th><th class="num">Time</th></tr></thead><tbody>` +
         rows.map((r) => {
           const t = r.y ? realSecs(r.y, r.left, r.p) / (r.crew ? exBonus(r.crew, willFeed(r.crew, r.e.rock)) : 1) : 0, short = r.y < r.want;
           return `<tr><td><input type="checkbox" data-mpick="${r.key}"${M.pick[r.key] ? ' checked' : ''}></td>` +

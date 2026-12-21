@@ -275,10 +275,10 @@
     const k = K(), esc = k.esc, S = k.S, ss = planStatus(plan, { fin: true }), t = tally(ss);
     const on = k.allB().filter((b) => k.rockOf(b) === plan.rock), byId = (id) => on.find((b) => b.id === +id);
     const cl = k.crews(plan.rock);
-    // 🤝 SHARE (Mark 21 Dec 2026 – ?beta=1): "is there a way to check other plans so these are not fighting over resources?"
+    // 🤝 SHARE (Mark 21 Dec 2026 – LIVE 21 Dec): "is there a way to check other plans so these are not fighting over resources?"
     // Other unfinished plans on the same rock: what their steps not yet started still need (inputs they don't make
     // themselves). A step here that needs the same thing gets "⚠ also needed by …", red when together it's more than the rock has.
-    if (/[?&]beta=1\b/.test(location.search)) {
+    {
       const want = {};
       myPlans().filter((pl) => pl.id !== plan.id && pl.rock === plan.rock).forEach((pl) => {
         const ps = planStatus(pl), mk = new Set(pl.steps.map((y) => String(y.p)));
