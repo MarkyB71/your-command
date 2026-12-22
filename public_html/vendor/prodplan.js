@@ -99,12 +99,12 @@
     // each step takes its inputs from its own store: the materials warehouse, or the fuel processing store (26 Nov)
     const pools = {}, poolOf = (b) => { if (!b) return {}; if (!pools[b.id]) { const q = pools[b.id] = {}; (k.inv(b) || { contents: [] }).contents.forEach((c) => { q[c.product] = (q[c.product] || 0) + c.amount; }); } return pools[b.id]; };
     const used = new Set(), doneP = new Set(), runB = {};
-    // 📬 ARRIVED (Mark, 21 Dec 2026 – ?beta=1): his Habitation Module plan said "57.2 t more needed" and offered to move more Ammonia,
+    // 📬 ARRIVED (Mark, 21 Dec 2026 – LIVE 22 Dec, tested on ?beta=1): his Habitation Module plan said "57.2 t more needed" and offered to move more Ammonia,
     // when his moves had already arrived and only needed accepting. Deliveries into a step's own store now count towards what it
     // needs: arrived ones say "accept them" (Finish all), ones still travelling say when they get here, and neither is offered
     // as a move again. Each delivery is shared out once, step by step. arrOf(store) = { product: { a: arrived, w: on the way, t } }
     const jobRuns = (q) => (+q.recipes > 0 ? Math.max(1, Math.floor(+q.recipes + 0.01)) : 0); // runs in a job (stored as a decimal, e.g. 0.99999)
-    const ARRIVED = isBeta(), arrs = {};
+    const arrs = {};
     const arrOf = (b) => { if (!arrs[b.id]) { const q = arrs[b.id] = {}; (k.S.incList || []).forEach((d) => { if (d[4][0] !== 5 || d[4][1] !== b.id) return; d[5].forEach((c) => { const e = q[c[0]] = q[c[0]] || { a: 0, w: 0, t: 0 }; if (d[2] > now) { e.w += c[1]; e.t = Math.max(e.t, d[2]); } else e.a += c[1]; }); }); } return arrs[b.id]; };
     const fin = [], freed = {}, doFin = !!(opt && opt.fin), fs = (x) => k.freeSlot(x) || freed[x.id] || 0;
     // ⛔ NOGO (Mark, 14 Dec 2026 – LIVE 14 Dec, tested on ?beta=1): a Calcium plan sat "waiting" for Fluorine with none anywhere on the rock and
@@ -180,7 +180,7 @@
       // with Computer done. If only done ones are short, say they haven't reached the materials store yet.
       const lackW = lack.filter((ip) => !doneP.has(String(ip)));
       const miss = {}; lack.forEach((ip) => { miss[ip] = Math.max(0, r.inp[ip] * one.runs - (pool[ip] || 0)); });
-      if (ARRIVED && lack.length) {
+      if (lack.length) {
         o.arr = []; o.way = [];
         lack.forEach((ip) => {
           const e = arrOf(org)[ip]; if (!e) return;
@@ -335,7 +335,7 @@
             const e = w.find((z) => z.nm === nm); const q = y.r.inp[ip] * y.left; if (e) e.q += q; else w.push({ nm, q }); });
         });
       });
-      const rockHas = (ip) => on.reduce((t, b) => t + ((k.inv(b) || { contents: [] }).contents || []).reduce((u, c) => u + (c.product === +ip ? c.amount : 0), 0) + (isBeta() ? k.incoming(b, +ip) : 0), 0); // ARRIVED: deliveries not accepted yet are on the rock too
+      const rockHas = (ip) => on.reduce((t, b) => t + ((k.inv(b) || { contents: [] }).contents || []).reduce((u, c) => u + (c.product === +ip ? c.amount : 0), 0) + k.incoming(b, +ip), 0); // ARRIVED: deliveries not accepted yet are on the rock too
       const mine = new Set(plan.steps.map((y) => String(y.p)));
       ss.forEach((x) => {
         if (!x.r || !x.left || x.s === 'done') return;
