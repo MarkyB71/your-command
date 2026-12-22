@@ -106,6 +106,17 @@
     // needs: arrived ones say "accept them" (Finish all), ones still travelling say when they get here, and neither is offered
     // as a move again. Each delivery is shared out once, step by step. arrOf(store) = { product: { a: arrived, w: on the way, t } }
     const jobRuns = (q) => (+q.recipes > 0 ? Math.max(1, Math.floor(+q.recipes + 0.01)) : 0); // runs in a job (stored as a decimal, e.g. 0.99999)
+    // 🧾 OWNJOB (22 Dec 2026 – ?beta=1): Mark's Stainless Steel plan started a 25-run leaching job and a 100-run Hall–Heroult one, and
+    // his Habitation Module plan on the same rock counted both as its own – so it would have come up short. A job counts only for
+    // the plan that started it: same building, same process, same number of runs. A job started in the game that two plans could
+    // claim goes to the one whose step is exactly that many runs, else the older plan.
+    const OWNJOB = isBeta(), near = (a, b) => Math.abs(a - b) <= Math.max(1, b * 0.001);
+    const others = OWNJOB ? myPlans().filter((y) => y.id !== plan.id && y.rock === plan.rock) : [];
+    const theirs = (st, b, runs, f) => others.some((y) => y.steps.some((s2, j) => s2.name === st.name && ((y.started || {})[j] || []).some((e) => e.b === b && (e.g
+      ? e.f === f && (near(s2.runs, runs) !== near(st.runs, runs) ? near(s2.runs, runs) : y.made < plan.made)
+      : near(e.runs, runs)))));
+    // is the job in the building now the one this start is about? (another plan may be running the same process there since)
+    const isJob = (x, q) => !OWNJOB || (x.g ? x.f === q.finishTime : !jobRuns(q) || near(x.runs, jobRuns(q)));
     // ✔ ACCEPT (Mark, 22 Dec 2026 – ?beta=1): "why is this not a step in the process and requesting me to finish all?" With o.fin
     // (plan tracker) deliveries that have arrived in one of the plan's stores with something a step uses are accepted in the
     // approval (ReceiveDelivery, the store's own crew – as Finish all does), before the starts. What they hold counts as there,
@@ -147,11 +158,14 @@
         // RUNCOUNT (LIVE 21 Dec 2026, tested on ?beta=1): the game calls a job's run count "recipes", not recipeTally – so any job seen in the
         // game counted as ALL the runs left (a 25-run leaching job hid 2,031 runs). Counts already saved are put right
         // while the job is still in its building. Only jobs found in the game (g: 1) – the plan's own starts are right.
+        // OWNJOB: a job another plan started is not this plan's – leave out any counted that way before
+        if (OWNJOB) for (let z = mine.length - 1; z >= 0; z--) if (mine[z].g && theirs(st, mine[z].b, mine[z].runs, mine[z].f)) { mine.splice(z, 1); fixed = true; }
         mine.forEach((x) => { if (!x.g) return; const b = byId(x.b), q = b && (b.Processors || []).find((y) => y.status === 1 && y.runningProcess === pid && y.finishTime === x.f), n = q ? jobRuns(q) : 0; if (n && n < x.runs) { x.runs = n; fixed = true; } });
         if (fixed) had = mine.reduce((t, x) => t + x.runs, 0);
         on.forEach((b) => (b.Processors || []).forEach((q) => {
           if (q.status !== 1 || q.runningProcess !== pid || !(q.finishTime > plan.made / 1000)) return;
           if (mine.some((x) => x.b === b.id && (!x.g || x.f === q.finishTime))) return; // one of the plan's own starts, or seen already
+          if (OWNJOB && theirs(st, b.id, jobRuns(q), q.finishTime)) return;
           const runs = Math.max(1, Math.min(jobRuns(q) || Infinity, st.runs - had - add));
           if (!(had + add < st.runs)) return;
           mine.push({ b: b.id, runs, at: Math.floor(now), g: 1, f: q.finishTime }); add += runs;
@@ -162,7 +176,7 @@
       let runningFin = 0, toCollect = 0, startedRuns = 0, colB = 0;
       starts.forEach((x) => {
         startedRuns += x.runs;
-        const b = byId(x.b), pr = b && (b.Processors || []).find((q) => q.status === 1 && q.runningProcess === pid);
+        const b = byId(x.b), pr = b && (b.Processors || []).find((q) => q.status === 1 && q.runningProcess === pid && isJob(x, q));
         if (pr) { if (pr.finishTime > now) { runningFin = Math.max(runningFin, pr.finishTime); runB[String(st.p)] = runB[String(st.p)] || b.id; } else { toCollect++; colB = colB || b.id; } }
       });
       const left = Math.max(0, st.runs - startedRuns);
@@ -175,7 +189,7 @@
         const seen = new Set();
         starts.forEach((x) => {
           const b = byId(x.b); if (!b || seen.has(b.id)) return;
-          const pr = (b.Processors || []).find((q) => q.status === 1 && q.runningProcess === pid && q.finishTime <= now);
+          const pr = (b.Processors || []).find((q) => q.status === 1 && q.runningProcess === pid && q.finishTime <= now && isJob(x, q));
           if (!pr) return; seen.add(b.id);
           const runs = Math.max(1, jobRuns(pr) || x.runs);
           fin.push({ b, slot: pr.slot || 1, crew: (b.Control && b.Control.controller && b.Control.controller.id) || 0, i });
