@@ -624,6 +624,7 @@ ${R.map(route).join('')}
     });
     (S.batchStart || []).forEach((x) => { if (!freeSlot(x.b) && !(S.finList || []).some((f) => f.b.id === x.b.id && f.slot === x.slot)) errs.push(nm(x.b) + ' is no longer free.'); });
     (S.finList || []).forEach((f) => { const q = (f.b.Processors || []).find((p) => (p.slot || 1) === f.slot); if (!q || q.status !== 1 || !(q.finishTime <= Date.now() / 1000)) errs.push(nm(f.b) + ' has already been collected – press ↻ Check the game again.'); });
+    (S.accList || []).forEach((a) => { if (!(S.incList || []).some((r) => r[0] === a.id && r[1] === 4 && r[2] <= Date.now() / 1000)) errs.push('A delivery has already been accepted – press ↻ Check the game again.'); });
     return [...new Set(errs)];
   }
   function buildCalls() {
@@ -633,6 +634,8 @@ ${R.map(route).join('')}
     S.batchDel = []; S.batchStart = [];
     // FINSTART (Mark 20 Dec – LIVE): plan tracker finishes collected steps first, so the next step can start in the same approval
     (S.finList || []).forEach((f) => { const data = [5, f.b.id, f.slot || 1, 1, f.crew]; calls.push({ contract_address: DISPATCHER, entry_point: 'run_system', calldata: [short('ProcessProductsFinish'), hex(data.length), ...data.map(hex)] }); });
+    // ✔ ACCEPT (Mark 22 Dec 2026 – set by the plan tracker on ?beta=1): arrived deliveries accepted before the moves and starts
+    (S.accList || []).forEach((a) => { const data = [9, a.id, 1, a.crew]; calls.push({ contract_address: DISPATCHER, entry_point: 'run_system', calldata: [short('ReceiveDelivery'), hex(data.length), ...data.map(hex)] }); });
     S.calls.forEach((x) => {
       if (calls.length >= n) return;
       // x.ship: into a ship's cargo hold (Cargo bay, Mark 9 Nov – LIVE 9 Nov): [6, shipId, cargo slot] (SDK 2.8.1, as shipload.js)
@@ -676,9 +679,9 @@ ${R.map(route).join('')}
       S.lastSent = { key: sameKey, at: Date.now() };
       try { localStorage.setItem('yicLastSent', JSON.stringify(S.lastSent)); } catch (e) {}
       S.sentAt = Date.now(); S.busy = false; render(); setTimeout(() => { loadDeliveries().then(render); }, 150000);
-      say('✓ Sent to the game. ' + (h ? `Transaction <a href="https://voyager.online/tx/${esc(h)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${esc(String(h).slice(0, 10))}…</a>. ` : '') + 'Finish the deliveries in the game with Finish All Ready Items, then press ↻ Check the game again.' +
+      say('✓ Sent to the game. ' + (h ? `Transaction <a href="https://voyager.online/tx/${esc(h)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${esc(String(h).slice(0, 10))}…</a>. ` : '') + (S.accMsg ? (S.batchDel || []).length ? 'When the moves land, press ↻ Check the game again and accept them here.' : 'Press ↻ Check the game again in a minute or two.' : 'Finish the deliveries in the game with Finish All Ready Items, then press ↻ Check the game again.') +
         // which crew to finish with, with an in-game link (Mark, 9 Nov: hard to find the crew afterwards) – now live
-        crewLink(S.moverObj, esc));
+        (S.accMsg ? '' : crewLink(S.moverObj, esc)));
     } catch (e) {
       const t = String((e && e.message) || e || '');
       S.busy = false; render();
@@ -713,7 +716,7 @@ ${R.map(route).join('')}
     if (!m || !S.ok) return;
     if (!S.ready) { m.innerHTML = '<div class="card"><div class="src">Loading your command…</div></div>'; return; }
     // Logistics Bridge (Mark, 9 Nov – LIVE 9 Nov, vendor/hubbridge.js): consoles + viewscreen; the tool is drawn ON the viewscreen
-    S.feedCalls = null; S.srcRock = null; S.finList = null; // only Production / Cargo bay (prodplan.js) set these, each time they draw
+    S.feedCalls = null; S.srcRock = null; S.finList = null; S.accList = null; S.accMsg = false; // only Production / Cargo bay (prodplan.js) set these, each time they draw
     const LB = window.YICHUBBRIDGE;
     if (LB) { m = (window.YICTIME || ((n, f) => f()))('hub screen', () => LB.screen(m, S, render)); if (!m) return; }
     // new Production screen (Mark, 9 Nov – now live, vendor/prodplan.js): rock → what to make + amount → what you need → processes

@@ -2,8 +2,6 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
-## 22 Dec 2026 – 📋 Plan tracker: a waiting step now says when what it needs has arrived but isn't accepted yet (with a Finish all button), or is still on its way and when it lands. It no longer offers to move that stock again.
-
 ## 21 Dec 2026 – 📋 Plan tracker: ⛏ when a plan is short of something you can mine, a yellow box shows your better planned extractor site for it, even if it's not built yet.
 
 ## 21 Dec 2026 – 📋 Plan tracker: a job you started in the game now counts only the runs it's really doing, so the rest of the step is still offered.
