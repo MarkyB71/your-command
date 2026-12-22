@@ -624,7 +624,7 @@ ${R.map(route).join('')}
     });
     (S.batchStart || []).forEach((x) => { if (!freeSlot(x.b) && !(S.finList || []).some((f) => f.b.id === x.b.id && f.slot === x.slot)) errs.push(nm(x.b) + ' is no longer free.'); });
     (S.finList || []).forEach((f) => { const q = (f.b.Processors || []).find((p) => (p.slot || 1) === f.slot); if (!q || q.status !== 1 || !(q.finishTime <= Date.now() / 1000)) errs.push(nm(f.b) + ' has already been collected – press ↻ Check the game again.'); });
-    (S.accList || []).forEach((a) => { if (!(S.incList || []).some((r) => r[0] === a.id && r[1] === 4 && r[2] <= Date.now() / 1000)) errs.push('A delivery has already been accepted – press ↻ Check the game again.'); });
+    (S.accList || []).forEach((a) => { if (!(S.incList || []).some((r) => r[0] === a.id && r[1] === 4 && r[2] <= Date.now() / 1000)) errs.push('A delivery is no longer waiting to be accepted – press ↻ Check the game again.'); });
     return [...new Set(errs)];
   }
   function buildCalls() {
@@ -659,6 +659,7 @@ ${R.map(route).join('')}
       if (!sameAddr(a, D().wallet)) throw new Error('That wallet (' + esc(a) + ') is not the one this page is showing. Switch account in your wallet and try again.');
       // 🍽 FOODMAX (LIVE 20 Dec): set each feed to what the game really allows right now
       if (window.YICFEEDBOX && window.YICFEEDBOX.fit) { const fl = S.feedCalls || (S.feed && S.feedCall ? [S.feedCall] : []); if (fl.length) { S.feedCalls = fl; await window.YICFEEDBOX.fit(fl); } }
+      if ((S.accList || []).length) await loadDeliveries(true); // ACCEPT: make sure they're still waiting (the list can be 2 min old)
       const calls = buildCalls();
       if (!calls.length) throw new Error('Nothing to send.');
       // SAME ACTIONS TWICE (Mark, 13 Nov – a ship was loaded twice: after Approve the screen stayed the same because the game

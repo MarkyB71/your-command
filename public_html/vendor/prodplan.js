@@ -92,6 +92,8 @@
   // FINSTART (Mark, 20 Dec 2026 – LIVE 20 Dec, tested on ?beta=1): "finish a plan step and start the next in ONE approval". With o.fin (plan tracker) a step that's finished but not collected is finished in the approval (ProcessProductsFinish, the building's crew),
   // its output counted as already in its store (main output in full, by-products at 62.5% like the planner) and its building
   // counted as free – so the next step can start in the same approval. ss.fin = [{ b, slot, crew, i }]. P.noFin[plan:i] = left out.
+  // ACCEPT: deliveries sent for accepting in the last 5 minutes
+  function accSent() { let o = {}; try { o = JSON.parse(localStorage.getItem('sk_acc_sent') || '{}') || {}; } catch (e) { } Object.keys(o).forEach((id) => { if (!(Date.now() - o[id].at < 300000)) delete o[id]; }); return o; }
   function planStatus(plan, opt) {
     const k = K(), R = k.recipes(), now = Date.now() / 1000;
     const on = k.allB().filter((b) => k.rockOf(b) === plan.rock), byId = (id) => on.find((b) => b.id === +id);
@@ -108,20 +110,27 @@
     // (plan tracker) deliveries that have arrived in one of the plan's stores with something a step uses are accepted in the
     // approval (ReceiveDelivery, the store's own crew – as Finish all does), before the starts. What they hold counts as there,
     // so the step can start in the same approval. out.acc = [{ id, crew, items, to, on }]; P.noAcc[id] = left out;
-    // P.accSent[id] = when it was sent, so it isn't offered twice while the game data catches up (10 min).
+    // accSent()[id] = { at, to, items, had } when it was sent (kept in this browser for 5 min, so a reload doesn't lose it): it isn't
+    // offered twice, and when it has left the delivery list before the stock shows it (seen 22 Dec), it still counts as arriving –
+    // no "more needed", no offer to move the same stock again. opt.acc = 0 when no crew is on the rock (Finish all instead).
     const acc = [], accOn = new Set();
-    if (opt && opt.fin && isBeta()) {
+    if (opt && opt.fin && opt.acc && isBeta()) {
+      const was = accSent(), listed = new Set((k.S.incList || []).map((d) => String(d[0])));
       const uses = new Set(); plan.steps.forEach((s2) => { const r2 = R.find((x) => x.name === s2.name); if (r2) Object.keys(r2.inp).forEach((ip) => uses.add((s2.from && byId(s2.from) ? s2.from : plan.mat) + ':' + ip)); });
       (k.S.incList || []).forEach((d) => {
         if (d[1] !== 4 || !d[2] || d[2] > now || d[4][0] !== 5 || !d[5].some((c) => uses.has(d[4][1] + ':' + c[0]))) return;
         const to = byId(d[4][1]), crew = (to && to.Control && to.Control.controller && to.Control.controller.id) || 0; if (!crew) return;
-        const sent = Date.now() - ((P.accSent || {})[d[0]] || 0) < 600000, a = { id: d[0], crew, items: d[5], to: to.id, sent, on: !sent && !(P.noAcc || {})[d[0]] };
+        const sent = !!was[d[0]], a = { id: d[0], crew, items: d[5], to: to.id, sent, on: !sent && !(P.noAcc || {})[d[0]] };
         acc.push(a); if (!a.on) return;
         accOn.add(a.id); const q = poolOf(to); a.items.forEach((c) => { q[c[0]] = (q[c[0]] || 0) + c[1]; });
       });
+      Object.keys(was).forEach((id) => { const w = was[id], to = byId(w.to); if (listed.has(id) || !to) return;
+        const st1 = {}; ((k.inv(to) || { contents: [] }).contents || []).forEach((c) => { st1[c.product] = (st1[c.product] || 0) + c.amount; });
+        const late = w.items.filter((c) => (st1[c[0]] || 0) <= (w.had[c[0]] || 0)); // no more of it there than before = stock not updated yet
+        if (late.length) acc.push({ id: +id, crew: 0, items: late, to: to.id, sent: true, on: false, gone: 1 }); });
     }
     const ARRIVED = isBeta(), arrs = {};
-    const arrOf = (b) => { if (!arrs[b.id]) { const q = arrs[b.id] = {}; (k.S.incList || []).forEach((d) => { if (d[4][0] !== 5 || d[4][1] !== b.id || accOn.has(d[0])) return; d[5].forEach((c) => { const e = q[c[0]] = q[c[0]] || { a: 0, w: 0, t: 0 }; if (d[2] > now) { e.w += c[1]; e.t = Math.max(e.t, d[2]); } else e.a += c[1]; }); }); } return arrs[b.id]; };
+    const arrOf = (b) => { if (!arrs[b.id]) { const q = arrs[b.id] = {}; (k.S.incList || []).forEach((d) => { if (d[4][0] !== 5 || d[4][1] !== b.id || accOn.has(d[0])) return; d[5].forEach((c) => { const e = q[c[0]] = q[c[0]] || { a: 0, w: 0, t: 0 }; if (d[2] > now) { e.w += c[1]; e.t = Math.max(e.t, d[2]); } else e.a += c[1]; }); }); acc.forEach((a) => { if (a.gone && a.to === b.id) a.items.forEach((c) => { (q[c[0]] = q[c[0]] || { a: 0, w: 0, t: 0 }).a += c[1]; }); }); } return arrs[b.id]; };
     const fin = [], freed = {}, doFin = !!(opt && opt.fin), fs = (x) => k.freeSlot(x) || freed[x.id] || 0;
     // ⛔ NOGO (Mark, 14 Dec 2026 – LIVE 14 Dec, tested on ?beta=1): a Calcium plan sat "waiting" for Fluorine with none anywhere on the rock and
     // nothing in the plan making it – "rather than just sitting there not giving any clues". An input with none in ANY store on the
@@ -173,7 +182,9 @@
           freed[b.id] = pr.slot || 1;
           // FINLOT (Mark 21 Dec): output to a store on ANOTHER lot is a delivery that has to arrive and be accepted
           // first – so only count it as there when the store is on the same lot as the building that made it
-          if (dst && k.lotOf(dst) !== k.lotOf(b)) { o.finDel = (dst.Name && dst.Name.name) || 'its store'; return; }
+          // OUTNOW (22 Dec 2026 – ?beta=1): checked in the game twice – collecting puts the output straight in its store, on
+          // another lot too; no delivery, nothing to accept. So the next step can start in the same approval after all.
+          if (!isBeta() && dst && k.lotOf(dst) !== k.lotOf(b)) { o.finDel = (dst.Name && dst.Name.name) || 'its store'; return; }
           if (dst) { const q = poolOf(dst); Object.keys(r.out).forEach((op) => { q[op] = (q[op] || 0) + (+op === +st.p ? r.out[op] * runs : Math.floor(r.out[op] * runs * 0.625)); }); }
         });
         if (!left && fin.some((f) => f.i === i)) doneP.add(String(st.p));
@@ -336,7 +347,8 @@
     return L.length ? '<div style="margin-top:10px;padding:8px 10px;border:1px solid #ffd94f;border-radius:6px;background:rgba(255,217,79,.07)">' + L.join('') + '</div>' : '';
   }
   function trackHTML(plan) {
-    const k = K(), esc = k.esc, S = k.S, ss = planStatus(plan, { fin: true }), t = tally(ss);
+    const k = K(), esc = k.esc, S = k.S, ss = planStatus(plan, { fin: true, acc: k.crews(plan.rock).length }), t = tally(ss);
+    if (t.done === plan.steps.length) ss.acc = []; // nothing left to approve – Finish all takes any delivery left
     const on = k.allB().filter((b) => k.rockOf(b) === plan.rock), byId = (id) => on.find((b) => b.id === +id);
     const cl = k.crews(plan.rock);
     // 🤝 SHARE (Mark 21 Dec 2026 – LIVE 21 Dec): "is there a way to check other plans so these are not fighting over resources?"
@@ -414,7 +426,7 @@
         const list = (l) => esc(l.map(([p2, n2]) => k.pname(p2) + ' ' + k.amt(p2, n2)).join(', '));
         // ✔ ACCEPT: arrived deliveries, accepted in this approval unless unticked
         const accL = (x.acc || []).map((a) => a.sent
-          ? '<br><span class="src" style="color:' + COL.run + '">📬 ' + list(a.items) + ' – accepted, waiting for the game to catch up. Press ↻ Check the game again.</span>'
+          ? '<br><span class="src" style="color:' + COL.run + '">📬 ' + list(a.items) + ' – accept sent, waiting for the game to catch up. Press ↻ Check the game again.</span>'
           : '<br><span class="src" style="color:' + COL.collect + '">📬 Arrived: ' + list(a.items) + '</span><br><span class="ok" data-accpick="' + a.id + '" style="cursor:pointer" title="Click to ' + (a.on ? 'leave it for now' : 'accept it in this approval') + '">' + (a.on ? '☑ ' : '☐ ') + 'accept it in this approval' + (a.on && x.s === 'ready' && pick(x) ? ' – this step starts straight after' : '') + '</span>').join('');
         const arr = accL + (!accL && x.arr && x.arr.length ? '<br><span class="src" style="color:' + COL.collect + '">📬 Arrived, not accepted yet: ' + list(x.arr) + '</span>' + finBtn() : '') +
           (x.way && x.way.length ? '<br><span class="src" style="color:' + COL.run + '">🚚 On its way: ' + list(x.way) + ' – here by ' + esc(whenTxt(Math.max(...x.way.map((w) => w[2])))) + '</span>' : '');
@@ -429,7 +441,7 @@
     // warehouse that aren't finished yet; the crew that sent them is saved on the plan from now on (older plans
     // just get the warehouse link – any crew can finish a delivery there).
     {
-      const now = Date.now() / 1000, ow = (S.incList || []).filter((r) => r[4][0] === 5 && r[4][1] === +plan.mat);
+      const now = Date.now() / 1000, ow = (S.incList || []).filter((r) => r[4][0] === 5 && (r[4][1] === +plan.mat || (isBeta() && plan.steps.some((y) => y.from === r[4][1]))));
       if (ow.length) {
         const mv = k.crews(plan.rock).find((c) => c.id === plan.mover), matB = byId(plan.mat), ready = ow.filter((r) => r[2] <= now).length;
         const gl = (path, t) => (window.GL && window.GL.on() ? window.GL(path, t) : ' <a href="https://game.influenceth.io' + path + '" target="influencegame" rel="noopener" style="color:var(--cyan)" title="' + esc(t) + '">in game ↗</a>');
@@ -1902,7 +1914,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     // step 10: save the plan once its approval is sent (now live)
     const sent = () => !S.msgErr && /Sent to the game/.test(S.msg || '');
     on('pp-go', 'click', async () => { const snap = P.snap; S.msg = ''; await k.approve(); if (snap && sent()) { noteStarts(snap, S.batchStart); savePlan(snap); P.track = snap.id; k.render(); } });
-    on('pp-tgo', 'click', async () => { const id = P.track, ac = (S.accList || []).map((a) => a.id); S.msg = ''; await k.approve(); if (sent()) { ac.forEach((x) => { (P.accSent = P.accSent || {})[x] = Date.now(); }); const pl = plansGet().find((x) => x.id === id); if (pl) { noteStarts(pl, S.batchStart); savePlan(pl); } k.render(); } });
+    on('pp-tgo', 'click', async () => { const id = P.track, ac = (S.accList || []).map((a) => { const had = {}, b = k.allB().find((y) => y.id === a.to); (((b && k.inv(b)) || { contents: [] }).contents || []).forEach((c) => { had[c.product] = (had[c.product] || 0) + c.amount; }); return { id: a.id, to: a.to, items: a.items, had }; }); S.msg = ''; await k.approve(); if (sent()) { if (ac.length) { const w = accSent(); ac.forEach((x) => { w[x.id] = { at: Date.now(), to: x.to, items: x.items, had: x.had }; }); try { localStorage.setItem('sk_acc_sent', JSON.stringify(w)); } catch (e) { } } const pl = plansGet().find((x) => x.id === id); if (pl) { noteStarts(pl, S.batchStart); savePlan(pl); } k.render(); } });
     on('pp-trun', 'change', (e) => { P.runner = +e.target.value; k.render(); });
     on('pp-back', 'click', () => { P.track = ''; S.msg = ''; k.render(); });
     m.querySelectorAll('[data-track]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); P.track = b.dataset.track; S.msg = ''; k.render(); }));
