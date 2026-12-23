@@ -101,23 +101,23 @@
     // each step takes its inputs from its own store: the materials warehouse, or the fuel processing store (26 Nov)
     const pools = {}, poolOf = (b) => { if (!b) return {}; if (!pools[b.id]) { const q = pools[b.id] = {}; (k.inv(b) || { contents: [] }).contents.forEach((c) => { q[c.product] = (q[c.product] || 0) + c.amount; }); } return pools[b.id]; };
     const used = new Set(), doneP = new Set(), runB = {};
-    // 📬 ARRIVED (Mark, 21 Dec 2026 – ?beta=1): his Habitation Module plan said "57.2 t more needed" and offered to move more Ammonia,
+    // 📬 ARRIVED (Mark, 21 Dec 2026 – LIVE 23 Dec, tested on ?beta=1): his Habitation Module plan said "57.2 t more needed" and offered to move more Ammonia,
     // when his moves had already arrived and only needed accepting. Deliveries into a step's own store now count towards what it
     // needs: arrived ones say "accept them" (Finish all), ones still travelling say when they get here, and neither is offered
     // as a move again. Each delivery is shared out once, step by step. arrOf(store) = { product: { a: arrived, w: on the way, t } }
     const jobRuns = (q) => (+q.recipes > 0 ? Math.max(1, Math.floor(+q.recipes + 0.01)) : 0); // runs in a job (stored as a decimal, e.g. 0.99999)
-    // 🧾 OWNJOB (22 Dec 2026 – ?beta=1): Mark's Stainless Steel plan started a 25-run leaching job and a 100-run Hall–Heroult one, and
+    // 🧾 OWNJOB (22 Dec 2026 – LIVE 23 Dec, tested on ?beta=1): Mark's Stainless Steel plan started a 25-run leaching job and a 100-run Hall–Heroult one, and
     // his Habitation Module plan on the same rock counted both as its own – so it would have come up short. A job counts only for
     // the plan that started it: same building, same process, same number of runs. A job started in the game that two plans could
     // claim goes to the one whose step is exactly that many runs, else the older plan.
-    const OWNJOB = isBeta(), near = (a, b) => Math.abs(a - b) <= Math.max(1, b * 0.001);
-    const others = OWNJOB ? myPlans().filter((y) => y.id !== plan.id && y.rock === plan.rock) : [];
+    const near = (a, b) => Math.abs(a - b) <= Math.max(1, b * 0.001);
+    const others = myPlans().filter((y) => y.id !== plan.id && y.rock === plan.rock);
     const theirs = (st, b, runs, f) => others.some((y) => y.steps.some((s2, j) => s2.name === st.name && ((y.started || {})[j] || []).some((e) => e.b === b && (e.g
       ? e.f === f && (near(s2.runs, runs) !== near(st.runs, runs) ? near(s2.runs, runs) : y.made < plan.made)
       : near(e.runs, runs)))));
     // is the job in the building now the one this start is about? (another plan may be running the same process there since)
-    const isJob = (x, q) => !OWNJOB || (x.g ? x.f === q.finishTime : !jobRuns(q) || near(x.runs, jobRuns(q)));
-    // ✔ ACCEPT (Mark, 22 Dec 2026 – ?beta=1): "why is this not a step in the process and requesting me to finish all?" With o.fin
+    const isJob = (x, q) => (x.g ? x.f === q.finishTime : !jobRuns(q) || near(x.runs, jobRuns(q)));
+    // ✔ ACCEPT (Mark, 22 Dec 2026 – LIVE 23 Dec, tested on ?beta=1): "why is this not a step in the process and requesting me to finish all?" With o.fin
     // (plan tracker) deliveries that have arrived in one of the plan's stores with something a step uses are accepted in the
     // approval (ReceiveDelivery, the store's own crew – as Finish all does), before the starts. What they hold counts as there,
     // so the step can start in the same approval. out.acc = [{ id, crew, items, to, on }]; P.noAcc[id] = left out;
@@ -125,7 +125,7 @@
     // offered twice, and when it has left the delivery list before the stock shows it (seen 22 Dec), it still counts as arriving –
     // no "more needed", no offer to move the same stock again. opt.acc = 0 when no crew is on the rock (Finish all instead).
     const acc = [], accOn = new Set();
-    if (opt && opt.fin && opt.acc && isBeta()) {
+    if (opt && opt.fin && opt.acc) {
       const was = accSent(), listed = new Set((k.S.incList || []).map((d) => String(d[0])));
       const uses = new Set(); plan.steps.forEach((s2) => { const r2 = R.find((x) => x.name === s2.name); if (r2) Object.keys(r2.inp).forEach((ip) => uses.add((s2.from && byId(s2.from) ? s2.from : plan.mat) + ':' + ip)); });
       (k.S.incList || []).forEach((d) => {
@@ -140,7 +140,7 @@
         const late = w.items.filter((c) => (st1[c[0]] || 0) <= (w.had[c[0]] || 0)); // no more of it there than before = stock not updated yet
         if (late.length) acc.push({ id: +id, crew: 0, items: late, to: to.id, sent: true, on: false, gone: 1 }); });
     }
-    const ARRIVED = isBeta(), arrs = {};
+    const arrs = {};
     const arrOf = (b) => { if (!arrs[b.id]) { const q = arrs[b.id] = {}; (k.S.incList || []).forEach((d) => { if (d[4][0] !== 5 || d[4][1] !== b.id || accOn.has(d[0])) return; d[5].forEach((c) => { const e = q[c[0]] = q[c[0]] || { a: 0, w: 0, t: 0 }; if (d[2] > now) { e.w += c[1]; e.t = Math.max(e.t, d[2]); } else e.a += c[1]; }); }); acc.forEach((a) => { if (a.gone && a.to === b.id) a.items.forEach((c) => { (q[c[0]] = q[c[0]] || { a: 0, w: 0, t: 0 }).a += c[1]; }); }); } return arrs[b.id]; };
     const fin = [], freed = {}, doFin = !!(opt && opt.fin), fs = (x) => k.freeSlot(x) || freed[x.id] || 0;
     // ⛔ NOGO (Mark, 14 Dec 2026 – LIVE 14 Dec, tested on ?beta=1): a Calcium plan sat "waiting" for Fluorine with none anywhere on the rock and
@@ -159,13 +159,13 @@
         // game counted as ALL the runs left (a 25-run leaching job hid 2,031 runs). Counts already saved are put right
         // while the job is still in its building. Only jobs found in the game (g: 1) – the plan's own starts are right.
         // OWNJOB: a job another plan started is not this plan's – leave out any counted that way before
-        if (OWNJOB) for (let z = mine.length - 1; z >= 0; z--) if (mine[z].g && theirs(st, mine[z].b, mine[z].runs, mine[z].f)) { mine.splice(z, 1); fixed = true; }
+        for (let z = mine.length - 1; z >= 0; z--) if (mine[z].g && theirs(st, mine[z].b, mine[z].runs, mine[z].f)) { mine.splice(z, 1); fixed = true; }
         mine.forEach((x) => { if (!x.g) return; const b = byId(x.b), q = b && (b.Processors || []).find((y) => y.status === 1 && y.runningProcess === pid && y.finishTime === x.f), n = q ? jobRuns(q) : 0; if (n && n < x.runs) { x.runs = n; fixed = true; } });
         if (fixed) had = mine.reduce((t, x) => t + x.runs, 0);
         on.forEach((b) => (b.Processors || []).forEach((q) => {
           if (q.status !== 1 || q.runningProcess !== pid || !(q.finishTime > plan.made / 1000)) return;
           if (mine.some((x) => x.b === b.id && (!x.g || x.f === q.finishTime))) return; // one of the plan's own starts, or seen already
-          if (OWNJOB && theirs(st, b.id, jobRuns(q), q.finishTime)) return;
+          if (theirs(st, b.id, jobRuns(q), q.finishTime)) return;
           const runs = Math.max(1, Math.min(jobRuns(q) || Infinity, st.runs - had - add));
           if (!(had + add < st.runs)) return;
           mine.push({ b: b.id, runs, at: Math.floor(now), g: 1, f: q.finishTime }); add += runs;
@@ -196,9 +196,8 @@
           freed[b.id] = pr.slot || 1;
           // FINLOT (Mark 21 Dec): output to a store on ANOTHER lot is a delivery that has to arrive and be accepted
           // first – so only count it as there when the store is on the same lot as the building that made it
-          // OUTNOW (22 Dec 2026 – ?beta=1): checked in the game twice – collecting puts the output straight in its store, on
+          // OUTNOW (22 Dec 2026 – LIVE 23 Dec, tested on ?beta=1): checked in the game twice – collecting puts the output straight in its store, on
           // another lot too; no delivery, nothing to accept. So the next step can start in the same approval after all.
-          if (!isBeta() && dst && k.lotOf(dst) !== k.lotOf(b)) { o.finDel = (dst.Name && dst.Name.name) || 'its store'; return; }
           if (dst) { const q = poolOf(dst); Object.keys(r.out).forEach((op) => { q[op] = (q[op] || 0) + (+op === +st.p ? r.out[op] * runs : Math.floor(r.out[op] * runs * 0.625)); }); }
         });
         if (!left && fin.some((f) => f.i === i)) doneP.add(String(st.p));
@@ -223,7 +222,7 @@
       // with Computer done. If only done ones are short, say they haven't reached the materials store yet.
       const lackW = lack.filter((ip) => !doneP.has(String(ip)));
       const miss = {}; lack.forEach((ip) => { miss[ip] = Math.max(0, r.inp[ip] * one.runs - (pool[ip] || 0)); });
-      if (ARRIVED && lack.length) {
+      if (lack.length) {
         o.arr = []; o.way = [];
         lack.forEach((ip) => {
           const e = arrOf(org)[ip]; if (!e) return;
@@ -379,7 +378,7 @@
             const e = w.find((z) => z.nm === nm); const q = y.r.inp[ip] * y.left; if (e) e.q += q; else w.push({ nm, q }); });
         });
       });
-      const rockHas = (ip) => on.reduce((t, b) => t + ((k.inv(b) || { contents: [] }).contents || []).reduce((u, c) => u + (c.product === +ip ? c.amount : 0), 0) + (isBeta() ? k.incoming(b, +ip) : 0), 0); // ARRIVED: deliveries not accepted yet are on the rock too
+      const rockHas = (ip) => on.reduce((t, b) => t + ((k.inv(b) || { contents: [] }).contents || []).reduce((u, c) => u + (c.product === +ip ? c.amount : 0), 0) + k.incoming(b, +ip), 0); // ARRIVED: deliveries not accepted yet are on the rock too
       const mine = new Set(plan.steps.map((y) => String(y.p)));
       ss.forEach((x) => {
         if (!x.r || !x.left || x.s === 'done') return;
@@ -403,7 +402,7 @@
     S.rock = plan.rock; S.calls = []; S.feedCalls = []; S.feed = false; S.mover = P.runner; S.moverObj = runner;
     S.startList = ready;
     S.finList = ss.fin || []; const nFin = S.finList.length; // FINSTART
-    S.accList = (ss.acc || []).filter((a) => a.on); const nAcc = S.accList.length; S.accMsg = isBeta(); // ACCEPT
+    S.accList = (ss.acc || []).filter((a) => a.on); const nAcc = S.accList.length; S.accMsg = true; // ACCEPT
     P.mvPick = P.mvPick || {};
     const mvOn = (x) => !!(x.mv && x.mv.length && P.mvPick[plan.id + ':' + x.i]); // MOVEIN – unticked until chosen
     const fixes = [].concat(...ss.filter((x) => x.fix && x.fix.length).map((x) => x.fix), ...ss.filter(mvOn).map((x) => x.mv));
@@ -444,7 +443,7 @@
           : '<br><span class="src" style="color:' + COL.collect + '">📬 Arrived: ' + list(a.items) + '</span><br><span class="ok" data-accpick="' + a.id + '" style="cursor:pointer" title="Click to ' + (a.on ? 'leave it for now' : 'accept it in this approval') + '">' + (a.on ? '☑ ' : '☐ ') + 'accept it in this approval' + (a.on && x.s === 'ready' && pick(x) ? ' – this step starts straight after' : '') + '</span>').join('');
         const arr = accL + (!accL && x.arr && x.arr.length ? '<br><span class="src" style="color:' + COL.collect + '">📬 Arrived, not accepted yet: ' + list(x.arr) + '</span>' + finBtn() : '') +
           (x.way && x.way.length ? '<br><span class="src" style="color:' + COL.run + '">🚚 On its way: ' + list(x.way) + ' – here by ' + esc(whenTxt(Math.max(...x.way.map((w) => w[2])))) + '</span>' : '');
-        return `<tr${rs}><td>${tick}${x.i + 1}</td><td>${esc(st.name)}</td><td>${esc(k.pname(st.p))}</td><td class="num">${x.r ? needWt(x) : st.runs.toLocaleString('en-GB') + (x.left && x.left < st.runs ? '<br><span class="src">' + x.left.toLocaleString('en-GB') + ' left</span>' : '')}</td><td>${icon}<span${ss2}>${extra}</span>${arr}${x.need ? '<br><span class="src" style="color:' + COL.wait + '">' + esc(x.need) + '</span>' : ''}${x.els ? '<br><span class="src">📦 ' + esc(x.els) + '</span>' : ''}${x.mv && x.mv.length ? '<br><span class="ok" data-mvpick="' + plan.id + ':' + x.i + '" style="cursor:pointer" title="Click to ' + (mvOn(x) ? 'leave the move out' : 'add the move to the approval') + '">' + (mvOn(x) ? '☑ ' : '☐ ') + 'option: move ' + esc(x.mv.map((f) => k.amt(f.items[0][0], f.items[0][1]) + ' ' + k.pname(f.items[0][0]) + ' from ' + f.fromName).slice(0, 2).join(', ') + (x.mv.length > 2 ? ' +' + (x.mv.length - 2) + ' more' : '')) + ' into ' + esc(x.mv[0].toName) + '</span>' : ''}${x.none ? '<br><b style="color:#ff4d4d">❌ You don’t have ' + esc(x.none.map(([p2]) => k.pname(p2)).join(', ')) + ' on ' + esc(plan.rock) + ' – fly it in or buy it</b>' : x.blk ? '<br><b style="color:#ff4d4d">⛔ Stuck – step ' + x.blk.step + ' can’t run until you get ' + esc(x.blk.need.join(', ')) + '</b>' : (more || (x.why ? '<br><span class="src"' + ss2 + '>' + esc(x.why) + '</span>' : ''))}${x.shr || ''}${wLink(x)}${cLink(x)}${x.s === 'collect' && x.r ? '<br><span class="ok" data-finpick="' + plan.id + ':' + x.i + '" style="cursor:pointer" title="Click to ' + (x.fin ? 'leave it for the game' : 'collect it in this approval') + '">' + (x.fin ? '☑ ' : '☐ ') + 'collect it in this approval' + (x.fin && x.finDel ? ' – it goes to ' + esc(x.finDel) + ' as a delivery, so the next step can start once that’s accepted' : x.fin && ss.some((y) => y.start && y.i > x.i) ? ' – the next step starts straight after' : '') + '</span>' : ''}</td></tr>`;
+        return `<tr${rs}><td>${tick}${x.i + 1}</td><td>${esc(st.name)}</td><td>${esc(k.pname(st.p))}</td><td class="num">${x.r ? needWt(x) : st.runs.toLocaleString('en-GB') + (x.left && x.left < st.runs ? '<br><span class="src">' + x.left.toLocaleString('en-GB') + ' left</span>' : '')}</td><td>${icon}<span${ss2}>${extra}</span>${arr}${x.need ? '<br><span class="src" style="color:' + COL.wait + '">' + esc(x.need) + '</span>' : ''}${x.els ? '<br><span class="src">📦 ' + esc(x.els) + '</span>' : ''}${x.mv && x.mv.length ? '<br><span class="ok" data-mvpick="' + plan.id + ':' + x.i + '" style="cursor:pointer" title="Click to ' + (mvOn(x) ? 'leave the move out' : 'add the move to the approval') + '">' + (mvOn(x) ? '☑ ' : '☐ ') + 'option: move ' + esc(x.mv.map((f) => k.amt(f.items[0][0], f.items[0][1]) + ' ' + k.pname(f.items[0][0]) + ' from ' + f.fromName).slice(0, 2).join(', ') + (x.mv.length > 2 ? ' +' + (x.mv.length - 2) + ' more' : '')) + ' into ' + esc(x.mv[0].toName) + '</span>' : ''}${x.none ? '<br><b style="color:#ff4d4d">❌ You don’t have ' + esc(x.none.map(([p2]) => k.pname(p2)).join(', ')) + ' on ' + esc(plan.rock) + ' – fly it in or buy it</b>' : x.blk ? '<br><b style="color:#ff4d4d">⛔ Stuck – step ' + x.blk.step + ' can’t run until you get ' + esc(x.blk.need.join(', ')) + '</b>' : (more || (x.why ? '<br><span class="src"' + ss2 + '>' + esc(x.why) + '</span>' : ''))}${x.shr || ''}${wLink(x)}${cLink(x)}${x.s === 'collect' && x.r ? '<br><span class="ok" data-finpick="' + plan.id + ':' + x.i + '" style="cursor:pointer" title="Click to ' + (x.fin ? 'leave it for the game' : 'collect it in this approval') + '">' + (x.fin ? '☑ ' : '☐ ') + 'collect it in this approval' + (x.fin && ss.some((y) => y.start && y.i > x.i) ? ' – the next step starts straight after' : '') + '</span>' : ''}</td></tr>`;
       }).join('') + '</tbody></table>' +
       ((t.ready > 1) ? '<div class="hint">Tick the ready processes you want to start – only those go in the approval.</div>' : '') +
       (ss.some((x) => x.mv && x.mv.length) ? '<div class="hint">“Option: move” – tick to add the move into the materials warehouse to this approval. The process can start once the move is finished in the game.</div>' : '') +
@@ -455,11 +454,11 @@
     // warehouse that aren't finished yet; the crew that sent them is saved on the plan from now on (older plans
     // just get the warehouse link – any crew can finish a delivery there).
     {
-      const now = Date.now() / 1000, ow = (S.incList || []).filter((r) => r[4][0] === 5 && (r[4][1] === +plan.mat || (isBeta() && plan.steps.some((y) => y.from === r[4][1]))));
+      const now = Date.now() / 1000, ow = (S.incList || []).filter((r) => r[4][0] === 5 && (r[4][1] === +plan.mat || plan.steps.some((y) => y.from === r[4][1])));
       if (ow.length) {
         const mv = k.crews(plan.rock).find((c) => c.id === plan.mover), matB = byId(plan.mat), ready = ow.filter((r) => r[2] <= now).length;
         const gl = (path, t) => (window.GL && window.GL.on() ? window.GL(path, t) : ' <a href="https://game.influenceth.io' + path + '" target="influencegame" rel="noopener" style="color:var(--cyan)" title="' + esc(t) + '">in game ↗</a>');
-        const accBy = {}; (ss.acc || []).forEach((a) => { accBy[a.id] = a; }); const hid = isBeta() && ow.every((r) => r[2] > now || accBy[r[0]]); // ACCEPT: nothing left for Finish all
+        const accBy = {}; (ss.acc || []).forEach((a) => { accBy[a.id] = a; }); const hid = ow.every((r) => r[2] > now || accBy[r[0]]); // ACCEPT: nothing left for Finish all
         h += `<div class="card"><h2><span class="n">🚚</span>Moves on their way (${ow.length})</h2>` +
           `<div class="row" style="${hid ? 'display:none;' : ''}flex-wrap:wrap;gap:6px 14px">` +
           (mv ? `<span>Finish them with <b>${esc(mv.name)}</b>${gl('/crew/' + mv.id, 'Open ' + mv.name + ' in the game')}</span>` : '') +

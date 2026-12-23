@@ -2,6 +2,12 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 23 Dec 2026 – 📋 Plan tracker: deliveries that have arrived for a step get a ticked “accept it in this approval” line, so there's no trip to Finish all. The step can start in the same approval. Ones still travelling show when they land, and that stock is no longer offered as a move again.
+
+## 23 Dec 2026 – 📋 Plan tracker: collecting a finished job and starting the next step now goes in one approval even when the output store is on another lot.
+
+## 23 Dec 2026 – 📋 Plan tracker: a job only counts for the plan that started it, so two plans on the same rock no longer share one.
+
 ## 21 Dec 2026 – 📋 Plan tracker: ⛏ when a plan is short of something you can mine, a yellow box shows your better planned extractor site for it, even if it's not built yet.
 
 ## 21 Dec 2026 – 📋 Plan tracker: a job you started in the game now counts only the runs it's really doing, so the rest of the step is still offered.

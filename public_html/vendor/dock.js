@@ -634,7 +634,7 @@ ${R.map(route).join('')}
     S.batchDel = []; S.batchStart = [];
     // FINSTART (Mark 20 Dec – LIVE): plan tracker finishes collected steps first, so the next step can start in the same approval
     (S.finList || []).forEach((f) => { const data = [5, f.b.id, f.slot || 1, 1, f.crew]; calls.push({ contract_address: DISPATCHER, entry_point: 'run_system', calldata: [short('ProcessProductsFinish'), hex(data.length), ...data.map(hex)] }); });
-    // ✔ ACCEPT (Mark 22 Dec 2026 – set by the plan tracker on ?beta=1): arrived deliveries accepted before the moves and starts
+    // ✔ ACCEPT (Mark 22 Dec 2026 – LIVE 23 Dec, set by the plan tracker): arrived deliveries accepted before the moves and starts
     (S.accList || []).forEach((a) => { const data = [9, a.id, 1, a.crew]; calls.push({ contract_address: DISPATCHER, entry_point: 'run_system', calldata: [short('ReceiveDelivery'), hex(data.length), ...data.map(hex)] }); });
     S.calls.forEach((x) => {
       if (calls.length >= n) return;
