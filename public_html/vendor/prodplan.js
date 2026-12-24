@@ -1365,7 +1365,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     on('pp-fxp', 'change', (e) => { const v = e.target.value; x.p = /^b:/.test(v) ? v : +v; if (typeof x.p === 'string' && !(+x.q > 0)) x.q = 1; x.res = ''; k.render(); });
     on('pp-fxq', 'change', (e) => { x.q = e.target.value; });
     on('pp-fxu', 'change', (e) => { x.unit = e.target.value; });
-    on('pp-fxf', 'input', (e) => { x.find = e.target.value; const pos = e.target.selectionStart; k.render(); const n = m.querySelector('#pp-fxf'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (z) {} } });
+    on('pp-fxf', 'input', (e) => { x.find = e.target.value; const pos = e.target.selectionStart; k.render(); const n = document.getElementById('pp-fxf'); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(pos, pos); } catch (z) {} } });
     m.querySelectorAll('[data-fxmk]').forEach((b) => b.addEventListener('click', () => {
       window.YICPRODGO = { p: +b.dataset.fxmk, q: +b.dataset.q, rock: r };
       S.mode = 'make'; k.render();
@@ -1588,7 +1588,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     m.querySelectorAll('[data-fl]').forEach((e) => e.addEventListener('change', () => { const id = +e.dataset.fl; P.fl = (P.fl || []).filter((x) => x !== id); if (e.checked) P.fl.push(id); k.render(); }));
     on('pp-flall', 'click', () => { P.fl = ships.filter((s) => room(s) >= 0.01).map((s) => s.id); k.render(); });
     on('pp-flnone', 'click', () => { P.fl = []; k.render(); });
-    on('pp-sfind', 'input', (e) => { P.sfind = e.target.value; const pos = e.target.selectionStart; k.render(); const n = m.querySelector('#pp-sfind'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } });
+    on('pp-sfind', 'input', (e) => { P.sfind = e.target.value; const pos = e.target.selectionStart; k.render(); const n = document.getElementById('pp-sfind'); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(pos, pos); } catch (x) {} } });
     m.querySelectorAll('[data-sq]').forEach((e) => e.addEventListener('change', () => { const p = e.dataset.sq; P.sq[p] = Object.assign(P.sq[p] || {}, { q: e.value }); k.render(); }));
     m.querySelectorAll('[data-su]').forEach((e) => e.addEventListener('change', () => { const p = e.dataset.su; P.sq[p] = Object.assign(P.sq[p] || {}, { unit: e.value }); k.render(); }));
     m.querySelectorAll('[data-sclr]').forEach((e) => e.addEventListener('click', () => { delete P.sq[e.dataset.sclr]; k.render(); }));
@@ -1769,7 +1769,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     const on = (id, ev, fn) => { const e = m.querySelector('#' + id); if (e) e.addEventListener(ev, fn); };
     on('pp-mr', 'change', (e) => { S.rock = e.target.value; P.mdest = 0; P.mq = {}; P.mskip = {}; P.gm = []; P.gr = {}; P.gq = {}; S.msg = ''; k.render(); });
     on('pp-md', 'change', (e) => { P.mdest = +e.target.value; S.msg = ''; k.render(); });
-    on('pp-mfind', 'input', (e) => { P.mfind = e.target.value; const pos = e.target.selectionStart; k.render(); const n = document.getElementById('pp-mfind'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } });
+    on('pp-mfind', 'input', (e) => { P.mfind = e.target.value; const pos = e.target.selectionStart; k.render(); const n = document.getElementById('pp-mfind'); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(pos, pos); } catch (x) {} } });
     m.querySelectorAll('[data-mq]').forEach((e) => e.addEventListener('change', () => { const p = e.dataset.mq; P.mq[p] = Object.assign(P.mq[p] || {}, { q: e.value }); k.render(); }));
     m.querySelectorAll('[data-mu]').forEach((e) => e.addEventListener('change', () => { const p = e.dataset.mu; P.mq[p] = Object.assign(P.mq[p] || {}, { unit: e.value }); k.render(); }));
     m.querySelectorAll('[data-mall]').forEach((e) => e.addEventListener('click', () => {
@@ -1783,7 +1783,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     on('pp-mfeed', 'change', (e) => { P.mfeed = e.target.checked; k.render(); });
     m.querySelectorAll('[data-feed]').forEach((e) => e.addEventListener('change', () => { P.feed[e.dataset.feed] = e.checked; k.render(); })); // 🍽 shared feed box (test)
     on('pp-mgo', 'click', () => k.approve());
-    on('pp-gfind', 'input', (e) => { P.gfind = e.target.value; const pos = e.target.selectionStart; k.render(); const n = document.getElementById('pp-gfind'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } });
+    on('pp-gfind', 'input', (e) => { P.gfind = e.target.value; const pos = e.target.selectionStart; k.render(); const n = document.getElementById('pp-gfind'); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(pos, pos); } catch (x) {} } });
     m.querySelectorAll('[data-gadd]').forEach((b) => b.addEventListener('click', () => { P.gm.push(+b.dataset.gadd); P.gfind = ''; k.render(); }));
     m.querySelectorAll('[data-gq]').forEach((e) => e.addEventListener('change', () => { const p = e.dataset.gq; P.gq[p] = Object.assign(P.gq[p] || {}, { q: e.value }); k.render(); }));
     m.querySelectorAll('[data-gqu]').forEach((e) => e.addEventListener('change', () => { const p = e.dataset.gqu; P.gq[p] = Object.assign(P.gq[p] || {}, { unit: e.value }); k.render(); }));
@@ -1895,7 +1895,9 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     on('pp-setdel', 'click', () => { putMsets(msets().filter((x) => x.name !== P.setNm)); P.setMsg = '🗑 Deleted “' + P.setNm + '”.'; P.setNm = ''; k.render(); });
     }
     on('pp-p', 'change', (e) => { const was = P.p; P.p = +e.target.value; P.use = ''; P.maxTxt = ''; if (P.p && (!was || k.bulk(was) !== k.bulk(P.p))) { P.q = k.bulk(P.p) ? 100 : 1; P.unit = 't'; } k.render(); });
-    on('pp-find', 'input', (e) => { P.find = e.target.value; const pos = e.target.selectionStart; k.render(); const n = m.querySelector('#pp-find'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } });
+    // FINDFOCUS (Mark, 24 Dec 2026): "when I type a letter into the box it jumps to the top" – the redraw makes a new viewscreen, so the box
+    // has to be found in the document, not in the old m (same for the other search boxes)
+    on('pp-find', 'input', (e) => { P.find = e.target.value; const pos = e.target.selectionStart; k.render(); const n = document.getElementById('pp-find'); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(pos, pos); } catch (x) {} } });
     on('pp-q', 'change', (e) => { P.q = e.target.value; P.maxTxt = ''; k.render(); });
     on('pp-max', 'click', () => {
       const x = maxMake(P.p), esc = k.esc, by = x.by.map((p) => esc(k.pname(p))).slice(0, 3).join(', ');
