@@ -132,6 +132,7 @@ ${window.YICAPPROVE.html({ id: 'cf-go', label: 'APPROVE IN WALLET (feed ' + pick
 
   // same wallet path as vendor/tidy.js
   function wallets() {
+    if (window.YICPRACTICE && window.YICPRACTICE.on) return [window.YICPRACTICE.wallet]; // 🧪 practice mode – never a real wallet
     const seen = {}, out = [];
     let keys = ['starknet', 'starknet_argentX', 'starknet_ready', 'starknet_braavos', 'starknet_okxwallet', 'starknet_keplr'];
     try { keys = keys.concat(Object.getOwnPropertyNames(window)); } catch (e) {}

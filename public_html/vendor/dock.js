@@ -560,6 +560,7 @@ ${R.map(route).join('')}
   const sameAddr = (a, b) => { try { return BigInt(a) === BigInt(b); } catch (e) { return false; } };
   const isOwner = () => !!(D() && D().wallet); // LIVE: any player, for the wallet the page shows (approve() checks the connected wallet matches)
   function wallets() {
+    if (window.YICPRACTICE && window.YICPRACTICE.on) return [window.YICPRACTICE.wallet]; // 🧪 practice mode – never a real wallet
     const seen = {}, out = [];
     let keys = ['starknet', 'starknet_argentX', 'starknet_ready', 'starknet_braavos', 'starknet_okxwallet', 'starknet_keplr'];
     try { keys = keys.concat(Object.getOwnPropertyNames(window)); } catch (e) {}

@@ -12,10 +12,11 @@
   'use strict';
   const JUST = 'Just sent – wait a moment, then ↻ Check the game again.';
 
+  const PRAC = () => !!(window.YICPRACTICE && window.YICPRACTICE.on); // 🧪 vendor/practice.js
   function html(o) {
     const can = !!o.can && !o.busy && !o.wait && !o.hold;
-    const label = o.busy ? 'WAITING FOR YOUR WALLET…' : o.hold ? o.hold : o.label; // hold: e.g. 'WAITING FOR THE GAME…' until the last approval shows
-    const note = (o.wait ? `<span style="color:var(--amber)">${o.waitTxt || JUST}</span> ` : '') + (o.pre || '') + 'Nothing is sent until you approve it in your wallet.';
+    const label = o.busy ? 'WAITING FOR YOUR WALLET…' : o.hold ? o.hold : (PRAC() ? '🧪 PRACTICE – ' : '') + o.label; // hold: e.g. 'WAITING FOR THE GAME…' until the last approval shows
+    const note = (o.wait ? `<span style="color:var(--amber)">${o.waitTxt || JUST}</span> ` : '') + (PRAC() ? '<b style="color:#3fd68a">Practice mode: this only lists what it would send.</b>' : (o.pre || '') + 'Nothing is sent until you approve it in your wallet.');
     return `<button type="button" class="approve" id="${o.id}"${o.style ? ` style="${o.style}${can ? '' : ';opacity:.5;cursor:not-allowed'}"` : can ? '' : ' style="opacity:.5;cursor:not-allowed"'}${can ? '' : ' disabled'}>${label}</button>` +
       (o.notes || '') + `<div class="hint">${note}</div>` +
       (o.msgId ? `<div id="${o.msgId}" class="hint" style="display:${o.msg ? 'block' : 'none'};margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${o.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${o.msgErr ? '#ffb3ae' : 'var(--ink)'}">${o.msg || ''}</div>` : '');

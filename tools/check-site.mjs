@@ -33,6 +33,16 @@ const bad = m => { fails++; console.log('  ✗ ' + m); if (GH) console.log('::er
 const warn = m => { warns++; console.log('  ! ' + m); if (GH) console.log('::warning::' + m.replace(/\n/g, ' ')); };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
+// ---------- Practice mode: nothing that sends game actions may skip it ----------
+{ const V = path.join(WEB, 'vendor');
+  for (const f of fs.readdirSync(V).filter(x => x.endsWith('.js'))) {
+    const s = fs.readFileSync(path.join(V, f), 'utf8');
+    if (f === 'practice.js' || !s.includes("type: 'wallet_addInvokeTransaction'")) continue;
+    const own = /function wallets\(\) \{/.test(s);
+    if (own ? !/function wallets\(\) \{\s*if \(window\.YICPRACTICE && window\.YICPRACTICE\.on\) return \[window\.YICPRACTICE\.wallet\];/.test(s) : !/k\.wallets\(\)/.test(s))
+      bad('vendor/' + f + ' sends game actions but does not go through practice mode (see vendor/practice.js)');
+  } }
+
 // ---------- Part 1: every script parses ----------
 console.log('Part 1 – every script parses');
 const scripts = [];
