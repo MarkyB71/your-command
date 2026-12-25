@@ -285,9 +285,86 @@
   }
 
   function say(t, err) { M.msg = t; M.msgErr = !!err; K().render(); }
+  // the wallet has sent it: untick, note who's busy, keep checking the game, say so
+  function after(hsh, cs, fs, fd) {
+    const k = K();
+    const had = new Set((M.samp || []).map((r) => r[0]));
+    // (Mark, 1 Dec 21:32 – LIVE 1 Dec 2026, tested on ?beta=1) untick what was just sent (it stayed ticked and was offered again once the
+    // game showed it), and remember how long each crew is now busy, as the game's crew data can lag behind
+    if (window.YICSENT) {
+      cs.forEach((c) => { M.pick[c.e.ent] = false; window.YICSENT.busyUntil(c.crew.id, (M.Q && M.Q[c.crew.id]) || now() + SAMPLE_SECS); });
+      fd.forEach((f) => { window.YICSENT.busyUntil(f.crew, now() + 60); });
+    }
+    fs.forEach((f) => { M.done[f.dep] = 1; });
+    M.sentAt = Date.now(); M.busy = false; M.samp = null;
+    if (window.YICMINE && window.YICMINE.load) window.YICMINE.load(true);
+    // (Mark, 27 Nov 20:55 "can you not just make it automatically check the game again?") – 90 s after sending (the
+    // game's data takes a moment to catch up), fetch fresh game data and samples, so the next approval is planned on
+    // the real crew queues
+    clearTimeout(M.autoT);
+    const SW = window.YICSENT;
+    if (SW && (fs.length || cs.length)) {
+      // 📡 (Mark, 1 Dec – LIVE 1 Dec 2026, tested on ?beta=1) keep checking the game until each one shows up, instead of one check at 90 s
+      const items = fs.map((f) => ({ key: 'f' + f.dep, label: 'Finish ' + k.pname(f.res) + ' sample on ' + f.rock + ' lot ' + lotIdx(f.lot) }))
+        .concat(cs.map((c) => ({ key: 't' + c.e.ent, label: 'New ' + k.pname(c.r) + ' sample on ' + c.e.rock + ' lot ' + c.e.lot + ' (' + c.crew.name + ')' })));
+      SW.watch('core', items, async () => {
+        const rows = await window.YICSEND.samplesNow();
+        if (!rows) throw new Error('no data');
+        M.samp = rows; M.sampAt = Date.now(); M.err = '';
+        const seen = new Set();
+        fs.forEach((f) => { const r = rows.find((x) => x[0] === f.dep); if (!r || r[6] !== 1) seen.add('f' + f.dep); });
+        cs.forEach((c) => { if (rows.some((x) => x[3] === c.e.ent && x[1] === c.r && !had.has(x[0]))) seen.add('t' + c.e.ent); });
+        // all there – now fresh game data too, so crew queues are right for the next approval (and Mining sees finished samples)
+        if (seen.size >= items.length) { await SW.freshGame(); if (window.YICMINE && window.YICMINE.load) await window.YICMINE.load(true); }
+        return seen;
+      }, hsh);
+    } else M.autoT = setTimeout(() => {
+      loadSamples(true).then(() => { if (window.YICMINE && window.YICMINE.load) window.YICMINE.load(true); });
+      const hb = document.getElementById('dk-hrc') || document.getElementById('dk-recheck');
+      if (hb) hb.click(); else { const rf = document.getElementById('rf'); if (rf) rf.click(); k.S.dataAt = Date.now(); k.render(); }
+    }, 90000);
+    say('✓ Sent to the game – ' + [fd.length ? fd.length + ' crew' + (fd.length > 1 ? 's' : '') + ' fed' : '', fs.length ? fs.length + ' sample' + (fs.length > 1 ? 's' : '') + ' finished' : '', cs.length ? cs.length + ' new sample' + (cs.length > 1 ? 's' : '') + ' started' : ''].filter(Boolean).join(', ') + '. ' + (hsh ? `Transaction <a href="https://voyager.online/tx/${k.esc(hsh)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${k.esc(String(hsh).slice(0, 10))}…</a>. ` : '') + (SW ? 'It’ll keep checking the game by itself until each one shows up – see the list at the top.' : 'It’ll check the game again by itself in about a minute and a half.'));
+  }
+  // 📤 SHARED SEND (Mark, 25 Dec 2026 – ?beta=1 only): through vendor/send.js. When it goes live, remove the old send() body below.
+  function sendShared(cs, fs, fd) {
+    const k = K(), SD = window.YICSEND;
+    return SD.send({
+      say, start: () => { M.busy = true; M.msg = ''; k.render(); }, fail: () => { M.busy = false; },
+      build: async () => {
+        // samples already finished in the game would fail the whole approval (E6001): read them fresh, leave those out and
+        // stop, so the player sees the new list before approving
+        const now2 = fs.length ? await SD.samplesNow() : null;
+        if (now2) {
+          const st = {}; now2.forEach((r) => { st[r[0]] = r[6]; });
+          const gone = fs.filter((f) => st[f.dep] !== 1), left = fs.length - gone.length;
+          if (gone.length) {
+            gone.forEach((f) => { M.done[f.dep] = 1; }); M.samp = now2; M.sampAt = Date.now();
+            SD.halt(gone.length + ' sample' + (gone.length > 1 ? 's were' : ' was') + ' already finished in the game – nothing was sent. List updated, now ' + left + ' to finish. Press Approve again.');
+          }
+        }
+        if (fd.length && window.YICFEEDBOX.fit) await window.YICFEEDBOX.fit(fd); // 🍽 FOODMAX
+        return fd.map((f) => SD.act('ResupplyFood', [5, f.src, k.SLOT, f.give, 1, f.crew]))
+          .concat(fs.map((f) => SD.act('SampleDepositFinish', [7, f.dep, 1, f.crew])))
+          .concat(cs.map((c) => SD.act('SampleDepositStart', [4, c.e.ent, c.r, 5, c.st.id, k.SLOT, 1, c.crew.id])));
+      },
+      same: () => fd.map((f) => SD.fedKey(f.crew))
+        .concat(fs.map((f) => ['samplefin:' + f.dep, 'The ' + k.pname(f.res) + ' sample on ' + f.rock + ' lot ' + lotIdx(f.lot) + ' was finished']))
+        .concat(cs.map((c) => ['sample:' + c.e.ent + '_' + c.r, 'A ' + k.pname(c.r) + ' sample on ' + c.e.rock + ' lot ' + c.e.lot + ' was started'])),
+      check: () => {
+        const errs = [], used = {};
+        // new starts after a send need fresh game data first, or they're planned on old crew queues (E6009, 27 Nov)
+        if (cs.length && M.sentAt && (k.S.dataAt || 0) < M.sentAt) errs.push('Your crews’ queues changed with your last approval – press ↻ Check the game again first, so the new samples are planned on the real queues.');
+        if (Date.now() - M.sampAt > 30 * 60000) errs.push('The sample list is over 30 minutes old – press ↻ Check the game again first.');
+        cs.forEach((c) => { used[c.st.id] = (used[c.st.id] || 0) + 1; });
+        Object.keys(used).forEach((id) => { const b = k.allB().find((x) => x.id === +id); if (!b || k.holds(b, DRILL) < used[id]) errs.push((b ? k.nm(b) : 'A storage') + ' doesn’t have ' + used[id] + ' Core Drill' + (used[id] > 1 ? 's' : '') + ' any more.'); });
+        return errs;
+      }
+    }).then((r) => { if (r.ok) after(r.hash, cs, fs, fd); });
+  }
   async function send() {
     const k = K(), cs = M.calls || [], fs = M.fcalls || [], fd = M.feeds || [];
     if (!k.isOwner() || !(cs.length || fs.length || fd.length)) return;
+    if (window.YICSEND && (window.__YICBETA || /[?&]beta=1\b/.test(location.search))) return sendShared(cs, fs, fd);
     const ws = k.wallets();
     if (!ws.length) return say('No Starknet wallet found in this browser. Open this page in the browser that has your wallet.', true);
     const w = ws[0];
@@ -332,43 +409,7 @@
       if (typeof w.request === 'function') res = await w.request({ type: 'wallet_addInvokeTransaction', params: { calls } });
       else if (w.account && typeof w.account.execute === 'function') res = await w.account.execute(calls.map((q) => ({ contractAddress: q.contract_address, entrypoint: q.entry_point, calldata: q.calldata })));
       else throw new Error('This wallet cannot send transactions from a web page.');
-      const hsh = res && (res.transaction_hash || res.transactionHash);
-      const had = new Set((M.samp || []).map((r) => r[0]));
-      // (Mark, 1 Dec 21:32 – LIVE 1 Dec 2026, tested on ?beta=1) untick what was just sent (it stayed ticked and was offered again once the
-      // game showed it), and remember how long each crew is now busy, as the game's crew data can lag behind
-      if (window.YICSENT) {
-        cs.forEach((c) => { M.pick[c.e.ent] = false; window.YICSENT.busyUntil(c.crew.id, (M.Q && M.Q[c.crew.id]) || now() + SAMPLE_SECS); });
-        fd.forEach((f) => { window.YICSENT.busyUntil(f.crew, now() + 60); });
-      }
-      fs.forEach((f) => { M.done[f.dep] = 1; });
-      M.sentAt = Date.now(); M.busy = false; M.samp = null;
-      if (window.YICMINE && window.YICMINE.load) window.YICMINE.load(true);
-      // (Mark, 27 Nov 20:55 "can you not just make it automatically check the game again?") – 90 s after sending (the
-      // game's data takes a moment to catch up), fetch fresh game data and samples, so the next approval is planned on
-      // the real crew queues
-      clearTimeout(M.autoT);
-      const SW = window.YICSENT;
-      if (SW && (fs.length || cs.length)) {
-        // 📡 (Mark, 1 Dec – LIVE 1 Dec 2026, tested on ?beta=1) keep checking the game until each one shows up, instead of one check at 90 s
-        const items = fs.map((f) => ({ key: 'f' + f.dep, label: 'Finish ' + k.pname(f.res) + ' sample on ' + f.rock + ' lot ' + lotIdx(f.lot) }))
-          .concat(cs.map((c) => ({ key: 't' + c.e.ent, label: 'New ' + k.pname(c.r) + ' sample on ' + c.e.rock + ' lot ' + c.e.lot + ' (' + c.crew.name + ')' })));
-        SW.watch('core', items, async () => {
-          const j = await fetch('samples.php?core=1&fresh=1&wallet=' + encodeURIComponent(k.D().wallet || ''), { cache: 'no-store' }).then((r) => r.json());
-          if (!j || j.error || !Array.isArray(j.rows)) throw new Error('no data');
-          M.samp = j.rows; M.sampAt = Date.now(); M.err = '';
-          const seen = new Set();
-          fs.forEach((f) => { const r = j.rows.find((x) => x[0] === f.dep); if (!r || r[6] !== 1) seen.add('f' + f.dep); });
-          cs.forEach((c) => { if (j.rows.some((x) => x[3] === c.e.ent && x[1] === c.r && !had.has(x[0]))) seen.add('t' + c.e.ent); });
-          // all there – now fresh game data too, so crew queues are right for the next approval (and Mining sees finished samples)
-          if (seen.size >= items.length) { await SW.freshGame(); if (window.YICMINE && window.YICMINE.load) await window.YICMINE.load(true); }
-          return seen;
-        }, hsh);
-      } else M.autoT = setTimeout(() => {
-        loadSamples(true).then(() => { if (window.YICMINE && window.YICMINE.load) window.YICMINE.load(true); });
-        const hb = document.getElementById('dk-hrc') || document.getElementById('dk-recheck');
-        if (hb) hb.click(); else { const rf = document.getElementById('rf'); if (rf) rf.click(); k.S.dataAt = Date.now(); k.render(); }
-      }, 90000);
-      say('✓ Sent to the game – ' + [fd.length ? fd.length + ' crew' + (fd.length > 1 ? 's' : '') + ' fed' : '', fs.length ? fs.length + ' sample' + (fs.length > 1 ? 's' : '') + ' finished' : '', cs.length ? cs.length + ' new sample' + (cs.length > 1 ? 's' : '') + ' started' : ''].filter(Boolean).join(', ') + '. ' + (hsh ? `Transaction <a href="https://voyager.online/tx/${k.esc(hsh)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${k.esc(String(hsh).slice(0, 10))}…</a>. ` : '') + (SW ? 'It’ll keep checking the game by itself until each one shows up – see the list at the top.' : 'It’ll check the game again by itself in about a minute and a half.'));
+      after(res && (res.transaction_hash || res.transactionHash), cs, fs, fd);
     } catch (e) {
       const t = String((e && e.message) || e || '');
       M.busy = false;

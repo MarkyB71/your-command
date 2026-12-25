@@ -36,6 +36,9 @@
     });
   }
   class Stop extends Error {} // one of our own checks said no: its text is ready-made HTML
+  const halt = (html) => { const e = new Stop(html); e.asIs = true; throw e; }; // a tool's build() can stop with its own message (ready-made HTML)
+  // your core samples straight from the game, no cache: rows as samples.php, or null when it can't be read
+  const samplesNow = () => fetch('samples.php?core=1&fresh=1&wallet=' + encodeURIComponent(K().D().wallet || ''), { cache: 'no-store' }).then((r) => r.json()).then((j) => (j && !j.error && Array.isArray(j.rows) ? j.rows : null)).catch(() => null);
   const stop = (l) => { throw new Stop('Checked just before sending – nothing was sent:<br>• ' + [...new Set(l)].map(esc).join('<br>• ')); };
 
   let busy = false;
@@ -73,7 +76,7 @@
     } catch (e) {
       const t = String((e && e.message) || e || '');
       if (o.fail) o.fail(e);
-      say(e instanceof Stop ? 'Not sent: ' + t : /reject|cancel|abort|denied|User/i.test(t) ? 'Cancelled in the wallet – nothing was changed.' : 'Not sent: ' + esc(t), true);
+      say(e instanceof Stop ? (e.asIs ? '' : 'Not sent: ') + t : /reject|cancel|abort|denied|User/i.test(t) ? 'Cancelled in the wallet – nothing was changed.' : 'Not sent: ' + esc(t), true);
       return { ok: false };
     } finally { busy = false; }
   }
@@ -81,5 +84,5 @@
   const txLink = (h) => (h ? `Transaction <a href="https://voyager.online/tx/${esc(h)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${esc(String(h).slice(0, 10))}…</a>. ` : '');
   // the "same" key for feeding a crew – the same everywhere, so one tool can't feed a crew another tool has just fed
   const fedKey = (crew) => ['feed:' + crew, ((K().D() || {}).crewN || {})[crew] ? K().D().crewN[crew] + ' was fed' : 'Crew #' + crew + ' was fed'];
-  window.YICSEND = { send, act, txLink, fedKey };
+  window.YICSEND = { send, act, txLink, fedKey, halt, samplesNow };
 })();
