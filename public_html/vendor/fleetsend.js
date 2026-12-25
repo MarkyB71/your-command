@@ -13,6 +13,9 @@
   const K = () => window.YICDOCK;
   const Z = 1609459200, AP = 1, LEAD = 10 * 60; // leave 10 real minutes after planning (wallet time)
   const FS = { fl: [], to: 0, mode: 'asap', at: '', msg: '', msgErr: false, busy: false, sentAt: 0, plan: null, planKey: '', working: false };
+  // uses X of Y, Z left when it arrives (amber under a quarter of what it set off with)
+  const burnTxt = (s, f) => { const has = (s.prop || 0) * 1e6, left = Math.max(0, has - f.burn), low = left < has / 4;
+    return `uses ${tTxt(f.burn)} <span class="src">of ${tTxt(has)}</span><br><b style="color:${low ? 'var(--amber)' : 'inherit'}">${low ? '⚠ ' : ''}${tTxt(left)} left on arrival</b>`; };
   let host = null, TR = null, ORB = {};
 
   const oSec = (unix) => (unix - Z) * 24;
@@ -44,13 +47,23 @@
     if (need.length) { const j = await fetch('orbits.php?ids=' + need.join(',')).then((r) => r.json()).catch(() => ({})); Object.entries((j && j.orbits) || {}).forEach(([id, x]) => { if (x && x.o) ORB[id] = x.o; }); }
     return ids.every((id) => ORB[id]);
   }
+  const isBeta = () => !!window.__YICBETA || /[?&]beta=1/.test(location.search);
+  // the LEAST propellant that could make the flight (arriving empty) – only for "has it enough?", never shown as what it uses
   // what a ship needs: grams of propellant for a delta-v (same rocket sums as vendor/travel.js maxDeltaV)
   function needG(T, s, c, dv) {
     const sh = T.SHIPS[s.st]; if (!sh) return Infinity;
+    return (sh[1] + (s.useM || 0)) * (Math.exp(dv / veOf(T, s, c)) - 1);
+  }
+  // ⛽ SENDBURN (25 Dec 2026, Mark: Valkyrie said 1.35 kt, the game burned 3.68 kt): what the flight really burns. The propellant
+  // on board is weight too, so a full tank burns more. Checked: 4,000 t at the start → 318.975 t left, the same as the game.
+  function burnG(T, s, c, dv) {
+    const sh = T.SHIPS[s.st]; if (!sh) return 0;
+    return (sh[1] + (s.useM || 0) + (s.prop || 0) * 1e6) * (1 - Math.exp(-dv / veOf(T, s, c)));
+  }
+  function veOf(T, s, c) {
     const D = K().D() || {}, mates = ((c && c.Crew && c.Crew.roster) || []).map((id) => (D.crewmates || {})[id]).filter(Boolean);
     let bonus = 1; try { bonus = mates.length ? T.exhaustBonus(mates) || 1 : 1; } catch (e) {}
-    const ve = T.EXHAUST * bonus * (1 + (T.VARIANT_BONUS[s.sv || 1] || 0));
-    return (sh[1] + (s.useM || 0)) * (Math.exp(dv / ve) - 1);
+    return T.EXHAUST * bonus * (1 + (T.VARIANT_BONUS[s.sv || 1] || 0));
   }
   const TOFS = (() => { const a = []; for (let h = 1; h <= 360; h++) a.push(h); for (let h = 363; h <= 1200; h += 3) a.push(h); /* hourly like the game */ return a; })();
   // one ship's flight: ASAP = quickest flight time its propellant allows; AT = arrive at A (orbit s), leaving when it costs least
@@ -59,7 +72,7 @@
     if (from === to) return { x, err: 'already there' };
     const o1 = ORB[from], o2 = ORB[to];
     if (!o1 || !o2) return { x, err: 'no orbit data' };
-    const tryOne = async (dep, arr) => { try { const t = await T.transit(o1, o2, dep, arr); if (!t || !isFinite(t.dv)) return null; return Object.assign(t, { dep, arr, need: needG(T, s, x.c, t.dv) }); } catch (e) { return null; } };
+    const tryOne = async (dep, arr) => { try { const t = await T.transit(o1, o2, dep, arr); if (!t || !isFinite(t.dv)) return null; return Object.assign(t, { dep, arr, need: needG(T, s, x.c, t.dv), burn: burnG(T, s, x.c, t.dv) }); } catch (e) { return null; } };
     if (mode === 'asap') {
       let best = null;
       for (const h of TOFS) { const r = await tryOne(dep0, dep0 + h * 86400); if (r && r.need <= have) return { x, f: r }; if (r && (!best || r.need < best.need)) best = r; }
@@ -118,7 +131,8 @@
         h += `<div class="src" style="margin:12px 0 6px"><b>4 · Flights</b> <span class="src">– worked out ${when(P.at / 1000)}</span>${window.YICSTK && ok.length ? window.YICSTK('Fly ' + ok.map((r) => r.x.s.name).slice(0, 4).join(', ') + (ok.length > 4 ? ' and ' + (ok.length - 4) + ' more' : '') + ' to ' + astName(FS.to), astName(FS.to)) : ''}</div>
 <table><thead><tr><th>Ship</th><th>From</th><th>Leaves</th><th>Arrives</th><th>Flight</th><th>Propellant</th></tr></thead><tbody>${P.rows.map((r) => { const s = r.x.s;
           if (!r.f) return `<tr><td>${esc(s.name)}</td><td class="src">${esc(r.x.rock)}</td><td colspan="4" style="color:var(--amber)">✗ ${esc(r.err)}${r.best ? ' – needs ' + tTxt(r.best.need) + ', has ' + tTxt((s.prop || 0) * 1e6) : ''}</td></tr>`;
-          const f = r.f; return `<tr><td>${esc(s.name)}</td><td class="src">${esc(r.x.rock)}</td><td class="src">${when(unixOf(f.dep))}</td><td>${when(unixOf(f.arr))}</td><td class="num">${hrs((f.arr - f.dep) / 24)}</td><td class="num">${tTxt(f.need)} <span class="src">of ${tTxt((s.prop || 0) * 1e6)}</span></td></tr>`; }).join('')}</tbody></table>`;
+          const f = r.f; return `<tr><td>${esc(s.name)}</td><td class="src">${esc(r.x.rock)}</td><td class="src">${when(unixOf(f.dep))}</td><td>${when(unixOf(f.arr))}</td><td class="num">${hrs((f.arr - f.dep) / 24)}</td><td class="num">${isBeta() ? burnTxt(s, f) : tTxt(f.need) + ` <span class="src">of ${tTxt((s.prop || 0) * 1e6)}</span>`}</td></tr>`; }).join('')}</tbody></table>`;
+        if (isBeta() && ok.some((r) => (r.x.s.prop || 0) * 1e6 - r.f.burn < (r.x.s.prop || 0) * 1e6 / 4)) h += `<div class="hint" style="color:var(--amber);margin-top:8px">⚠ Not much propellant left on arrival. Make sure you can refuel at ${esc(astName(FS.to))}, or use 🎯 with a later arrival to burn less.</div>`;
       }
     } else if (P) h += `<div class="hint" style="margin-top:8px">Something changed – work out the flights again.</div>`;
     const wait = FS.sentAt && Date.now() - FS.sentAt < 180000;
