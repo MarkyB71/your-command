@@ -13,16 +13,12 @@
 (function () {
   'use strict';
 
-  const DISPATCHER = '0x0422d33a3638dcc4c62e72e1d6942cd31eb643ef596ccac2351e0e21f6cd4bf4';
   const SLOT = 2, FOOD = 129, WAREHOUSE = 1, TANK = 10;
   const CLASS_COL = { 1: '#884fff', 2: '#e0282e', 3: '#ff8c1a', 4: '#ffd94f', 5: '#4f90ff' };
   const S = { pick: {}, busy: false, msg: '', err: false, sent: {} };
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const D = () => (window.YIC && window.YIC.D) || null;
-  const hex = (n) => '0x' + BigInt(n).toString(16);
-  const short = (t) => '0x' + [...t].map((ch) => ch.charCodeAt(0).toString(16).padStart(2, '0')).join('');
-  const sameAddr = (a, b) => { try { return BigInt(a) === BigInt(b); } catch (e) { return false; } };
   const tonnes = (kg) => window.YICwt(kg); // ⚖ the site's one weight rule (vendor/numfmt.js)
   const nm = (b) => (b && b.Name && b.Name.name) || 'Building #' + b.id;
   const inv = (b) => (b.Inventories || []).find((x) => x.slot === SLOT && x.status === 1);
@@ -125,15 +121,14 @@ ${window.YICAPPROVE.html({ id: 'cf-go', label: 'APPROVE IN WALLET (feed ' + pick
     }));
     el.querySelectorAll('[data-cfa]').forEach((b) => b.addEventListener('click', () => { rows.forEach((r) => { if (r.give) S.pick[r.id] = b.dataset.cfa === 'all'; }); render(el); }));
     const go = el.querySelector('#cf-go');
-    if (go) go.addEventListener('click', () => (isBeta() && window.YICSEND ? sendShared(el) : start(el)));
+    if (go) go.addEventListener('click', () => send(el));
     if (window.YIC && window.YIC.fillFacesIn) window.YIC.fillFacesIn(el);
   }
   function say(el, html, err) { S.msg = html; S.err = !!err; render(el); }
 
-  // 📤 SHARED SEND (Mark, 25 Dec 2026 – ?beta=1 only): through vendor/send.js, which adds the old-data check and stops a crew being
-  // fed twice in 15 minutes. When it goes live, drop isBeta() and remove wallets() / start() / account() / send() below.
-  const isBeta = () => !!window.__YICBETA || /[?&]beta=1\b/.test(location.search);
-  async function sendShared(el) {
+  // 📤 through the shared vendor/send.js (Mark, 25 Dec 2026 – LIVE 25 Dec, tested on ?beta=1): also stops old game data and a crew
+  // being fed twice in 15 minutes
+  async function send(el) {
     const pick = plan().filter(ticked), SD = window.YICSEND;
     if (!pick.length) return say(el, 'Nothing ticked.', true);
     let fed = pick;
@@ -151,69 +146,6 @@ ${window.YICAPPROVE.html({ id: 'cf-go', label: 'APPROVE IN WALLET (feed ' + pick
     fed.forEach((x) => { S.sent[x.id] = 1; });
     S.busy = false;
     say(el, '✓ Sent to the game – ' + fed.length + ' crew' + (fed.length === 1 ? '' : 's') + ' fed. ' + SD.txLink(r.hash) + 'In a minute or two press ↻ Check the game again to see the new food levels.');
-  }
-
-  // same wallet path as vendor/tidy.js
-  function wallets() {
-    if (window.YICPRACTICE && window.YICPRACTICE.on) return [window.YICPRACTICE.wallet]; // 🧪 practice mode – never a real wallet
-    const seen = {}, out = [];
-    let keys = ['starknet', 'starknet_argentX', 'starknet_ready', 'starknet_braavos', 'starknet_okxwallet', 'starknet_keplr'];
-    try { keys = keys.concat(Object.getOwnPropertyNames(window)); } catch (e) {}
-    keys.forEach((k) => {
-      if (!/^starknet/.test(k)) return;
-      let w; try { w = window[k]; } catch (e) { return; }
-      if (!w || typeof w !== 'object' || !w.id || !w.name || seen[w.id]) return;
-      if (typeof w.request !== 'function' && typeof w.enable !== 'function') return;
-      seen[w.id] = 1; out.push(w);
-    });
-    return out;
-  }
-  function start(el) {
-    const list = wallets();
-    if (!list.length) return say(el, 'No Starknet wallet found in this browser. Open this page in the browser that has your wallet.', true);
-    if (list.length === 1) return send(el, list[0]);
-    const wl = el.querySelector('#cf-wl');
-    wl.innerHTML = '<span class="src">Pick the wallet to approve with:</span>' + list.map((w, i) => `<button type="button" class="cf-btn" data-i="${i}">${esc(w.name)}</button>`).join('');
-    wl.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => send(el, list[+b.dataset.i])));
-  }
-  async function account(w) {
-    let a = null;
-    if (typeof w.request === 'function') {
-      try { const r = await w.request({ type: 'wallet_requestAccounts' }); if (Array.isArray(r) && r[0]) a = r[0]; } catch (e) { if (typeof w.enable !== 'function') throw e; }
-    }
-    if (!a && typeof w.enable === 'function') { const r = await w.enable(); if (Array.isArray(r) && r[0]) a = r[0]; }
-    if (!a && w.selectedAddress) a = w.selectedAddress;
-    return a;
-  }
-  async function send(el, w) {
-    const d = D();
-    if (!d || !d.wallet) return say(el, 'Your game data is not loaded yet – try again in a moment.', true);
-    const pick = plan().filter(ticked);
-    if (!pick.length) return say(el, 'Nothing ticked.', true);
-    S.busy = true;
-    say(el, 'Waiting for your wallet… check the wallet window and approve (or reject) it there.');
-    try {
-      const a = await account(w);
-      if (!a) throw new Error('The wallet did not share an address.');
-      if (!sameAddr(a, d.wallet)) throw new Error('That wallet (' + esc(a) + ') is not the one this page is showing. Switch account in your wallet and try again.');
-      { // 🍽 FOODMAX (LIVE 20 Dec): set each feed to what the game really allows right now
-        const fl = pick.map((r) => ({ crew: r.c.id, src: r.src.id, give: r.give, r }));
-        if (window.YICFEEDBOX && window.YICFEEDBOX.fit && (await window.YICFEEDBOX.fit(fl)).ok) { pick.forEach((r) => { r.give = 0; }); fl.forEach((f) => { f.r.give = f.give; }); }
-      }
-      const calls = pick.filter((r) => r.give > 0).map((r) => ({ contract_address: DISPATCHER, entry_point: 'run_system', calldata: [short('ResupplyFood'), '0x6', '0x5', hex(r.src.id), hex(SLOT), hex(r.give), '0x1', hex(r.c.id)] }));
-      let res;
-      if (typeof w.request === 'function') res = await w.request({ type: 'wallet_addInvokeTransaction', params: { calls } });
-      else if (w.account && typeof w.account.execute === 'function') res = await w.account.execute(calls.map((c) => ({ contractAddress: c.contract_address, entrypoint: c.entry_point, calldata: c.calldata })));
-      else throw new Error('This wallet cannot send transactions from a web page.');
-      const h = res && (res.transaction_hash || res.transactionHash);
-      pick.forEach((r) => { S.sent[r.id] = 1; });
-      S.busy = false;
-      say(el, '✓ Sent to the game – ' + pick.length + ' crew' + (pick.length === 1 ? '' : 's') + ' fed. ' + (h ? `Transaction <a href="https://voyager.online/tx/${esc(h)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${esc(String(h).slice(0, 10))}…</a>. ` : '') + 'In a minute or two press ↻ Check the game again to see the new food levels.');
-    } catch (e) {
-      S.busy = false;
-      const t = String((e && e.message) || e || '');
-      say(el, /reject|cancel|abort|denied|User/i.test(t) ? 'Cancelled in the wallet – nothing was changed.' : 'Not sent: ' + esc(t) + ' (try unticking busy crews).', true);
-    }
   }
 
   window.YICFEED = { render, count: () => plan().filter((r) => r.give && !S.sent[r.id]).length };

@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 25 Dec 2026 – 📤 Galley, Production, Storage and Cargo bay now all send through one shared Approve with the same safety checks. The Galley gains two: it won't send on game data over 10 minutes old, and won't feed the same crew twice within 15 minutes.
+
 ## 25 Dec 2026 – 🛰 Send a fleet: fixed the propellant figure, which was too low. It now shows what the flight really burns and what's left on arrival, with a warning when there isn't much.
 
 ## 24 Dec 2026 – 🏭 Production: fixed the search box losing your typing after every letter.

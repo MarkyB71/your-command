@@ -37,8 +37,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 { const V = path.join(WEB, 'vendor');
   for (const f of fs.readdirSync(V).filter(x => x.endsWith('.js'))) {
     const s = fs.readFileSync(path.join(V, f), 'utf8');
-    if (f === 'practice.js' || !s.includes("type: 'wallet_addInvokeTransaction'")) continue;
-    const own = /function wallets\(\) \{/.test(s);
+    const own = /function wallets\(\) \{/.test(s) && f !== 'wallet.js'; // wallet.js only connects (read only)
+    if (f === 'practice.js' || (!own && !s.includes("type: 'wallet_addInvokeTransaction'"))) continue;
     if (own ? !/function wallets\(\) \{\s*if \(window\.YICPRACTICE && window\.YICPRACTICE\.on\) return \[window\.YICPRACTICE\.wallet\];/.test(s) : !/k\.wallets\(\)/.test(s))
       bad('vendor/' + f + ' sends game actions but does not go through practice mode (see vendor/practice.js)');
   } }

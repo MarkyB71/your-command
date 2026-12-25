@@ -597,7 +597,6 @@ ${R.map(route).join('')}
   const BATCHES = [15, 30, 50, 'All'];
   function checks(calls) {
     const errs = [], now = Date.now();
-    if (!S.dataAt || now - S.dataAt > 10 * 60000) errs.push('The game data is over 10 minutes old – press ↻ Check the game again first.');
     const c = S.moverObj;
     if (!c) errs.push('No crew picked.'); else if (crewReady(c) - now / 1000 > 86400) errs.push(c.name + ' already has more than 24 hours of jobs queued.');
     const byId = (id) => onRock().find((b) => b.id === id);
@@ -648,10 +647,10 @@ ${R.map(route).join('')}
     (S.startList || []).forEach((c) => { if (calls.length >= n || !PID[c.r.name]) return; calls.push(startCall(c)); S.batchStart.push(c); });
     return calls;
   }
-  // 📤 SHARED SEND (Mark, 25 Dec 2026 – ?beta=1 only): Production, Storage and Cargo bay's one Approve, through vendor/send.js.
-  // Same steps and checks as approve() below. When it goes live: drop the test and remove the old body, lastSent / yicLastSent.
+  // 📤 Production, Storage and Cargo bay's one Approve, through the shared vendor/send.js (Mark, 25 Dec 2026 – LIVE 25 Dec,
+  // tested on ?beta=1): wallet, right account, fresh data, not the same thing twice, then checks() below, then the wallet.
   const sentTxt = (h) => '✓ Sent to the game. ' + window.YICSEND.txLink(h) + (S.accMsg ? (S.batchDel || []).length ? 'When the moves land, press ↻ Check the game again and accept them here.' : 'Press ↻ Check the game again in a minute or two.' : 'Finish the deliveries in the game with Finish All Ready Items, then press ↻ Check the game again.') + (S.accMsg ? '' : crewLink(S.moverObj, esc));
-  async function approveShared() {
+  async function approve() {
     const r = await window.YICSEND.send({
       say,
       start: () => { S.busy = true; S.msg = ''; render(); }, fail: () => { S.busy = false; render(); },
@@ -664,53 +663,8 @@ ${R.map(route).join('')}
       check: checks
     });
     if (!r.ok) return;
-    S.lastSent = { key: JSON.stringify(r.calls), at: Date.now() }; // the live page's own "same actions twice" check reads this
-    try { localStorage.setItem('yicLastSent', JSON.stringify(S.lastSent)); } catch (e) {}
     S.sentAt = Date.now(); S.busy = false; render(); setTimeout(() => { loadDeliveries().then(render); }, 150000);
     say(sentTxt(r.hash));
-  }
-  async function approve() {
-    if (!isOwner()) return;
-    if (window.YICSEND && (window.__YICBETA || /[?&]beta=1\b/.test(location.search))) return approveShared();
-    const list = wallets();
-    if (!list.length) return say('No Starknet wallet found in this browser. Open this page in the browser that has your wallet.', true);
-    const w = list[0];
-    S.busy = true; S.msg = ''; render();
-    try {
-      const a = await account(w);
-      if (!a) throw new Error('The wallet did not share an address.');
-      if (!sameAddr(a, D().wallet)) throw new Error('That wallet (' + esc(a) + ') is not the one this page is showing. Switch account in your wallet and try again.');
-      // 🍽 FOODMAX (LIVE 20 Dec): set each feed to what the game really allows right now
-      if (window.YICFEEDBOX && window.YICFEEDBOX.fit) { const fl = S.feedCalls || (S.feed && S.feedCall ? [S.feedCall] : []); if (fl.length) { S.feedCalls = fl; await window.YICFEEDBOX.fit(fl); } }
-      if ((S.accList || []).length) await loadDeliveries(true); // ACCEPT: make sure they're still waiting (the list can be 2 min old)
-      const calls = buildCalls();
-      if (!calls.length) throw new Error('Nothing to send.');
-      // SAME ACTIONS TWICE (Mark, 13 Nov – a ship was loaded twice: after Approve the screen stayed the same because the game
-      // data hadn't caught up, so he pressed it again). The exact same actions can't be sent again for 15 minutes. LIVE 13 Nov 2026 (Mark)
-      const sameKey = JSON.stringify(calls);
-      // remembered across reloads in this browser only (Mark, 13 Nov – LIVE 13 Nov 2026); nothing kept on the server
-      if (!S.lastSent) { try { S.lastSent = JSON.parse(localStorage.getItem('yicLastSent') || 'null'); } catch (e) {} }
-      if (S.lastSent && S.lastSent.key === sameKey && Date.now() - S.lastSent.at < 15 * 60000)
-        throw new Error('Checked just before sending – nothing was sent:<br>• These exact actions were sent ' + Math.max(1, Math.round((Date.now() - S.lastSent.at) / 60000)) + ' min ago. The game data can take a few minutes to catch up – press ↻ Check the game again in a minute or two.');
-      const errs = checks(calls);
-      if (errs.length) throw new Error('Checked just before sending – nothing was sent:<br>• ' + errs.map(esc).join('<br>• '));
-      say('Waiting for your wallet… check the wallet window and approve (or reject) it there.');
-      let res;
-      if (typeof w.request === 'function') res = await w.request({ type: 'wallet_addInvokeTransaction', params: { calls } });
-      else if (w.account && typeof w.account.execute === 'function') res = await w.account.execute(calls.map((c) => ({ contractAddress: c.contract_address, entrypoint: c.entry_point, calldata: c.calldata })));
-      else throw new Error('This wallet cannot send transactions from a web page.');
-      const h = res && (res.transaction_hash || res.transactionHash);
-      S.lastSent = { key: sameKey, at: Date.now() };
-      try { localStorage.setItem('yicLastSent', JSON.stringify(S.lastSent)); } catch (e) {}
-      S.sentAt = Date.now(); S.busy = false; render(); setTimeout(() => { loadDeliveries().then(render); }, 150000);
-      say('✓ Sent to the game. ' + (h ? `Transaction <a href="https://voyager.online/tx/${esc(h)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${esc(String(h).slice(0, 10))}…</a>. ` : '') + (S.accMsg ? (S.batchDel || []).length ? 'When the moves land, press ↻ Check the game again and accept them here.' : 'Press ↻ Check the game again in a minute or two.' : 'Finish the deliveries in the game with Finish All Ready Items, then press ↻ Check the game again.') +
-        // which crew to finish with, with an in-game link (Mark, 9 Nov: hard to find the crew afterwards) – now live
-        (S.accMsg ? '' : crewLink(S.moverObj, esc)));
-    } catch (e) {
-      const t = String((e && e.message) || e || '');
-      S.busy = false; render();
-      say(/reject|cancel|abort|denied|User/i.test(t) && !/Checked just before/.test(t) ? 'Cancelled in the wallet – nothing was changed.' : 'Not sent: ' + (/^Checked just before/.test(t) ? t : esc(t)), true);
-    }
   }
 
   // ---------- page ----------
