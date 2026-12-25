@@ -357,6 +357,9 @@ window.YICrefreshNow=async()=>{
  else if(window.YICredraw){try{window.YICredraw()}catch(e){}}
 };
 {setInterval(()=>{bgTick();bgApply()},5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)bgTick()})}
+// The page is redrawn from scratch once the data is in. Never do that while the browser is still reading index.html: the script it
+// is waiting for at that moment gets thrown away and never runs (25 Dec 2026 – the Hub sometimes came up blank).
+const parsed=new Promise(ok=>{if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>ok(),{once:true});else ok()});
 async function load(wallet){
  bgW='';bgDirty=false;
  say(CSS+'<style>@keyframes ldGlow{0%,100%{opacity:.85}50%{opacity:1}}.ld-star{animation:ldGlow 2.4s ease-in-out infinite}.ld-ship{mix-blend-mode:screen}@media (prefers-reduced-motion: reduce){.ld-star{animation:none}}</style>'+
@@ -369,7 +372,8 @@ async function load(wallet){
  '<p>Loading your command for '+esc(short(wallet))+'…</p></div>');
  let j;
  try{const r=await fetch('api.php?wallet='+encodeURIComponent(wallet),{cache:'no-store'});j=await r.json();if(!r.ok||j.error)throw new Error(j.error||('Server error '+r.status))}
- catch(e){askWallet('Could not load stock: '+e.message);return}
+ catch(e){await parsed;askWallet('Could not load stock: '+e.message);return}
+ await parsed;
  const D=buildD(j);if(!D){askWallet('No crews found for that wallet.');return}
  renderReport(document,D);
  bgW=wallet;bgSig=bgSigOf(j);bgLast=Date.now();

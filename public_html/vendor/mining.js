@@ -294,7 +294,7 @@
     const k = K(), cs = M.calls || [], SD = window.YICSEND;
     if (!cs.length) return;
     SD.send({
-      say, start: () => { M.busy = true; M.msg = ''; k.render(); }, fail: () => { M.busy = false; },
+      kind: 'mine', say, start: () => { M.busy = true; M.msg = ''; k.render(); }, fail: () => { M.busy = false; },
       build: async () => {
         if (M.feeds && M.feeds.length && window.YICFEEDBOX.fit) await window.YICFEEDBOX.fit(M.feeds); // 🍽 FOODMAX
         return (M.feeds || []).map((f) => SD.act('ResupplyFood', [5, f.src, k.SLOT, f.give, 1, f.crew]))

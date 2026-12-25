@@ -2,7 +2,9 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
-## 25 Dec 2026 – 🛠 Logistics Hub: fixed it sometimes opening blank.
+## 25 Dec 2026 – 🧪 Core samples now sends through the same shared Approve as the rest of the Hub: it won't send on game data over 10 minutes old, or take or finish the same sample twice within 15 minutes. Core samples and Mining: if an approval never shows up in the game, you can try again after 5 minutes.
+
+## 25 Dec 2026 – 🛠 Fixed parts of the site sometimes going missing until you reloaded, such as the Logistics Hub opening blank. If your data arrived while the page was still loading, one of its scripts could be dropped.
 
 ## 25 Dec 2026 – ⛏ Mining now sends through the same shared Approve as the rest of the Hub: it won't send on game data over 10 minutes old, start the same mining job twice within 15 minutes, or feed a crew another tool has just fed.
 

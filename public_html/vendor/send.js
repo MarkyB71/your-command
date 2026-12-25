@@ -1,7 +1,7 @@
 /* 📤 Shared send – ONE way for every Logistics Hub tool to send game actions to the player's wallet
    (Mark, 25 Dec 2026: "the better we can bring all aspects of the code in line the better the hub will be").
    Before this, 12 tools each had their own copy and didn't all make the same safety checks. Moved over one tool at a time,
-   each on ?beta=1 first. LIVE 25 Dec: 🍽 Galley (crewfeed.js) · Production, Storage and Cargo bay (dock.js approve()) · ⛏ Mining. On ?beta=1: 🧪 Core samples.
+   each on ?beta=1 first. LIVE 25 Dec: 🍽 Galley (crewfeed.js) · Production, Storage and Cargo bay (dock.js approve()) · ⛏ Mining · 🧪 Core samples. On ?beta=1: ✅ Finish all.
 
    const r = await YICSEND.send({
      build: async () => [calls],           // the game actions, made right before the wallet opens (YICSEND.act(name, data))

@@ -325,10 +325,11 @@
     }, 90000);
     say('✓ Sent to the game – ' + [fd.length ? fd.length + ' crew' + (fd.length > 1 ? 's' : '') + ' fed' : '', fs.length ? fs.length + ' sample' + (fs.length > 1 ? 's' : '') + ' finished' : '', cs.length ? cs.length + ' new sample' + (cs.length > 1 ? 's' : '') + ' started' : ''].filter(Boolean).join(', ') + '. ' + (hsh ? `Transaction <a href="https://voyager.online/tx/${k.esc(hsh)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${k.esc(String(hsh).slice(0, 10))}…</a>. ` : '') + (SW ? 'It’ll keep checking the game by itself until each one shows up – see the list at the top.' : 'It’ll check the game again by itself in about a minute and a half.'));
   }
-  // 📤 SHARED SEND (Mark, 25 Dec 2026 – ?beta=1 only): through vendor/send.js. When it goes live, remove the old send() body below.
-  function sendShared(cs, fs, fd) {
-    const k = K(), SD = window.YICSEND;
-    return SD.send({
+  // 📤 through the shared vendor/send.js (Mark, 25 Dec 2026 – LIVE 25 Dec, tested on ?beta=1)
+  function send() {
+    const k = K(), cs = M.calls || [], fs = M.fcalls || [], fd = M.feeds || [], SD = window.YICSEND;
+    if (!(cs.length || fs.length || fd.length)) return;
+    SD.send({
       kind: 'core', say, start: () => { M.busy = true; M.msg = ''; k.render(); }, fail: () => { M.busy = false; },
       build: async () => {
         // samples already finished in the game would fail the whole approval (E6001): read them fresh, leave those out and
@@ -360,61 +361,6 @@
         return errs;
       }
     }).then((r) => { if (r.ok) after(r.hash, cs, fs, fd); });
-  }
-  async function send() {
-    const k = K(), cs = M.calls || [], fs = M.fcalls || [], fd = M.feeds || [];
-    if (!k.isOwner() || !(cs.length || fs.length || fd.length)) return;
-    if (window.YICSEND && (window.__YICBETA || /[?&]beta=1\b/.test(location.search))) return sendShared(cs, fs, fd);
-    const ws = k.wallets();
-    if (!ws.length) return say('No Starknet wallet found in this browser. Open this page in the browser that has your wallet.', true);
-    const w = ws[0];
-    M.busy = true; M.msg = ''; k.render();
-    try {
-      const a = await k.account(w);
-      if (!a) throw new Error('The wallet did not share an address.');
-      if (!k.sameAddr(a, k.D().wallet)) throw new Error('That wallet (' + k.esc(a) + ') is not the one this page is showing. Switch account in your wallet and try again.');
-      const errs = [];
-      // (Mark, 27 Nov 20:55) the 20:48 E6009 came with new samples in the same approval – planned from crew queues read
-      // BEFORE the 48 starts at 19:38. So after a send, new starts need fresh game data first.
-      if (cs.length && M.sentAt && (k.S.dataAt || 0) < M.sentAt) errs.push('Your crews’ queues changed with your last approval – press ↻ Check the game again first, so the new samples are planned on the real queues.');
-      if (Date.now() - (k.S.dataAt || 0) > 30 * 60000) errs.push('The game data is over 30 minutes old – press ↻ Check the game again first.');
-      if (Date.now() - M.sampAt > 30 * 60000) errs.push('The sample list is over 30 minutes old – press ↻ Check the game again first.');
-      const used = {}; cs.forEach((c) => { used[c.st.id] = (used[c.st.id] || 0) + 1; });
-      Object.keys(used).forEach((id) => { const b = k.allB().find((x) => x.id === +id); if (!b || k.holds(b, DRILL) < used[id]) errs.push((b ? k.nm(b) : 'A storage') + ' doesn’t have ' + used[id] + ' Core Drill' + (used[id] > 1 ? 's' : '') + ' any more.'); });
-      if (errs.length) throw new Error('Checked just before sending – nothing was sent:<br>• ' + errs.map(k.esc).join('<br>• '));
-      // (Mark, 29 Nov 08:35 – LIVE 29 Nov, tested on ?beta=1) samples he'd finished in the game made the whole approval fail with E6001
-      // incorrect status. Just before the wallet opens, read the samples fresh (no cache); if any to finish aren't 'being
-      // taken' any more, leave them out, update the list and stop – the player presses Approve again.
-      if (fs.length) {
-        say('Checking the game for samples already finished…');
-        let j = null;
-        try { j = await fetch('samples.php?core=1&fresh=1&wallet=' + encodeURIComponent(k.D().wallet || ''), { cache: 'no-store' }).then((r) => r.json()); } catch (e) { j = null; }
-        if (j && !j.error && Array.isArray(j.rows)) {
-          const st = {}; j.rows.forEach((r) => { st[r[0]] = r[6]; });
-          const gone = fs.filter((f) => st[f.dep] !== 1);
-          if (gone.length) {
-            gone.forEach((f) => { M.done[f.dep] = 1; });
-            M.samp = j.rows; M.sampAt = Date.now(); M.busy = false;
-            const left = fs.length - gone.length;
-            return say(gone.length + ' sample' + (gone.length > 1 ? 's were' : ' was') + ' already finished in the game – nothing was sent. List updated, now ' + left + ' to finish. Press Approve again.', true);
-          }
-        }
-      }
-      const run = (name, data) => ({ contract_address: k.DISPATCHER, entry_point: 'run_system', calldata: [k.short(name), k.hex(data.length), ...data.map(k.hex)] });
-      if (fd.length && window.YICFEEDBOX.fit) await window.YICFEEDBOX.fit(fd); // 🍽 FOODMAX (LIVE 20 Dec)
-      const calls = fd.map((f) => run('ResupplyFood', [5, f.src, k.SLOT, f.give, 1, f.crew])).concat(fs.map((f) => run('SampleDepositFinish', [7, f.dep, 1, f.crew]))
-        .concat(cs.map((c) => run('SampleDepositStart', [4, c.e.ent, c.r, 5, c.st.id, k.SLOT, 1, c.crew.id]))));
-      say('Waiting for your wallet… check the wallet window and approve (or reject) it there.');
-      let res;
-      if (typeof w.request === 'function') res = await w.request({ type: 'wallet_addInvokeTransaction', params: { calls } });
-      else if (w.account && typeof w.account.execute === 'function') res = await w.account.execute(calls.map((q) => ({ contractAddress: q.contract_address, entrypoint: q.entry_point, calldata: q.calldata })));
-      else throw new Error('This wallet cannot send transactions from a web page.');
-      after(res && (res.transaction_hash || res.transactionHash), cs, fs, fd);
-    } catch (e) {
-      const t = String((e && e.message) || e || '');
-      M.busy = false;
-      say(/reject|cancel|abort|denied|User/i.test(t) && !/Checked just before/.test(t) ? 'Cancelled in the wallet – nothing was changed.' : 'Not sent: ' + (/^Checked just before/.test(t) ? t : K().esc(t)), true);
-    }
   }
   window.YICCORE = { render, count, sites, load: () => Promise.all([loadSamples(), loadMaths()]), plan: () => ({ finish: (M.fcalls || []).slice(), take: (M.calls || []).map((c) => ({ lot: c.e.lot, ent: c.e.ent, rock: c.e.rock, res: c.r, drillFrom: c.st.id, crew: c.crew.id, crewName: c.crew.name })) }) };
 })();
