@@ -1024,7 +1024,7 @@ ${`<details class="dkp-fold"${window.YICplanOpen ? ' open' : ''} ontoggle="windo
     { const u = new URLSearchParams(location.search), cr = u.get('cargo'); if (cr) { S.mode = 'ship'; S.rock = cr; window.YICCARGOGO = 1; u.delete('cargo'); try { history.replaceState(null, '', location.pathname + '?' + u.toString()); } catch (e) {} } }
     build();
     loadRecipes().then(() => {
-      const wait = setInterval(() => { if (D() && R && (!(window.__YICBETA || /[?&]beta=1\b/.test(location.search)) || (window.YICFEEDBOX && window.YICPICK && window.YICAPPROVE))) { /* LATELOAD (25 Dec, ?beta=1 only): opened from a ?mk= link, Production could draw before these had loaded and come up blank */ clearInterval(wait); loadDeliveries().then(() => { S.ready = true; S.dataAt = Date.now(); render(); }); } }, 400);
+      const wait = setInterval(() => { if (D() && R && window.YICFEEDBOX && window.YICPICK && window.YICAPPROVE) { /* LATELOAD (25 Dec 2026 – LIVE 25 Dec): the Hub could draw before these shared parts had loaded and come up blank */ clearInterval(wait); loadDeliveries().then(() => { S.ready = true; S.dataAt = Date.now(); render(); }); } }, 400);
     });
   }
   // for vendor/shipload.js (test only) – the hub's own helpers, so both work the same way
