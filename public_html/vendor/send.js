@@ -9,6 +9,8 @@
      check: (calls) => ['…'],              // optional: the tool's own last checks, plain text – anything returned stops it
      same: () => [['feed:4977', 'Skippys Wright Brothers was fed']],  // optional: what this approval does, one key each –
                                            //   default: the whole approval. The same key can't be sent again for 15 minutes
+     kind: 'mine',                         // optional: this tool's name in the 📡 Sent watcher – once that says the last approval
+                                           //   never showed in the game (5 minutes), the same things can be sent again
      oldMin: 10,                           // game data older than this many minutes stops it (default 10)
      pickIn: element                       // optional: where to ask which wallet, when the browser has more than one
    });
@@ -26,6 +28,9 @@
   // what went out in the last 15 minutes (this browser only; survives a reload): { key: time }
   function recent() { let o = {}; try { o = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {} Object.keys(o).forEach((x) => { if (!(Date.now() - o[x] < AGAIN)) delete o[x]; }); return o; }
   function remember(keys) { const o = recent(); keys.forEach((x) => { o[x] = Date.now(); }); try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+  // the 📡 Sent watcher (sentwatch.js) gave up on this tool's last approval after 5 minutes: it may have failed, so it can go again
+  const late = (kind) => !!(kind && window.YICSENT && window.YICSENT.state(kind).s === 'late');
+  const wasSent = (key, kind) => !late(kind) && !!recent()[key];
   const finger = (t) => { let a = 5381, b = 52711; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = (a * 33 ^ c) >>> 0; b = (b * 31 + c) >>> 0; } return a.toString(36) + b.toString(36) + t.length.toString(36); };
 
   function pickWallet(list, el) {
@@ -39,7 +44,7 @@
   const halt = (html) => { const e = new Stop(html); e.asIs = true; throw e; }; // a tool's build() can stop with its own message (ready-made HTML)
   // your core samples straight from the game, no cache: rows as samples.php, or null when it can't be read
   const samplesNow = () => fetch('samples.php?core=1&fresh=1&wallet=' + encodeURIComponent(K().D().wallet || ''), { cache: 'no-store' }).then((r) => r.json()).then((j) => (j && !j.error && Array.isArray(j.rows) ? j.rows : null)).catch(() => null);
-  const stop = (l) => { throw new Stop('Checked just before sending – nothing was sent:<br>• ' + [...new Set(l)].map(esc).join('<br>• ')); };
+  const stop = (l) => { const u = [...new Set(l)]; throw new Stop('Checked just before sending – nothing was sent:<br>• ' + u.slice(0, 5).map(esc).join('<br>• ') + (u.length > 5 ? '<br>• …and ' + (u.length - 5) + ' more like these.' : '')); };
 
   let busy = false;
   async function send(o) {
@@ -61,7 +66,7 @@
       if (!calls || !calls.length) throw new Error('Nothing to send.');
       const errs = [], old = o.oldMin || 10;
       if (!k.S.dataAt || Date.now() - k.S.dataAt > old * 60000) errs.push('The game data is over ' + old + ' minutes old – press ↻ Check the game again first.');
-      const was = recent(), keys = o.same ? o.same() : [[finger(JSON.stringify(calls)), 'These exact actions were sent']];
+      const was = late(o.kind) ? {} : recent(), keys = o.same ? o.same() : [[finger(JSON.stringify(calls)), 'These exact actions were sent']];
       keys.forEach(([x, t]) => { if (was[x]) errs.push(t + ' ' + Math.max(1, Math.round((Date.now() - was[x]) / 60000)) + ' min ago. The game data can take a few minutes to catch up – press ↻ Check the game again in a minute or two.'); });
       if (errs.length) stop(errs);
       const more = o.check ? await o.check(calls) : [];
@@ -84,5 +89,5 @@
   const txLink = (h) => (h ? `Transaction <a href="https://voyager.online/tx/${esc(h)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${esc(String(h).slice(0, 10))}…</a>. ` : '');
   // the "same" key for feeding a crew – the same everywhere, so one tool can't feed a crew another tool has just fed
   const fedKey = (crew) => ['feed:' + crew, ((K().D() || {}).crewN || {})[crew] ? K().D().crewN[crew] + ' was fed' : 'Crew #' + crew + ' was fed'];
-  window.YICSEND = { send, act, txLink, fedKey, halt, samplesNow };
+  window.YICSEND = { send, act, txLink, fedKey, halt, samplesNow, wasSent };
 })();

@@ -23,6 +23,10 @@
   const MAXCALLS = 80; // one wallet approval – bigger batches are split
   const F = { pick: {}, done: {}, busy: false, msg: '', msgErr: false, samp: null, sampAt: 0, err: '', open: {} };
   const now = () => Date.now() / 1000;
+  const isBeta = () => !!window.__YICBETA || /[?&]beta=1\b/.test(location.search);
+  // NEXTJOB (25 Dec 2026 – ?beta=1 only): a key names the JOB (its finish time), not just the building – with the page left open,
+  // the same extractor's or refinery's next job was never offered, because its last one was already ticked off
+  const jobKey = (x) => (isBeta() ? '_' + x.finishTime : '');
   const when = (t) => new Date(t * 1000).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const ctrl = (b) => (b && b.Control && b.Control.controller && b.Control.controller.id) || 0;
 
@@ -60,11 +64,11 @@
       (b.Processors || []).forEach((x) => {
         if (x.status !== 1 || !x.finishTime || x.finishTime > t) return;
         const pr = Pn[x.runningProcess];
-        add({ key: 'p' + b.id + '_' + x.slot, crew: c, sys: 'ProcessProductsFinish', data: [5, b.id, x.slot, 1, c], what: '⚙ ' + (pr ? pr[0] : 'Process'), where: where(b) });
+        add({ key: 'p' + b.id + '_' + x.slot + jobKey(x), crew: c, sys: 'ProcessProductsFinish', data: [5, b.id, x.slot, 1, c], what: '⚙ ' + (pr ? pr[0] : 'Process'), where: where(b) });
       });
       (b.Extractors || []).forEach((x) => {
         if (x.status !== 1 || !x.finishTime || x.finishTime > t) return;
-        add({ key: 'e' + b.id + '_' + x.slot, crew: c, sys: 'ExtractResourceFinish', data: [5, b.id, x.slot, 1, c], what: '⛏ ' + (x.outputProduct ? k.pname(x.outputProduct) : 'Extraction') + (x.yield ? ' ' + k.amt(x.outputProduct, x.yield) : ''), where: where(b) });
+        add({ key: 'e' + b.id + '_' + x.slot + jobKey(x), crew: c, sys: 'ExtractResourceFinish', data: [5, b.id, x.slot, 1, c], what: '⛏ ' + (x.outputProduct ? k.pname(x.outputProduct) : 'Extraction') + (x.yield ? ' ' + k.amt(x.outputProduct, x.yield) : ''), where: where(b) });
       });
     });
     // deliveries: [id, status, finishTime, [label, id, ast, mine], [label, id, ast, mine], contents]
@@ -130,12 +134,12 @@
       });
     }
     if (all.length) {
-      const old = Date.now() - (k.S.dataAt || 0) > 30 * 60000, waitChk = !!(F.sentAt && (k.S.dataAt || 0) < F.sentAt);
+      const oldMin = isBeta() ? 10 : 30, old = Date.now() - (k.S.dataAt || 0) > oldMin * 60000, waitChk = !!(F.sentAt && (k.S.dataAt || 0) < F.sentAt);
       const n = Math.min(picked.length, MAXCALLS);
       // ⏳ (Mark, 2 Dec 19:23 – LIVE 2 Dec 2026) no 'Sent' list: the button waits until the game shows the last approval, then it's free again
       const SWH = SWB() ? SWB().state('finish') : { s: '' };
       const can = k.isOwner() && !F.busy && n && (SWB() ? SWH.s !== 'wait' : !waitChk);
-      h += '<div class="card">' + window.YICAPPROVE.html({ id: 'fa-go', label: '✅ APPROVE – FINISH ' + n + ' ITEM' + (n === 1 ? '' : 'S'), can, busy: F.busy, hold: SWH.s === 'wait' ? '⏳ WAITING FOR THE GAME TO SHOW YOUR LAST APPROVAL (' + SWH.got + ' OF ' + SWH.n + ')…' : '', wait: !SWB() && waitChk, waitTxt: 'Just sent – checking the game again by itself in about a minute and a half.', pre: 'This sends actions to the game. ', notes: (SWH.s === 'late' ? '<div class="hint" style="color:var(--amber)">⚠ Your last approval still isn’t all showing in the game after 5 minutes – the game may be slow, or it may have failed' + (SWH.hsh ? ' (<a href="https://voyager.online/tx/' + esc(SWH.hsh) + '" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">see the transaction</a>)' : '') + '. You can approve again.</div>' : '') + (picked.length > MAXCALLS ? `<div class="hint" style="color:var(--amber)">${picked.length} ticked – the first ${MAXCALLS} go in this approval, the rest in the next one.</div>` : '') + (old ? '<div class="hint" style="color:var(--amber)">The game data is over 30 minutes old – press ↻ Check the game again first.</div>' : ''), msgId: 'fa-msg', msg: F.msg, msgErr: F.msgErr }) + '</div>';
+      h += '<div class="card">' + window.YICAPPROVE.html({ id: 'fa-go', label: '✅ APPROVE – FINISH ' + n + ' ITEM' + (n === 1 ? '' : 'S'), can, busy: F.busy, hold: SWH.s === 'wait' ? '⏳ WAITING FOR THE GAME TO SHOW YOUR LAST APPROVAL (' + SWH.got + ' OF ' + SWH.n + ')…' : '', wait: !SWB() && waitChk, waitTxt: 'Just sent – checking the game again by itself in about a minute and a half.', pre: 'This sends actions to the game. ', notes: (SWH.s === 'late' ? '<div class="hint" style="color:var(--amber)">⚠ Your last approval still isn’t all showing in the game after 5 minutes – the game may be slow, or it may have failed' + (SWH.hsh ? ' (<a href="https://voyager.online/tx/' + esc(SWH.hsh) + '" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">see the transaction</a>)' : '') + '. You can approve again.</div>' : '') + (picked.length > MAXCALLS ? `<div class="hint" style="color:var(--amber)">${picked.length} ticked – the first ${MAXCALLS} go in this approval, the rest in the next one.</div>` : '') + (old ? '<div class="hint" style="color:var(--amber)">The game data is over ' + oldMin + ' minutes old – press ↻ Check the game again first.</div>' : ''), msgId: 'fa-msg', msg: F.msg, msgErr: F.msgErr }) + '</div>';
     }
     // ✓ Just finished (Mark, 29 Nov: "maybe we could list completed processes on the Finish All page?") – grouped by crew
     if (F.last && F.last.list.length) {
@@ -156,7 +160,55 @@
   }
 
   function say(t, err) { F.msg = t; F.msgErr = !!err; K().render(); }
+  // the wallet has sent it: tick them off, keep checking the game, say so
+  function after(hsh, list) {
+    const k = K();
+    list.forEach((o) => { F.done[o.key] = 1; });
+    F.last = { at: now(), hsh, list: list.slice() }; // (Mark, 29 Nov) show what was just finished
+    F.sentAt = Date.now(); F.busy = false; F.samp = null;
+    // check the game again by itself once its data has caught up (same as 🧪 Core samples)
+    clearTimeout(F.autoT);
+    if (SWB()) { // 📡 keep checking the game until each item shows as finished (LIVE 2 Dec 2026) – instead of the one check at 90 s
+      const SW = SWB(), sent = list.slice();
+      SW.watch('finish', sent.map((o) => ({ key: o.key, label: o.what + ' – ' + o.where })), async () => {
+        await SW.freshGame(); await loadSamples(true);
+        const keep = F.done; F.done = {}; let still;
+        try { still = new Set(items().map((o) => o.key)); } finally { F.done = keep; }
+        return new Set(sent.filter((o) => !still.has(o.key)).map((o) => o.key));
+      }, hsh, [10, 20, 30, 45, 60, 90, 120, 180, 240, 300]); // first look at 10 s – Mark sees them in the game by then
+    } else F.autoT = setTimeout(() => {
+      loadSamples(true);
+      const hb = document.getElementById('dk-hrc') || document.getElementById('dk-recheck');
+      if (hb) hb.click(); else { k.S.dataAt = Date.now(); k.render(); }
+    }, 90000);
+    say('✓ Sent to the game – ' + list.length + ' item' + (list.length === 1 ? '' : 's') + ' finished. ' + (hsh ? `Transaction <a href="https://voyager.online/tx/${k.esc(hsh)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${k.esc(String(hsh).slice(0, 10))}…</a>` : ''));
+  }
+  // 📤 SHARED SEND (Mark, 25 Dec 2026 – ?beta=1 only): through vendor/send.js. When it goes live, remove the old send() body below.
+  function sendShared() {
+    const k = K(), SD = window.YICSEND, id = (o) => (o.sys === 'SampleDepositFinish' ? 'samplefin:' + o.data[1] : 'fin:' + o.key); // samples: same key as 🧪 Core samples
+    let list = items().filter((o) => F.pick[o.key]).slice(0, MAXCALLS);
+    if (!list.length) return;
+    SD.send({
+      kind: 'finish', say, start: () => { F.busy = true; F.msg = ''; k.render(); }, fail: () => { F.busy = false; },
+      build: async () => {
+        // anything finished a moment ago (here, in 🧪 Core samples, or before a reload) would fail the whole approval – leave it out
+        list = list.filter((o) => !SD.wasSent(id(o), 'finish'));
+        if (!list.length) SD.halt('You’ve already finished these in the last few minutes – nothing was sent. Press ↻ Check the game again in a minute or two.');
+        // samples finished in the game itself would fail it too (E6001) – read them fresh
+        const rows = list.some((o) => o.sys === 'SampleDepositFinish') ? await SD.samplesNow() : null;
+        if (rows) {
+          const st = {}; rows.forEach((r) => { st[r[0]] = r[6]; });
+          F.samp = rows; F.sampAt = Date.now();
+          list = list.filter((o) => { const gone = o.sys === 'SampleDepositFinish' && st[o.data[1]] !== 1; if (gone) F.done[o.key] = 1; return !gone; });
+          if (!list.length) SD.halt('Those samples were already finished in the game – nothing was sent.');
+        }
+        return list.map((o) => SD.act(o.sys, o.data));
+      },
+      same: () => list.map((o) => [id(o), o.what + ' was finished'])
+    }).then((r) => { if (r.ok) after(r.hash, list); });
+  }
   async function send() {
+    if (window.YICSEND && isBeta()) return sendShared();
     const k = K();
     let list = items().filter((o) => F.pick[o.key]).slice(0, MAXCALLS);
     if (!k.isOwner() || !list.length) return;
@@ -189,26 +241,7 @@
       if (typeof w.request === 'function') res = await w.request({ type: 'wallet_addInvokeTransaction', params: { calls } });
       else if (w.account && typeof w.account.execute === 'function') res = await w.account.execute(calls.map((q) => ({ contractAddress: q.contract_address, entrypoint: q.entry_point, calldata: q.calldata })));
       else throw new Error('This wallet cannot send transactions from a web page.');
-      const hsh = res && (res.transaction_hash || res.transactionHash);
-      list.forEach((o) => { F.done[o.key] = 1; });
-      F.last = { at: now(), hsh, list: list.slice() }; // (Mark, 29 Nov) show what was just finished
-      F.sentAt = Date.now(); F.busy = false; F.samp = null;
-      // check the game again by itself once its data has caught up (same as 🧪 Core samples)
-      clearTimeout(F.autoT);
-      if (SWB()) { // 📡 keep checking the game until each item shows as finished (LIVE 2 Dec 2026) – instead of the one check at 90 s
-        const SW = SWB(), sent = list.slice();
-        SW.watch('finish', sent.map((o) => ({ key: o.key, label: o.what + ' – ' + o.where })), async () => {
-          await SW.freshGame(); await loadSamples(true);
-          const keep = F.done; F.done = {}; let still;
-          try { still = new Set(items().map((o) => o.key)); } finally { F.done = keep; }
-          return new Set(sent.filter((o) => !still.has(o.key)).map((o) => o.key));
-        }, hsh, [10, 20, 30, 45, 60, 90, 120, 180, 240, 300]); // first look at 10 s – Mark sees them in the game by then
-      } else F.autoT = setTimeout(() => {
-        loadSamples(true);
-        const hb = document.getElementById('dk-hrc') || document.getElementById('dk-recheck');
-        if (hb) hb.click(); else { k.S.dataAt = Date.now(); k.render(); }
-      }, 90000);
-      say('✓ Sent to the game – ' + list.length + ' item' + (list.length === 1 ? '' : 's') + ' finished. ' + (hsh ? `Transaction <a href="https://voyager.online/tx/${k.esc(hsh)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${k.esc(String(hsh).slice(0, 10))}…</a>` : ''));
+      after(res && (res.transaction_hash || res.transactionHash), list);
     } catch (e) {
       const t = String((e && e.message) || e || '');
       F.busy = false;

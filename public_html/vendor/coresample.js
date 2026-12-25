@@ -329,7 +329,7 @@
   function sendShared(cs, fs, fd) {
     const k = K(), SD = window.YICSEND;
     return SD.send({
-      say, start: () => { M.busy = true; M.msg = ''; k.render(); }, fail: () => { M.busy = false; },
+      kind: 'core', say, start: () => { M.busy = true; M.msg = ''; k.render(); }, fail: () => { M.busy = false; },
       build: async () => {
         // samples already finished in the game would fail the whole approval (E6001): read them fresh, leave those out and
         // stop, so the player sees the new list before approving
