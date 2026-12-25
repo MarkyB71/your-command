@@ -68,5 +68,25 @@
       (o.off || []).map(([r, why]) => `<option value="" disabled>${esc(r)}${why ? ' – ' + esc(why) : ''}</option>`).join('') + '</select>';
   }
 
-  window.YICPICK = { crew, rock, crewLine, full, feed, feedCalls, feedTx };
+  /* 🗄 Store picker – ONE shared drop-down for warehouses and tank farms (Mark, 25 Dec 2026 – ?beta=1 only so far, used by
+     Production › Where things go; Simple Make, Mining and Unload a fleet to follow one at a time).
+     Every line reads the same: name · full now → full afterwards. A store the goods won't fit in is greyed out
+     (the picked one never is, so the page can say what's wrong).
+     YICPICK.store({ attr: 'data-st="mat"', list, sel, none: '— don’t use one —', after: (b) => % or null })
+     YICPICK.storePct(b, g, v) → how full, %, with g grams and v volume added (weight or space, whichever is fuller) */
+  function storePct(b, g, v) {
+    const k = window.YICDOCK, c = k.CAP[b.Building.buildingType] || k.CAP[1];
+    const i = (b.Inventories || []).find((x) => x.slot === k.SLOT && x.status === 1) || { mass: 0, volume: 0 };
+    return Math.max(0, Math.max((i.mass + (i.reservedMass || 0) + (g || 0)) / c[0], (i.volume + (i.reservedVolume || 0) + (v || 0)) / c[1]) * 100);
+  }
+  // rounded for show, but anything over 100 never rounds down to "100%"
+  const pctTxt = (n) => (n > 100 ? Math.max(101, Math.round(n)) : Math.round(n)) + '%';
+  function store(o) {
+    const k = window.YICDOCK;
+    return `<select${o.id ? ` id="${o.id}"` : ''}${o.attr ? ' ' + o.attr : ''} style="max-width:100%">` + (o.none ? `<option value="">${esc(o.none)}</option>` : '') +
+      (o.list || []).map((b) => { const a = o.after ? o.after(b) : null, no = a != null && a > 100, on = b.id === o.sel;
+        return `<option value="${b.id}"${on ? ' selected' : ''}${no && !on ? ' disabled' : ''}>${esc(k.nm(b))} · ${pctTxt(storePct(b))} full${a == null ? '' : ' → ' + pctTxt(a)}${no ? ' – won’t fit' : ''}</option>`; }).join('') + '</select>';
+  }
+
+  window.YICPICK = { crew, rock, store, storePct, crewLine, full, feed, feedCalls, feedTx };
 })();

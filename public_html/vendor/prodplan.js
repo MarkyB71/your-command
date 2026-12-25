@@ -671,6 +671,25 @@
     const fuel = (ok(saved.fuel, wh.concat(tf)) ? saved.fuel : saved.fuel === '' ? '' : ((tf.concat(wh)).find((b) => /fuel|propel/i.test(k.nm(b))) || {}).id || '');
     return { wh, tf, full, matL, mat, fuel, stock: pick('stock', /stock|store/i, wh, mat), market: pick('market', /market|distrib|sell|trade|export/i, wh, mat), build: pick('build', /build|construct|site/i, wh, mat), tank: ok(saved.tank, tf) ? saved.tank : '' };
   }
+  // 🗄 TWOSTORES (Mark, 25 Dec 2026 – ?beta=1 only): "I keep forgetting about it and end up with products sent to the wrong store … too busy".
+  // Six stores → two: where the finished goods go (picked per PRODUCT and rock, sk_prod_stores[rock].out[p]) and where the materials
+  // gather. The finished store shows again above Approve. Order: picked before → already holds some of it → the materials store →
+  // the roomiest – never one it won't fit in. The old Stock / Market / Building / Tank farm choices stay saved for the live page.
+  function twoStores(W, ST, byId, fin, isF) {
+    const k = K(), MV = k.mv(), PK = window.YICPICK, vo = (x) => MV[x] || [1000, 1000], mat = byId(ST.mat);
+    const was = fin.to; fin.to = null; const base = fullAfter(W, ST, byId, true); fin.to = was;
+    let g = 0, v = 0; Object.keys(fin.r.out).forEach((o) => { const n = fin.r.out[o] * fin.runs; g += n * vo(o)[0]; v += n * vo(o)[1]; });
+    const after = (b) => { const x = base(b); return PK.storePct(b, x[0] + g, x[1] + v); }, fits = (b) => !!b && after(b) <= 100;
+    const L = ST.wh.concat(isF ? ST.tf : []), sv = (storesGet()[k.S.rock] || {}).out || {}, has = (b) => ((k.inv(b) || { contents: [] }).contents || []).reduce((t, c) => t + (c.product === +P.p ? c.amount : 0), 0);
+    let to = L.find((b) => b.id === sv[P.p]), why = to ? 'You picked this for ' + k.pname(P.p) + ' before.' : '';
+    if (!to) { to = L.filter((b) => has(b) > 0 && fits(b)).sort((a, b) => has(b) - has(a))[0]; if (to) why = 'Picked because it already holds ' + k.amt(P.p, has(to)) + ' of it.'; }
+    if (!to && isF) { to = ST.tf.filter(fits).find((b) => b.id === ST.tank) || (P.p === 170 && ST.tf.filter(fits).find((b) => /fuel|propel/i.test(k.nm(b)))); if (to) why = 'Picked because it’s a tank farm with room.'; }
+    if (!to && fits(mat)) { to = mat; why = 'Picked because the materials gather there too.'; }
+    if (!to) { to = L.filter(fits).sort((a, b) => after(a) - after(b))[0] || L[0]; why = 'Picked because it has the most room.'; }
+    // how full a materials store gets while the inputs are gathered in it
+    const peak = (b) => { let pg = 0, pv = 0; Object.keys(W.stock).forEach((p) => { if (W.dest && W.dest[p]) return; const n = Math.max(0, W.stock[p] - ((W.split && W.split[p]) || 0) - k.holds(b, +p)); pg += n * vo(p)[0]; pv += n * vo(p)[1]; }); return PK.storePct(b, pg, pv); };
+    return { to, why, L, after, peak, pick: (b) => PK.store({ attr: 'data-stout="1"', list: L, sel: b && b.id, after }) };
+  }
   // ---------- steps 8–9: moves into the materials warehouse, crew, start what can start, approve ----------
   // Sent through the hub's own approve() (vendor/dock.js – same checks, batches and wallet path as before):
   // S.calls = deliveries, S.startList = process starts.
@@ -712,7 +731,7 @@
     calcMoves(W, ST, mat).moves.filter((mv) => (mv.tb || mat).id === b.id).forEach((mv) => mv.items.forEach(([p, a]) => { const x = MV[p] || [1000, 1000]; g += a * x[0]; v += a * x[1]; }));
     return Math.round(Math.max(g / c[0], v / c[1]) * 100);
   }
-  function fullAfter(W, ST, byId) {
+  function fullAfter(W, ST, byId, raw) {
     const k = K(), MV = k.mv(), mat = byId(ST.mat), d = {};
     const add = (b, p, n) => { if (!b || !n || b.ship) return; const v = MV[p] || [1000, 1000]; const x = (d[b.id] = d[b.id] || [0, 0]); x[0] += n * v[0]; x[1] += n * v[1]; };
     if (mat) {
@@ -724,6 +743,7 @@
       Object.keys(st.r.inp).forEach((ip) => add(st.from || mat, +ip, -st.r.inp[ip] * st.runs));
       Object.keys(st.r.out).forEach((o) => add(st.to, +o, st.r.out[o] * st.runs));
     });
+    if (raw) return (b) => d[b.id] || [0, 0]; // grams, volume the plan adds to (or takes from) this store
     return (b) => {
       if (!b) return null;
       const i = k.inv(b) || { mass: 0, volume: 0 }, c = b.Building.buildingType === k.TANK ? [75e9, 997.5e9] : [1.5e12, 75e9], x = d[b.id] || [0, 0];
@@ -829,7 +849,7 @@
     const can = !S.busy && tot && crew && !(P.peakBad && S.calls.length); // moves that won't fit would fail the whole approval (26 Nov)
     P.sum = { moves: moves.length, short, ready: ready.length, crew, runner, done: when(Math.max(...T.map((x) => x.fin))), feeds: feeds.length };
     P.appr = `<div class="card"><h2><span class="n">${SIMPLE() ? 5 : 9}</span>Approve</h2>${window.YICAPPROVE.html({ id: 'pp-go', label: 'APPROVE IN WALLET (' + (feeds.length ? 'feed ' + feeds.length + ' crew' + (feeds.length > 1 ? 's' : '') + ' + ' : '') + S.calls.length + ' move' + (S.calls.length === 1 ? '' : 's') + (S.startList.length ? ' + start ' + S.startList.length : '') + ')', can, busy: S.busy, notes: flyWarn(W) + (P.peakBad && S.calls.length ? '<div class="hint" style="color:#ff4d4d">✗ The make store would overflow while the inputs are gathered – make less, or use ✂ rounds above.</div>' : ''), pre: 'If one action fails, the game cancels the whole approval – nothing is changed.' + (tot > 30 ? ' This approval sends the first 30; the rest next time.' : '') + ' ', msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr })}</div>`;
-    h += `<div class="card"><h2><span class="n">9</span>Approve</h2>${window.YICAPPROVE.html({ id: 'pp-go', label: 'APPROVE IN WALLET (' + (feeds.length ? 'feed ' + feeds.length + ' crew' + (feeds.length > 1 ? 's' : '') + ' + ' : '') + S.calls.length + ' move' + (S.calls.length === 1 ? '' : 's') + (S.startList.length ? ' + start ' + S.startList.length : '') + ')', can, busy: S.busy, notes: flyWarn(W) + (P.peakBad && S.calls.length ? '<div class="hint" style="color:#ff4d4d">✗ The materials store would overflow while the inputs are gathered – see step 5.</div>' : ''), pre: 'If one action fails, the game cancels the whole approval – nothing is changed.' + (tot > 30 ? ' This approval sends the first 30; the rest next time.' : '') + ' ', msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr })}</div>`;
+    h += `<div class="card"><h2><span class="n">9</span>Approve</h2>${ST.outRow || ''}${window.YICAPPROVE.html({ id: 'pp-go', label: 'APPROVE IN WALLET (' + (feeds.length ? 'feed ' + feeds.length + ' crew' + (feeds.length > 1 ? 's' : '') + ' + ' : '') + S.calls.length + ' move' + (S.calls.length === 1 ? '' : 's') + (S.startList.length ? ' + start ' + S.startList.length : '') + ')', can, busy: S.busy, notes: flyWarn(W) + (P.peakBad && S.calls.length ? '<div class="hint" style="color:#ff4d4d">✗ The materials store would overflow while the inputs are gathered – see step 5.</div>' : ''), pre: 'If one action fails, the game cancels the whole approval – nothing is changed.' + (tot > 30 ? ' This approval sends the first 30; the rest next time.' : '') + ' ', msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr })}</div>`;
     return h;
   }
   // ⚡ SIMPLE MAKE (TEST): card 3 Where to put it (+ the rock's 🏭 Make stores, folded), card 4 the plan in a few lines, card 5 Approve
@@ -1269,6 +1289,8 @@
             const src = all.filter((b) => k.holds(b, p) >= need && (b.Building.buildingType !== k.TANK || k.TANKOK.has(p))).sort((a, b) => k.holds(b, p) - k.holds(a, p))[0];
             if (src) { s.from = src; W.dest[p] = src; W.inPlace = W.inPlace || []; W.inPlace.push([s, p, src]); }
           }); }
+        const TWO = isBeta() && !simple ? twoStores(W, ST, byId, fin, fluid(fin.r)) : null; // 🗄 TWOSTORES (?beta=1)
+        if (TWO && !fsh && TWO.to) fin.to = TWO.to;
         if (P.fto && P.fto.p === P.p) { const tb = byId(P.fto.id); if (tb && (tb.Building.buildingType !== k.TANK || fluid(fin.r))) fin.to = tb; }
         // ⛽ into the ship's tank: never more runs than the room left (the refinery won't start if it can't all fit)
         if (fsh && fin.p === 170 && fluid(fin.r)) { fin.to = { ship: true, id: fsh.id, slot: 1, Name: { name: fsh.name + '’s tank' } }; fin.runs = Math.min(fin.runs, Math.floor(fRoom / fin.r.out[170])); }
@@ -1302,7 +1324,21 @@
               P.roundTo = per;
               roundsTxt = `<br><button type="button" class="dk-shipbtn" id="pp-rounds" style="cursor:pointer;padding:2px 8px;border:1px solid #ffb03b;color:#ffd28a">✂ Make it in ${n} rounds of ${show}</button> <span class="src">Each round fits. Run this plan, then make it again for the next round – move the leftovers (by-products) out between rounds.</span>`; } } }
         const sel = (key, list, none) => `<select data-st="${key}">${none ? `<option value="">${none}</option>` : ''}${list.map((b) => `<option value="${b.id}"${b.id === ST[key] ? ' selected' : ''}>${esc(k.nm(b))} · ${ST.full(b)}% full</option>`).join('')}</select>`;
-        h += `<div class="card"><h2><span class="n">5</span>Where things go</h2>
+        ST.outRow = '';
+        if (TWO) {
+          const fto = P.fto && P.fto.p === P.p && fin.to && fin.to.id === P.fto.id, what = `<b>${esc(k.pname(P.p))} ${k.amt(P.p, fin.runs * fin.r.out[fin.p])}</b>`, prop = W.steps.some((s) => s.r.out[170]), a = fin.to && !fin.to.ship ? TWO.after(fin.to) : 0;
+          const line = (l, x, hint) => `<div style="margin-top:14px"><div style="margin-bottom:5px">${l}</div>${x}${hint ? `<div class="src" style="margin-top:5px">${hint}</div>` : ''}</div>`;
+          const bad = a > 100 ? `<b style="color:#ff4d4d">✗ It won’t fit in ${esc(k.nm(fin.to))}.</b> Pick another store.` : '';
+          const room = fRoom > 0 ? 'Straight into the tank – room for ' + k.amt(170, fRoom) + ', so it makes no more than that.' : '<span style="color:var(--amber)">The tank is already full.</span>';
+          h += `<div class="card"><h2><span class="n">5</span>Where things go</h2>` +
+            (P.p === 170 && fuelShips().length ? `<div class="row">${[['stock', '🗄 Into a store'], ['ship', '⛽ Ship’s tank']].map(([v, t]) => `<button type="button" class="dk-shipbtn${(v === 'ship') === !!fsh ? ' on' : ''}" data-for="${v}">${t}</button>`).join('')}</div>` : '') +
+            line(`🏁 Finished ${what} ${fsh ? 'goes into' : 'goes to'}`, fsh ? `<select id="pp-fship">${fuelShips().map((s) => `<option value="${s.id}"${s.id === fsh.id ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select>` : fto ? `<b>${esc(k.nm(fin.to))}</b>` : TWO.pick(fin.to), fsh ? room : fto ? 'Ready for the refinery that fills the ship.' : bad || esc(TWO.why)) +
+            line('📦 Materials gather in', window.YICPICK.store({ attr: 'data-st="mat"', list: ST.matL, sel: ST.mat, after: TWO.peak }), 'In-between products land here too.' + roundsTxt + (pk > 100 ? `<br><b style="color:#ff4d4d">✗ Won’t fit while the inputs are gathered (${pk}% full before anything is used).</b> Pick another store, or make less.` : '')) +
+            (prop ? line('⛽ Propellant is made from', window.YICPICK.store({ attr: 'data-st="fuel"', list: ST.tf.concat(ST.wh), sel: ST.fuel, none: '— the materials store —' }), (fuelB && !fuelUsed ? `<span style="color:var(--amber)">${esc(k.nm(fuelB))} can’t take every input – using the materials store.</span>` : 'The propellant step takes its inputs from here.') + (fuelUsed && pkF > 100 ? `<br><b style="color:#ff4d4d">✗ Won’t fit while the inputs are gathered (${pkF}% full before anything is used).</b> Make less, or move things out first.` : '')) : '') +
+            `<div class="hint" style="margin-top:12px">Full now → full after. Stores it won’t fit in are greyed out. Your pick is remembered for ${esc(k.pname(P.p))} on ${esc(S.rock)} in this browser.</div></div>`;
+          // …and once more right above Approve, where it can still be changed
+          ST.outRow = `<div style="margin:0 0 12px;padding:10px 12px;border:1px solid ${bad ? '#ff4d4d' : '#ffb03b'};border-radius:8px"><div style="margin-bottom:5px">🏁 ${what} ${fsh ? 'goes into' : 'goes to'}${fsh || fto ? ` <b>${esc(k.nm(fin.to))}</b>` : ''}</div>${fsh || fto ? '' : TWO.pick(fin.to)}${bad ? `<div style="margin-top:5px">${bad}</div>` : ''}</div>`;
+        } else h += `<div class="card"><h2><span class="n">5</span>Where things go</h2>
 <div class="row"><span class="src">What it's for</span>${FOR.concat(P.p === 170 && fuelShips().length ? [['ship', '⛽ Ship’s tank']] : []).map(([v, t]) => `<button type="button" class="dk-shipbtn${pf === v ? ' on' : ''}" data-for="${v}">${t}</button>`).join('')}</div>
 <table style="margin-top:10px"><tbody>
 ${fsh ? `<tr><td>⛽ Ship’s tank</td><td><select id="pp-fship">${fuelShips().map((s) => `<option value="${s.id}"${s.id === fsh.id ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select></td><td class="num" style="white-space:nowrap">${Math.round((s0 => (s0.prop || 0) * 1e6 / TANKG[s0.st] * 100)(fsh))}% → ${pc(Math.round(((fsh.prop || 0) * 1e6 + fin.runs * fin.r.out[170] * k.grams(170)) / TANKG[fsh.st] * 100))}</td><td class="src">The Hydrogen Propellant goes straight into the tank – ${fRoom > 0 ? 'room for ' + k.amt(170, fRoom) + ', so it makes no more than that.' : '<span style="color:var(--amber)">the tank is already full.</span>'}</td></tr>` : ''}
@@ -1938,6 +1974,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     m.querySelectorAll('[data-ppforget]').forEach((b) => b.addEventListener('click', () => { plansPut(plansGet().filter((x) => x.id !== b.dataset.ppforget)); k.render(); }));
     m.querySelectorAll('[data-for]').forEach((b) => b.addEventListener('click', () => { P.for = b.dataset.for; k.render(); }));
     { const fs = m.querySelector('#pp-fship'); if (fs) fs.addEventListener('change', () => { P.fship = +fs.value; k.render(); }); }
+    m.querySelectorAll('select[data-stout]').forEach((e) => e.addEventListener('change', () => { const all = storesGet(), r = (all[S.rock] = all[S.rock] || {}); (r.out = r.out || {})[P.p] = +e.value; storesPut(all); k.render(); })); // 🗄 TWOSTORES
     m.querySelectorAll('select[data-st]').forEach((e) => e.addEventListener('change', () => { const all = storesGet(), r = (all[S.rock] = all[S.rock] || {}); r[e.dataset.st] = e.value ? +e.value : ''; storesPut(all); k.render(); }));
     m.querySelectorAll('[data-pp]').forEach((b) => b.addEventListener('click', () => { P.p = +b.dataset.pp; P.use = ''; P.q = k.bulk(P.p) ? 100 : 1; P.unit = 't'; k.render(); }));
     on('pp-use', 'change', (e) => { P.use = e.target.value; P.n = 1; fillFor(); k.render(); });
