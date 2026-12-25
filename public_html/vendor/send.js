@@ -79,5 +79,7 @@
   }
   // "Transaction 0x1234…" with its link, for the tool's own ✓ Sent line
   const txLink = (h) => (h ? `Transaction <a href="https://voyager.online/tx/${esc(h)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${esc(String(h).slice(0, 10))}…</a>. ` : '');
-  window.YICSEND = { send, act, txLink };
+  // the "same" key for feeding a crew – the same everywhere, so one tool can't feed a crew another tool has just fed
+  const fedKey = (crew) => ['feed:' + crew, ((K().D() || {}).crewN || {})[crew] ? K().D().crewN[crew] + ' was fed' : 'Crew #' + crew + ' was fed'];
+  window.YICSEND = { send, act, txLink, fedKey };
 })();

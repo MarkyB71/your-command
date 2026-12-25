@@ -140,7 +140,7 @@ ${window.YICAPPROVE.html({ id: 'cf-go', label: 'APPROVE IN WALLET (feed ' + pick
         fed = fl.filter((f) => f.give > 0).map((f) => f.r);
         return fl.filter((f) => f.give > 0).map((f) => SD.act('ResupplyFood', [5, f.src, SLOT, f.give, 1, f.crew]));
       },
-      same: () => fed.map((x) => ['feed:' + x.id, x.c.name + ' was fed'])
+      same: () => fed.map((x) => SD.fedKey(x.c.id))
     });
     if (!r.ok) return;
     fed.forEach((x) => { S.sent[x.id] = 1; });

@@ -265,9 +265,48 @@
   }
 
   function say(t, err) { M.msg = t; M.msgErr = !!err; K().render(); }
+  // the wallet has sent it: note what's now busy, keep checking the game, say so
+  function after(hsh, cs) {
+    const k = K(), nf = (M.feeds || []).length;
+    M.sentAt = Date.now(); M.busy = false; M.samp = null;
+    const SW = window.YICSENT;
+    if (SW) {
+      // 🛌 (Mark, 1 Dec 21:32) remember how long each crew is now busy – the game's crew data can lag behind
+      cs.forEach((c) => { M.pick[c.e.b.id + ':' + c.e.slot] = false; SW.busyUntil(c.crew.id, (M.Q && M.Q[c.crew.id]) || now() + 3600); });
+      (M.feeds || []).forEach((f) => { SW.busyUntil(f.crew, now() + 60); });
+      // 📡 (Mark, 1 Dec – LIVE 1 Dec 2026, tested on ?beta=1) keep checking the game until each extractor shows as started
+      const items = cs.map((c) => ({ key: 'm' + c.e.b.id + '_' + c.e.slot, label: k.nm(c.e.b) + ' on ' + c.e.rock + ' – mine ' + k.tonnes(c.y) + ' ' + k.pname(c.s[1]) }));
+      SW.watch('mine', items, async () => {
+        await SW.freshGame();
+        const seen = new Set();
+        cs.forEach((c) => {
+          const b = k.allB().find((x) => x.id === c.e.b.id), x = b && (b.Extractors || []).find((q) => (q.slot || 1) === c.e.slot);
+          if (x && x.status !== 0) seen.add('m' + c.e.b.id + '_' + c.e.slot);
+        });
+        await loadSamples(true);
+        return seen;
+      }, hsh);
+    }
+    say('✓ Sent to the game – ' + (nf ? nf + ' crew' + (nf > 1 ? 's' : '') + ' fed, ' : '') + cs.length + ' extractor' + (cs.length > 1 ? 's' : '') + ' started. ' + (hsh ? `Transaction <a href="https://voyager.online/tx/${k.esc(hsh)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${k.esc(String(hsh).slice(0, 10))}…</a>. ` : '') + (SW ? 'It’ll keep checking the game by itself until each one shows as started – see the list at the top.' : 'Press ↻ Check the game again in a minute or two.'));
+  }
+  // 📤 SHARED SEND (Mark, 25 Dec 2026 – ?beta=1 only): through vendor/send.js. When it goes live, remove the old send() body below.
+  function sendShared(cs) {
+    const k = K(), SD = window.YICSEND;
+    return SD.send({
+      say, start: () => { M.busy = true; M.msg = ''; k.render(); }, fail: () => { M.busy = false; },
+      build: async () => {
+        if (M.feeds && M.feeds.length && window.YICFEEDBOX.fit) await window.YICFEEDBOX.fit(M.feeds); // 🍽 FOODMAX
+        return (M.feeds || []).map((f) => SD.act('ResupplyFood', [5, f.src, k.SLOT, f.give, 1, f.crew]))
+          .concat(cs.map((c) => SD.act('ExtractResourceStart', [7, c.s[0], c.y, 5, c.e.b.id, c.e.slot, 5, c.st.id, k.SLOT, 1, c.crew.id])));
+      },
+      same: () => (M.feeds || []).map((f) => SD.fedKey(f.crew)).concat(cs.map((c) => ['mine:' + c.e.b.id + '_' + c.e.slot + '_' + c.s[0] + '_' + c.y, k.nm(c.e.b) + ' was started'])),
+      check: () => { const errs = []; cs.forEach((c) => { if (c.e.x.status !== 0) errs.push(k.nm(c.e.b) + ' is no longer idle.'); if (!(c.y > 0) || c.y > c.s[2]) errs.push(k.nm(c.e.b) + ': amount is more than the sample has left.'); }); return errs; }
+    }).then((r) => { if (r.ok) after(r.hash, cs); });
+  }
   async function send() {
     const k = K(), cs = M.calls || [];
     if (!k.isOwner() || !cs.length) return;
+    if (window.YICSEND && (window.__YICBETA || /[?&]beta=1\b/.test(location.search))) return sendShared(cs);
     const ws = k.wallets();
     if (!ws.length) return say('No Starknet wallet found in this browser. Open this page in the browser that has your wallet.', true);
     const w = ws[0];
@@ -286,33 +325,12 @@
         const data = [7, c.s[0], c.y, 5, c.e.b.id, c.e.slot, 5, c.st.id, k.SLOT, 1, c.crew.id];
         return { contract_address: k.DISPATCHER, entry_point: 'run_system', calldata: [k.short('ExtractResourceStart'), k.hex(data.length), ...data.map(k.hex)] };
       }));
-      const nf = (M.feeds || []).length;
       say('Waiting for your wallet… check the wallet window and approve (or reject) it there.');
       let res;
       if (typeof w.request === 'function') res = await w.request({ type: 'wallet_addInvokeTransaction', params: { calls } });
       else if (w.account && typeof w.account.execute === 'function') res = await w.account.execute(calls.map((q) => ({ contractAddress: q.contract_address, entrypoint: q.entry_point, calldata: q.calldata })));
       else throw new Error('This wallet cannot send transactions from a web page.');
-      const hsh = res && (res.transaction_hash || res.transactionHash);
-      M.sentAt = Date.now(); M.busy = false; M.samp = null;
-      const SW = window.YICSENT;
-      if (SW) {
-        // 🛌 (Mark, 1 Dec 21:32) remember how long each crew is now busy – the game's crew data can lag behind
-        cs.forEach((c) => { M.pick[c.e.b.id + ':' + c.e.slot] = false; SW.busyUntil(c.crew.id, (M.Q && M.Q[c.crew.id]) || now() + 3600); });
-        (M.feeds || []).forEach((f) => { SW.busyUntil(f.crew, now() + 60); });
-        // 📡 (Mark, 1 Dec – LIVE 1 Dec 2026, tested on ?beta=1) keep checking the game until each extractor shows as started
-        const items = cs.map((c) => ({ key: 'm' + c.e.b.id + '_' + c.e.slot, label: k.nm(c.e.b) + ' on ' + c.e.rock + ' – mine ' + k.tonnes(c.y) + ' ' + k.pname(c.s[1]) }));
-        SW.watch('mine', items, async () => {
-          await SW.freshGame();
-          const seen = new Set();
-          cs.forEach((c) => {
-            const b = k.allB().find((x) => x.id === c.e.b.id), x = b && (b.Extractors || []).find((q) => (q.slot || 1) === c.e.slot);
-            if (x && x.status !== 0) seen.add('m' + c.e.b.id + '_' + c.e.slot);
-          });
-          await loadSamples(true);
-          return seen;
-        }, hsh);
-      }
-      say('✓ Sent to the game – ' + (nf ? nf + ' crew' + (nf > 1 ? 's' : '') + ' fed, ' : '') + cs.length + ' extractor' + (cs.length > 1 ? 's' : '') + ' started. ' + (hsh ? `Transaction <a href="https://voyager.online/tx/${k.esc(hsh)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${k.esc(String(hsh).slice(0, 10))}…</a>. ` : '') + (SW ? 'It’ll keep checking the game by itself until each one shows as started – see the list at the top.' : 'Press ↻ Check the game again in a minute or two.'));
+      after(res && (res.transaction_hash || res.transactionHash), cs);
     } catch (e) {
       const t = String((e && e.message) || e || '');
       M.busy = false;

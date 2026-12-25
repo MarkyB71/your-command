@@ -43,6 +43,28 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
       bad('vendor/' + f + ' sends game actions but does not go through practice mode (see vendor/practice.js)');
   } }
 
+// ---------- No leftover code (Mark, 25 Dec 2026: "that check needs to be done every time just to keep everything neat") ----------
+// Anything written but never used, or that can never run, fails the check – so a tidy can't be forgotten.
+{ let ESLint; try { ({ ESLint } = require('eslint')); } catch (e) { bad('ESLint not installed – leftover code not checked (npm install --no-save eslint@8.57.1)'); }
+  if (ESLint) {
+    const rules = { 'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }], 'no-unreachable': 'error', 'no-dupe-keys': 'error' };
+    const lint = t => new ESLint({ useEslintrc: false, allowInlineConfig: false, overrideConfig: { env: { browser: true, es2022: true, webextensions: true }, parserOptions: { ecmaVersion: 2022, sourceType: t }, rules } });
+    const asScript = lint('script'), asModule = lint('module');
+    // not our code: the game's / three.js bundles
+    const skip = /\.min\.js$|three|GLTFLoader|OrbitControls|BufferGeometryUtils|^abund\.js$|^travel\.js$/;
+    let n = 0, left = 0;
+    const look = async d => { for (const f of fs.readdirSync(d)) {
+      const p = path.join(d, f);
+      if (fs.statSync(p).isDirectory()) { await look(p); continue; }
+      if (!f.endsWith('.js') || (skip.test(f) && !p.includes('/pages/'))) continue;
+      const src = fs.readFileSync(p, 'utf8'); n++;
+      for (const r of await (/^\s*(import|export)\s/m.test(src) ? asModule : asScript).lintText(src))
+        for (const m of r.messages) { left++; bad('leftover code: ' + path.relative(ROOT, p) + ' line ' + m.line + ' – ' + m.message); }
+    } };
+    await look(WEB); await look(path.join(ROOT, 'extension'));
+    if (!left) ok('no leftover code in ' + n + ' scripts (site + extension)');
+  } }
+
 // ---------- Part 1: every script parses ----------
 console.log('Part 1 – every script parses');
 const scripts = [];
