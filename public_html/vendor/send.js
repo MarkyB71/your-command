@@ -1,0 +1,83 @@
+/* 📤 Shared send – ONE way for every Logistics Hub tool to send game actions to the player's wallet
+   (Mark, 25 Dec 2026: "the better we can bring all aspects of the code in line the better the hub will be").
+   Before this, 12 tools each had their own copy and didn't all make the same safety checks. Moved over one tool at a time,
+   each on ?beta=1 first. So far: 🍽 Galley (crewfeed.js).
+
+   const r = await YICSEND.send({
+     build: async () => [calls],           // the game actions, made right before the wallet opens (YICSEND.act(name, data))
+     say: (html, err) => {},               // the tool's own message box
+     check: (calls) => ['…'],              // optional: the tool's own last checks, plain text – anything returned stops it
+     same: () => [['feed:4977', 'Skippys Wright Brothers was fed']],  // optional: what this approval does, one key each –
+                                           //   default: the whole approval. The same key can't be sent again for 15 minutes
+     oldMin: 10,                           // game data older than this many minutes stops it (default 10)
+     pickIn: element                       // optional: where to ask which wallet, when the browser has more than one
+   });
+   → { ok: true, hash, calls } once the wallet has sent it, else { ok: false } – the reason has already been said.
+
+   Every send, in this order: a wallet (🧪 practice mode's stand-in when that's on) → it's the wallet the page is showing →
+   build → fresh game data → not the same thing twice → the tool's own checks → the wallet. Nothing is sent if any of them fails. */
+(function () {
+  'use strict';
+  const KEY = 'sk_sent_keys', AGAIN = 15 * 60000;
+  const K = () => window.YICDOCK;
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const act = (name, data) => ({ contract_address: K().DISPATCHER, entry_point: 'run_system', calldata: [K().short(name), K().hex(data.length), ...data.map(K().hex)] });
+
+  // what went out in the last 15 minutes (this browser only; survives a reload): { key: time }
+  function recent() { let o = {}; try { o = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {} Object.keys(o).forEach((x) => { if (!(Date.now() - o[x] < AGAIN)) delete o[x]; }); return o; }
+  function remember(keys) { const o = recent(); keys.forEach((x) => { o[x] = Date.now(); }); try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+  const finger = (t) => { let a = 5381, b = 52711; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = (a * 33 ^ c) >>> 0; b = (b * 31 + c) >>> 0; } return a.toString(36) + b.toString(36) + t.length.toString(36); };
+
+  function pickWallet(list, el) {
+    if (list.length < 2 || !el) return Promise.resolve(list[0]);
+    return new Promise((ok) => {
+      el.innerHTML = '<span class="src">Pick the wallet to approve with:</span>' + list.map((w, i) => `<button type="button" class="dk-shipbtn" style="cursor:pointer" data-i="${i}">${esc(w.name)}</button>`).join('');
+      el.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { el.innerHTML = ''; ok(list[+b.dataset.i]); }));
+    });
+  }
+  class Stop extends Error {} // one of our own checks said no: its text is ready-made HTML
+  const stop = (l) => { throw new Stop('Checked just before sending – nothing was sent:<br>• ' + [...new Set(l)].map(esc).join('<br>• ')); };
+
+  let busy = false;
+  async function send(o) {
+    const k = K(), say = o.say || (() => {});
+    if (!k || !k.D() || !k.D().wallet) { say('Your game data is not loaded yet – try again in a moment.', true); return { ok: false }; }
+    if (busy) return { ok: false }; // one approval at a time
+    const list = k.wallets();
+    if (!list.length) { say('No Starknet wallet found in this browser. Open this page in the browser that has your wallet.', true); return { ok: false }; }
+    const w = await pickWallet(list, o.pickIn); // not "busy" yet, so an unanswered question never locks the page
+    if (busy) return { ok: false };
+    busy = true;
+    try {
+      if (o.start) o.start();
+      say('Waiting for your wallet… check the wallet window and approve (or reject) it there.');
+      const a = await k.account(w);
+      if (!a) throw new Error('The wallet did not share an address.');
+      if (!k.sameAddr(a, k.D().wallet)) throw new Error('That wallet (' + a + ') is not the one this page is showing. Switch account in your wallet and try again.');
+      const calls = await o.build();
+      if (!calls || !calls.length) throw new Error('Nothing to send.');
+      const errs = [], old = o.oldMin || 10;
+      if (!k.S.dataAt || Date.now() - k.S.dataAt > old * 60000) errs.push('The game data is over ' + old + ' minutes old – press ↻ Check the game again first.');
+      const was = recent(), keys = o.same ? o.same() : [[finger(JSON.stringify(calls)), 'These exact actions were sent']];
+      keys.forEach(([x, t]) => { if (was[x]) errs.push(t + ' ' + Math.max(1, Math.round((Date.now() - was[x]) / 60000)) + ' min ago. The game data can take a few minutes to catch up – press ↻ Check the game again in a minute or two.'); });
+      if (errs.length) stop(errs);
+      const more = o.check ? await o.check(calls) : [];
+      if (more && more.length) stop(more);
+      let res;
+      if (typeof w.request === 'function') res = await w.request({ type: 'wallet_addInvokeTransaction', params: { calls } });
+      else if (w.account && typeof w.account.execute === 'function') res = await w.account.execute(calls.map((c) => ({ contractAddress: c.contract_address, entrypoint: c.entry_point, calldata: c.calldata })));
+      else throw new Error('This wallet cannot send transactions from a web page.');
+      remember(keys.map((x) => x[0]));
+      const hash = (res && (res.transaction_hash || res.transactionHash)) || '';
+      return { ok: true, hash, calls };
+    } catch (e) {
+      const t = String((e && e.message) || e || '');
+      if (o.fail) o.fail(e);
+      say(e instanceof Stop ? 'Not sent: ' + t : /reject|cancel|abort|denied|User/i.test(t) ? 'Cancelled in the wallet – nothing was changed.' : 'Not sent: ' + esc(t), true);
+      return { ok: false };
+    } finally { busy = false; }
+  }
+  // "Transaction 0x1234…" with its link, for the tool's own ✓ Sent line
+  const txLink = (h) => (h ? `Transaction <a href="https://voyager.online/tx/${esc(h)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${esc(String(h).slice(0, 10))}…</a>. ` : '');
+  window.YICSEND = { send, act, txLink };
+})();

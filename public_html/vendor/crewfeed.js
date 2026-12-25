@@ -125,10 +125,33 @@ ${window.YICAPPROVE.html({ id: 'cf-go', label: 'APPROVE IN WALLET (feed ' + pick
     }));
     el.querySelectorAll('[data-cfa]').forEach((b) => b.addEventListener('click', () => { rows.forEach((r) => { if (r.give) S.pick[r.id] = b.dataset.cfa === 'all'; }); render(el); }));
     const go = el.querySelector('#cf-go');
-    if (go) go.addEventListener('click', () => start(el));
+    if (go) go.addEventListener('click', () => (isBeta() && window.YICSEND ? sendShared(el) : start(el)));
     if (window.YIC && window.YIC.fillFacesIn) window.YIC.fillFacesIn(el);
   }
   function say(el, html, err) { S.msg = html; S.err = !!err; render(el); }
+
+  // 📤 SHARED SEND (Mark, 25 Dec 2026 – ?beta=1 only): through vendor/send.js, which adds the old-data check and stops a crew being
+  // fed twice in 15 minutes. When it goes live, drop isBeta() and remove wallets() / start() / account() / send() below.
+  const isBeta = () => !!window.__YICBETA || /[?&]beta=1\b/.test(location.search);
+  async function sendShared(el) {
+    const pick = plan().filter(ticked), SD = window.YICSEND;
+    if (!pick.length) return say(el, 'Nothing ticked.', true);
+    let fed = pick;
+    const r = await SD.send({
+      pickIn: el.querySelector('#cf-wl'), start: () => { S.busy = true; }, fail: () => { S.busy = false; }, say: (h, err) => say(el, h, err),
+      build: async () => {
+        const fl = pick.map((x) => ({ crew: x.c.id, src: x.src.id, give: x.give, r: x })); // 🍽 FOODMAX: what the game really allows right now
+        if (window.YICFEEDBOX && window.YICFEEDBOX.fit) await window.YICFEEDBOX.fit(fl); // drops crews that can't take any
+        fed = fl.filter((f) => f.give > 0).map((f) => f.r);
+        return fl.filter((f) => f.give > 0).map((f) => SD.act('ResupplyFood', [5, f.src, SLOT, f.give, 1, f.crew]));
+      },
+      same: () => fed.map((x) => ['feed:' + x.id, x.c.name + ' was fed'])
+    });
+    if (!r.ok) return;
+    fed.forEach((x) => { S.sent[x.id] = 1; });
+    S.busy = false;
+    say(el, '✓ Sent to the game – ' + fed.length + ' crew' + (fed.length === 1 ? '' : 's') + ' fed. ' + SD.txLink(r.hash) + 'In a minute or two press ↻ Check the game again to see the new food levels.');
+  }
 
   // same wallet path as vendor/tidy.js
   function wallets() {
