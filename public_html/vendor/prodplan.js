@@ -326,7 +326,9 @@
   }
   // NEEDWT (Mark, 7 Dec 2026 – LIVE 7 Dec, tested on ?beta=1): the Runs column shows the weight of each input still needed instead
   const needWt = (x) => { const k = K(), n = x.left || x.st.runs; return Object.keys(x.r.inp).map((ip) => '<span style="white-space:nowrap">' + k.esc(k.pname(+ip)) + ' ' + k.amt(+ip, x.r.inp[ip] * n) + '</span>').join('<br>') + (x.left && x.left < x.st.runs ? '<br><span class="src">still to start</span>' : '') || '–'; };
-  const tally = (ss) => ({ done: ss.filter((x) => x.s === 'done').length, run: ss.filter((x) => x.s === 'run').length, col: ss.filter((x) => x.s === 'collect').length, ready: ss.filter((x) => x.start).length, wait: ss.filter((x) => x.s === 'wait').length });
+  // OPTREADY (Mark, 25 Dec – ?beta=1 only): an unticked "option: start N of the M runs" step is still waiting, so it isn't counted as ready
+  // (it said "1 ready now" with nothing to start; the plans list and the extension's alerts use this count too)
+  const tally = (ss) => ({ done: ss.filter((x) => x.s === 'done').length, run: ss.filter((x) => x.s === 'run').length, col: ss.filter((x) => x.s === 'collect').length, ready: ss.filter((x) => x.start && !(x.part && isBeta())).length, wait: ss.filter((x) => x.s === 'wait').length });
   const whenTxt = (t) => new Date(t * 1000).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   function plansListHTML() {
     const k = K(), esc = k.esc, a = myPlans();
