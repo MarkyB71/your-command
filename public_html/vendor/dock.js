@@ -648,8 +648,30 @@ ${R.map(route).join('')}
     (S.startList || []).forEach((c) => { if (calls.length >= n || !PID[c.r.name]) return; calls.push(startCall(c)); S.batchStart.push(c); });
     return calls;
   }
+  // 📤 SHARED SEND (Mark, 25 Dec 2026 – ?beta=1 only): Production, Storage and Cargo bay's one Approve, through vendor/send.js.
+  // Same steps and checks as approve() below. When it goes live: drop the test and remove the old body, lastSent / yicLastSent.
+  const sentTxt = (h) => '✓ Sent to the game. ' + window.YICSEND.txLink(h) + (S.accMsg ? (S.batchDel || []).length ? 'When the moves land, press ↻ Check the game again and accept them here.' : 'Press ↻ Check the game again in a minute or two.' : 'Finish the deliveries in the game with Finish All Ready Items, then press ↻ Check the game again.') + (S.accMsg ? '' : crewLink(S.moverObj, esc));
+  async function approveShared() {
+    const r = await window.YICSEND.send({
+      say,
+      start: () => { S.busy = true; S.msg = ''; render(); }, fail: () => { S.busy = false; render(); },
+      build: async () => {
+        // 🍽 FOODMAX: each feed set to what the game really allows right now
+        if (window.YICFEEDBOX && window.YICFEEDBOX.fit) { const fl = S.feedCalls || (S.feed && S.feedCall ? [S.feedCall] : []); if (fl.length) { S.feedCalls = fl; await window.YICFEEDBOX.fit(fl); } }
+        if ((S.accList || []).length) await loadDeliveries(true); // ACCEPT: make sure they're still waiting (the list can be 2 min old)
+        return buildCalls();
+      },
+      check: checks
+    });
+    if (!r.ok) return;
+    S.lastSent = { key: JSON.stringify(r.calls), at: Date.now() }; // the live page's own "same actions twice" check reads this
+    try { localStorage.setItem('yicLastSent', JSON.stringify(S.lastSent)); } catch (e) {}
+    S.sentAt = Date.now(); S.busy = false; render(); setTimeout(() => { loadDeliveries().then(render); }, 150000);
+    say(sentTxt(r.hash));
+  }
   async function approve() {
     if (!isOwner()) return;
+    if (window.YICSEND && (window.__YICBETA || /[?&]beta=1\b/.test(location.search))) return approveShared();
     const list = wallets();
     if (!list.length) return say('No Starknet wallet found in this browser. Open this page in the browser that has your wallet.', true);
     const w = list[0];
@@ -1048,7 +1070,7 @@ ${`<details class="dkp-fold"${window.YICplanOpen ? ' open' : ''} ontoggle="windo
     { const u = new URLSearchParams(location.search), cr = u.get('cargo'); if (cr) { S.mode = 'ship'; S.rock = cr; window.YICCARGOGO = 1; u.delete('cargo'); try { history.replaceState(null, '', location.pathname + '?' + u.toString()); } catch (e) {} } }
     build();
     loadRecipes().then(() => {
-      const wait = setInterval(() => { if (D() && R) { clearInterval(wait); loadDeliveries().then(() => { S.ready = true; S.dataAt = Date.now(); render(); }); } }, 400);
+      const wait = setInterval(() => { if (D() && R && (!(window.__YICBETA || /[?&]beta=1\b/.test(location.search)) || (window.YICFEEDBOX && window.YICPICK && window.YICAPPROVE))) { /* LATELOAD (25 Dec, ?beta=1 only): opened from a ?mk= link, Production could draw before these had loaded and come up blank */ clearInterval(wait); loadDeliveries().then(() => { S.ready = true; S.dataAt = Date.now(); render(); }); } }, 400);
     });
   }
   // for vendor/shipload.js (test only) – the hub's own helpers, so both work the same way
