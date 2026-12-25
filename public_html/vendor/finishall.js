@@ -23,10 +23,9 @@
   const MAXCALLS = 80; // one wallet approval – bigger batches are split
   const F = { pick: {}, done: {}, busy: false, msg: '', msgErr: false, samp: null, sampAt: 0, err: '', open: {} };
   const now = () => Date.now() / 1000;
-  const isBeta = () => !!window.__YICBETA || /[?&]beta=1\b/.test(location.search);
-  // NEXTJOB (25 Dec 2026 – ?beta=1 only): a key names the JOB (its finish time), not just the building – with the page left open,
+  // NEXTJOB (25 Dec 2026 – LIVE 25 Dec): a key names the JOB (its finish time), not just the building – with the page left open,
   // the same extractor's or refinery's next job was never offered, because its last one was already ticked off
-  const jobKey = (x) => (isBeta() ? '_' + x.finishTime : '');
+  const jobKey = (x) => '_' + x.finishTime;
   const when = (t) => new Date(t * 1000).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const ctrl = (b) => (b && b.Control && b.Control.controller && b.Control.controller.id) || 0;
 
@@ -134,12 +133,12 @@
       });
     }
     if (all.length) {
-      const oldMin = isBeta() ? 10 : 30, old = Date.now() - (k.S.dataAt || 0) > oldMin * 60000, waitChk = !!(F.sentAt && (k.S.dataAt || 0) < F.sentAt);
+      const old = Date.now() - (k.S.dataAt || 0) > 10 * 60000, waitChk = !!(F.sentAt && (k.S.dataAt || 0) < F.sentAt);
       const n = Math.min(picked.length, MAXCALLS);
       // ⏳ (Mark, 2 Dec 19:23 – LIVE 2 Dec 2026) no 'Sent' list: the button waits until the game shows the last approval, then it's free again
       const SWH = SWB() ? SWB().state('finish') : { s: '' };
       const can = k.isOwner() && !F.busy && n && (SWB() ? SWH.s !== 'wait' : !waitChk);
-      h += '<div class="card">' + window.YICAPPROVE.html({ id: 'fa-go', label: '✅ APPROVE – FINISH ' + n + ' ITEM' + (n === 1 ? '' : 'S'), can, busy: F.busy, hold: SWH.s === 'wait' ? '⏳ WAITING FOR THE GAME TO SHOW YOUR LAST APPROVAL (' + SWH.got + ' OF ' + SWH.n + ')…' : '', wait: !SWB() && waitChk, waitTxt: 'Just sent – checking the game again by itself in about a minute and a half.', pre: 'This sends actions to the game. ', notes: (SWH.s === 'late' ? '<div class="hint" style="color:var(--amber)">⚠ Your last approval still isn’t all showing in the game after 5 minutes – the game may be slow, or it may have failed' + (SWH.hsh ? ' (<a href="https://voyager.online/tx/' + esc(SWH.hsh) + '" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">see the transaction</a>)' : '') + '. You can approve again.</div>' : '') + (picked.length > MAXCALLS ? `<div class="hint" style="color:var(--amber)">${picked.length} ticked – the first ${MAXCALLS} go in this approval, the rest in the next one.</div>` : '') + (old ? '<div class="hint" style="color:var(--amber)">The game data is over ' + oldMin + ' minutes old – press ↻ Check the game again first.</div>' : ''), msgId: 'fa-msg', msg: F.msg, msgErr: F.msgErr }) + '</div>';
+      h += '<div class="card">' + window.YICAPPROVE.html({ id: 'fa-go', label: '✅ APPROVE – FINISH ' + n + ' ITEM' + (n === 1 ? '' : 'S'), can, busy: F.busy, hold: SWH.s === 'wait' ? '⏳ WAITING FOR THE GAME TO SHOW YOUR LAST APPROVAL (' + SWH.got + ' OF ' + SWH.n + ')…' : '', wait: !SWB() && waitChk, waitTxt: 'Just sent – checking the game again by itself in about a minute and a half.', pre: 'This sends actions to the game. ', notes: (SWH.s === 'late' ? '<div class="hint" style="color:var(--amber)">⚠ Your last approval still isn’t all showing in the game after 5 minutes – the game may be slow, or it may have failed' + (SWH.hsh ? ' (<a href="https://voyager.online/tx/' + esc(SWH.hsh) + '" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">see the transaction</a>)' : '') + '. You can approve again.</div>' : '') + (picked.length > MAXCALLS ? `<div class="hint" style="color:var(--amber)">${picked.length} ticked – the first ${MAXCALLS} go in this approval, the rest in the next one.</div>` : '') + (old ? '<div class="hint" style="color:var(--amber)">The game data is over 10 minutes old – press ↻ Check the game again first.</div>' : ''), msgId: 'fa-msg', msg: F.msg, msgErr: F.msgErr }) + '</div>';
     }
     // ✓ Just finished (Mark, 29 Nov: "maybe we could list completed processes on the Finish All page?") – grouped by crew
     if (F.last && F.last.list.length) {
@@ -183,8 +182,8 @@
     }, 90000);
     say('✓ Sent to the game – ' + list.length + ' item' + (list.length === 1 ? '' : 's') + ' finished. ' + (hsh ? `Transaction <a href="https://voyager.online/tx/${k.esc(hsh)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${k.esc(String(hsh).slice(0, 10))}…</a>` : ''));
   }
-  // 📤 SHARED SEND (Mark, 25 Dec 2026 – ?beta=1 only): through vendor/send.js. When it goes live, remove the old send() body below.
-  function sendShared() {
+  // 📤 through the shared vendor/send.js (Mark, 25 Dec 2026 – LIVE 25 Dec, tested on ?beta=1)
+  function send() {
     const k = K(), SD = window.YICSEND, id = (o) => (o.sys === 'SampleDepositFinish' ? 'samplefin:' + o.data[1] : 'fin:' + o.key); // samples: same key as 🧪 Core samples
     let list = items().filter((o) => F.pick[o.key]).slice(0, MAXCALLS);
     if (!list.length) return;
@@ -206,47 +205,6 @@
       },
       same: () => list.map((o) => [id(o), o.what + ' was finished'])
     }).then((r) => { if (r.ok) after(r.hash, list); });
-  }
-  async function send() {
-    if (window.YICSEND && isBeta()) return sendShared();
-    const k = K();
-    let list = items().filter((o) => F.pick[o.key]).slice(0, MAXCALLS);
-    if (!k.isOwner() || !list.length) return;
-    const ws = k.wallets();
-    if (!ws.length) return say('No Starknet wallet found in this browser. Open this page in the browser that has your wallet.', true);
-    const w = ws[0];
-    F.busy = true; F.msg = ''; k.render();
-    try {
-      const a = await k.account(w);
-      if (!a) throw new Error('The wallet did not share an address.');
-      if (!k.sameAddr(a, k.D().wallet)) throw new Error('That wallet (' + k.esc(a) + ') is not the one this page is showing. Switch account in your wallet and try again.');
-      if (Date.now() - (k.S.dataAt || 0) > 30 * 60000) throw new Error('Checked just before sending – nothing was sent:<br>• The game data is over 30 minutes old – press ↻ Check the game again first.');
-      // samples finished in the game since we looked would fail the whole approval (E6001) – read them fresh
-      if (list.some((o) => o.sys === 'SampleDepositFinish')) {
-        say('Checking the game for samples already finished…');
-        let j = null;
-        try { j = await fetch('samples.php?core=1&fresh=1&wallet=' + encodeURIComponent(k.D().wallet || ''), { cache: 'no-store' }).then((r) => r.json()); } catch (e) { j = null; }
-        if (j && !j.error && Array.isArray(j.rows)) {
-          const st = {}; j.rows.forEach((r) => { st[r[0]] = r[6]; });
-          const gone = list.filter((o) => o.sys === 'SampleDepositFinish' && st[o.data[1]] !== 1);
-          F.samp = j.rows; F.sampAt = Date.now();
-          if (gone.length) { gone.forEach((o) => { F.done[o.key] = 1; }); list = list.filter((o) => !gone.includes(o)); }
-          if (!list.length) { F.busy = false; return say('Those samples were already finished in the game – nothing was sent.', true); }
-        }
-      }
-      const run = (name, data) => ({ contract_address: k.DISPATCHER, entry_point: 'run_system', calldata: [k.short(name), k.hex(data.length), ...data.map(k.hex)] });
-      const calls = list.map((o) => run(o.sys, o.data));
-      say('Waiting for your wallet… check the wallet window and approve (or reject) it there.');
-      let res;
-      if (typeof w.request === 'function') res = await w.request({ type: 'wallet_addInvokeTransaction', params: { calls } });
-      else if (w.account && typeof w.account.execute === 'function') res = await w.account.execute(calls.map((q) => ({ contractAddress: q.contract_address, entrypoint: q.entry_point, calldata: q.calldata })));
-      else throw new Error('This wallet cannot send transactions from a web page.');
-      after(res && (res.transaction_hash || res.transactionHash), list);
-    } catch (e) {
-      const t = String((e && e.message) || e || '');
-      F.busy = false;
-      say(/reject|cancel|abort|denied|User/i.test(t) && !/Checked just before/.test(t) ? 'Cancelled in the wallet – nothing was changed.' : 'Not sent: ' + (/^Checked just before/.test(t) ? t : K().esc(t)), true);
-    }
   }
   // SAMPCOUNT (Mark 20 Dec – LIVE 20 Dec): the Captain's log 🗓 Today "Ready to collect" card lists core samples too.
   // samples() = the core sample rows ready to finish (null until loaded); load() reads them (kept 5 minutes).
