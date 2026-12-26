@@ -91,15 +91,23 @@
   // { product: [{ nm: 'Steel 20.16 kt plan', q }] } – for the plan tracker (SHARE) and, before a plan is saved, the planner (LEAVE)
   function othersWant(rock, notId, before) { // before = only plans approved earlier than this time
     const k = K(), want = {};
-    myPlans().filter((pl) => pl.id !== notId && pl.rock === rock && (!before || (pl.made || 0) < before)).forEach((pl) => {
-      const mk = new Set(pl.steps.map((y) => String(y.p))), nm = k.pname(pl.p) + ' ' + k.amt(pl.p, pl.qty) + ' plan';
-      planStatus(pl).forEach((y) => {
-        if (!y.r || !y.left || y.s === 'done') return;
-        Object.keys(y.r.inp).forEach((ip) => { if (mk.has(String(ip))) return;
-          const w = (want[ip] = want[ip] || []), e = w.find((z) => z.nm === nm), q = y.r.inp[ip] * y.left; if (e) e.q += q; else w.push({ nm, q }); });
-      });
+    eachNeed(rock, (pl) => pl.id !== notId && (!before || (pl.made || 0) < before), (pl, y, ip, q) => {
+      if (pl.steps.some((z) => String(z.p) === ip)) return;
+      const nm = k.pname(pl.p) + ' ' + k.amt(pl.p, pl.qty) + ' plan', w = (want[ip] = want[ip] || []), e = w.find((z) => z.nm === nm); if (e) e.q += q; else w.push({ nm, q });
     });
     return want;
+  }
+  // every input the plans on a rock still need for runs not started yet: fn(plan, step, product, amount)
+  function eachNeed(rock, which, fn) {
+    myPlans().filter((pl) => pl.rock === rock && which(pl)).forEach((pl) => planStatus(pl).forEach((y) => {
+      if (y.r && y.left && y.s !== 'done') Object.keys(y.r.inp).forEach((ip) => fn(pl, y, ip, y.r.inp[ip] * y.left));
+    }));
+  }
+  // what they need in each store the steps take from, their own part-made goods too: { store id: { product: amount } } (for Storage tidy)
+  function planStock(rock) {
+    const out = {};
+    eachNeed(rock, () => true, (pl, y, ip, q) => { const s = (out[y.st.from || pl.mat] = out[y.st.from || pl.mat] || {}); s[ip] = Math.ceil((s[ip] || 0) + q); });
+    return out;
   }
   // 🤝 LEAVE (Mark, 26 Dec 2026 – LIVE 26 Dec, tested on ?beta=1): "does it check what other makes I have in the hub now so I don't use the resources needed?"
   // The planner used to count everything on the rock as free. Now, when this plan would take something your other plans on the rock
@@ -2074,5 +2082,5 @@
   }
   setInterval(planSum, 60000); setTimeout(planSum, 15000);
 
-  window.YICPROD = { render, work, planStatus, maxMake, store: storePage, empty: emptyPage };
+  window.YICPROD = { render, work, planStatus, planStock, maxMake, store: storePage, empty: emptyPage };
 })();

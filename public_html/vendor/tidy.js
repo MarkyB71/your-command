@@ -48,7 +48,7 @@
   const BATCHES = [15, 30, 50, 'All'];
 
   const S = {
-    rock: '', step: 1, prefix: null, data: null, dataAt: 0, loading: false,
+    planOff: false, rock: '', step: 1, prefix: null, data: null, dataAt: 0, loading: false,
     style: { store: 'job', 2: 'num', 3: 'keep', 4: 'keep', 5: 'keep', 6: 'keep', 7: 'keep', 8: 'keep', 9: 'keep' },
     g: {}, gOpen: true,
     edit: {}, rtick: {}, groups: null, leave: {}, mover: null, bs: 30, mtick: {}, sent: {}, busy: false, msg: '', msgErr: false,
@@ -264,6 +264,9 @@
     const fits = (id, g, v) => { const c = CAP[byId(id).Building.buildingType]; return used[id][0] + g <= c[0] * 0.95 && used[id][1] + v <= c[1] * 0.95; };
     const okIn = (id, p) => byId(id).Building.buildingType !== TANK || TANKOK.has(p);
     const out = {}, order = [];
+    // 🤝 KEEPPLAN (Mark, 26 Dec 2026 – ?beta=1 only): his plans' Graphite and Feldspar were tidied out of the store they work from. What the
+    // unfinished production plans here still need stays in that store, unless the player unticks it
+    const need = BETA() && window.YICPROD && window.YICPROD.planStock ? window.YICPROD.planStock(S.rock) : {}, kept = [];
     on.forEach((b) => {
       if (S.leave[b.id]) return;
       const i = inv(b);
@@ -272,7 +275,10 @@
         if (!(c.amount > 0)) return;
         const g = GRP[c.product], list = ((S.groups[g]) || []).filter((id) => id && byId(id) && !S.leave[id]);
         if (!list.length || list.includes(b.id)) return;
-        const mv = MV[c.product] || [1000, 1000], gr = c.amount * mv[0], vo = c.amount * mv[1];
+        const stay = Math.min(c.amount, (need[b.id] || {})[c.product] || 0), go = S.planOff ? c.amount : c.amount - stay;
+        if (stay) kept.push({ b, p: c.product, a: stay });
+        if (!go) return;
+        const mv = MV[c.product] || [1000, 1000], gr = go * mv[0], vo = go * mv[1];
         const cand = list.filter((id) => okIn(id, c.product));
         let to = cand.find((id) => fits(id, gr, vo)), why = '';
         if (!cand.length) { to = list[0]; why = 'a tank farm can’t take this'; }
@@ -280,7 +286,7 @@
         if (!why) { used[to][0] += gr; used[to][1] += vo; used[b.id][0] -= gr; used[b.id][1] -= vo; }
         const k = b.id + '>' + to + (why ? '!' + why : '');
         if (!out[k]) { out[k] = { from: b.id, to, items: [], why }; order.push(k); }
-        out[k].items.push({ p: c.product, a: c.amount });
+        out[k].items.push({ p: c.product, a: go });
       });
     });
     const cl = crews();
@@ -295,7 +301,7 @@
       return { key: k, from: x.from, to: x.to, fromN: nm(byId(x.from)), toN: nm(byId(x.to)), items: x.items, state, note };
     });
     const fill = on.map((b) => { const c = CAP[b.Building.buildingType]; return [nm(b), Math.round(used[b.id][0] / c[0] * 100), Math.round(used[b.id][1] / c[1] * 100)]; });
-    return { rows, crews: cl, fill };
+    return { rows, crews: cl, fill, kept };
   }
 
   // ---------- page ----------
@@ -489,6 +495,7 @@ ${GROUPS.map(([g, n, tank]) => `<tr><td>${esc(n)}${tank ? ' <span style="color:#
 <h3>Leave alone</h3>
 <p>Ticked buildings are not touched – nothing is taken out or put in (e.g. stock you sell).</p>
 <div class="st-lv">${store.map((b) => `<label><input type="checkbox" data-lv="${b.id}"${S.leave[b.id] ? ' checked' : ''}><span>${esc(nm(b) || 'Building #' + b.id)}</span></label>`).join('')}</div>
+${plan.kept.length ? `<label class="st-w"><input type="checkbox" id="st-plan"${S.planOff ? '' : ' checked'}><span>🤝 Leave what my production plans still need: ${[...new Set(plan.kept.map((x) => x.b))].map((b) => plan.kept.filter((x) => x.b === b).map((x) => esc(pname(x.p)) + ' ' + amt(x.p, x.a)).join(', ') + ' in <b>' + esc(nm(b)) + '</b>').join('; ')}</span></label>` : ''}
 <h3>Who moves it</h3>
 <div class="st-w">${plan.crews.length ? sel('st-mover', plan.crews.map((c) => [c.id, c.name + ' – free transport ×' + c.free.toFixed(2) + ' – food ' + Math.round(c.food * 100) + '%' + (c.fm < 1 ? ' (hungry, slower)' : '') + (c.busy ? ' – busy until ' + c.busy : '')]), S.mover) : '<span class="st-bad">None of your crews is on this rock right now – fly one there to move goods.</span>'}
 <span style="color:#8b9ab0;font-size:13px">best first: deliveries inside the free transport distance arrive straight away</span></div>
@@ -564,6 +571,7 @@ ${plan.fill.sort((a, b) => Math.max(b[1], b[2]) - Math.max(a[1], a[2])).map(([n,
     const rg = q('#st-rgo'); if (rg) rg.addEventListener('click', () => start(m, () => { const ord = renamePlan().order; oldSave(ord); return ord.map((x) => act('ChangeName', [5, x.b.id, short(x.to), 1, x.crew])); }, 'rename', () => renamePlan().order.map((x) => ['name:' + x.b.id + ':' + x.to, 'The name ' + x.to + ' was sent'])));
     qa('select[id^="st-g-"]').forEach((s) => s.addEventListener('change', () => { const [, , g, k] = s.id.split('-'); S.groups[g][+k] = +s.value; S.mtick = {}; S.mtinit = false; page(m); }));
     qa('input[data-lv]').forEach((c) => c.addEventListener('change', () => { S.leave[c.dataset.lv] = c.checked; S.mtick = {}; S.mtinit = false; page(m); }));
+    const pn = q('#st-plan'); if (pn) pn.addEventListener('change', () => { S.planOff = !pn.checked; S.mtick = {}; S.mtinit = false; page(m); });
     const fd = q('#st-feed');
     if (fd) fd.addEventListener('click', () => {
       const f = feedPlan(crews());
