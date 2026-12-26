@@ -76,7 +76,7 @@
   function snapPlan(W, ST, qty) {
     const k = K();
     return { id: 'p' + Date.now(), wallet: String((k.D() && k.D().wallet) || '').toLowerCase(), rock: k.S.rock, p: P.p, qty, mat: ST.mat, made: Date.now(),
-      steps: W.steps.map((s) => ({ name: s.r.name, p: s.p, runs: s.runs, to: s.to ? s.to.id : 0, ship: s.to && s.to.ship ? 1 : 0, from: s.from ? s.from.id : 0 })), started: {}, mover: k.S.mover || 0 };
+      steps: W.steps.map((s) => ({ name: s.r.name, p: s.p, runs: s.runs, to: s.to ? s.to.id : 0, ship: s.to && s.to.ship ? 1 : 0, from: s.from ? s.from.id : 0 })), started: {}, mover: k.S.mover || 0, ...(W.leave ? { lv: 1 } : {}) }; // lv: LEAVE
   }
   function noteStarts(plan, list) {
     (list || []).forEach((c) => { if (c.i == null) return; (plan.started[c.i] = plan.started[c.i] || []).push({ b: c.b.id, runs: c.runs, at: Math.floor(Date.now() / 1000) }); });
@@ -87,6 +87,46 @@
   // the runs still left). Saved into the plan (g: 1) so it stays counted after it's collected.
   function planKeep(plan) { const a = plansGet(), i = a.findIndex((x) => x.id === plan.id); if (i >= 0) { a[i] = plan; plansPut(a); } }
   function savePlan(plan) { const a = plansGet().filter((x) => x.id !== plan.id); a.unshift(plan); plansPut(a.slice(0, 30)); }
+  // 🤝 what the unfinished plans on a rock still need for steps not yet started (inputs they don't make themselves):
+  // { product: [{ nm: 'Steel 20.16 kt plan', q }] } – for the plan tracker (SHARE) and, before a plan is saved, the planner (LEAVE)
+  function othersWant(rock, notId) {
+    const k = K(), want = {};
+    myPlans().filter((pl) => pl.id !== notId && pl.rock === rock).forEach((pl) => {
+      const mk = new Set(pl.steps.map((y) => String(y.p))), nm = k.pname(pl.p) + ' ' + k.amt(pl.p, pl.qty) + ' plan';
+      planStatus(pl).forEach((y) => {
+        if (!y.r || !y.left || y.s === 'done') return;
+        Object.keys(y.r.inp).forEach((ip) => { if (mk.has(String(ip))) return;
+          const w = (want[ip] = want[ip] || []), e = w.find((z) => z.nm === nm), q = y.r.inp[ip] * y.left; if (e) e.q += q; else w.push({ nm, q }); });
+      });
+    });
+    return want;
+  }
+  // 🤝 LEAVE (Mark, 26 Dec 2026 – ?beta=1 only): "does it check what other makes I have in the hub now so I don't use the resources needed?"
+  // The planner used to count everything on the rock as free. Now, when this plan would take something your other plans on the rock
+  // still need, it says so and – unless you choose "use it anyway" – works the plan out without their share (mine, make or fly in
+  // the rest). A step waiting on that share isn't started, and the saved plan (lv: 1) leaves it unticked in the tracker too.
+  const leaveKey = () => K().S.rock + ':' + P.p;
+  function planWork(q) {
+    P.hold = null; const W0 = work(P.p, q); if (!isBeta()) return W0;
+    const oth = othersWant(K().S.rock), sum = {}; Object.keys(oth).forEach((p) => { sum[p] = Math.ceil(oth[p].reduce((t, z) => t + z.q, 0)); });
+    const clash = Object.keys(W0.stock).filter((p) => sum[p] && W0.stock[p] + sum[p] > (W0.had[p] || 0));
+    const leave = P.anyway !== leaveKey(); if (leave) P.hold = sum; // MAX and FILL leave it alone too
+    if (!clash.length) return W0;
+    const W = leave ? work(P.p, q, sum) : W0;
+    W.clash = clash.map((p) => ({ p: +p, want: oth[p], wants: W0.stock[p], had: W0.had[p] || 0 })); W.leave = leave;
+    return W;
+  }
+  function leaveHTML(W) {
+    if (!W.clash) return '';
+    const k = K(), esc = k.esc, L = W.leave, c = L ? '#ffb547' : '#ff4d4d';
+    const btn = (v, t, on) => `<button type="button" class="dk-shipbtn${on ? ' on' : ''}" data-leave="${v}" style="cursor:pointer">${t}</button>`;
+    return `<div class="card"><h2><span class="n">🤝</span>Your other plans need some of this</h2>` +
+      W.clash.map((x) => { const got = W.stock[x.p] || 0, rest = [W.mine[x.p] && k.amt(x.p, W.mine[x.p]) + ' to mine', W.fly[x.p] && k.amt(x.p, W.fly[x.p]) + ' to fly in or buy'].filter(Boolean);
+        return `<div style="margin:6px 0"><b>${esc(k.pname(x.p))}</b> – ${k.amt(x.p, x.had)} on this rock. ${x.want.map((z) => 'Your ' + esc(z.nm) + ' still needs ' + k.amt(x.p, Math.ceil(z.q))).join('. ')}. This plan wants ${k.amt(x.p, x.wants)}.` +
+          `<br><span class="src" style="color:${c}">${L ? (got ? 'Taking only ' + k.amt(x.p, got) : 'Not taking any') + (rest.length ? ' – ' + rest.join(', ') : ' – this plan makes the rest itself') + '.' : 'Taking it anyway – there won’t be enough for both.'}</span></div>`; }).join('') +
+      `<div class="row" style="margin-top:10px">${btn('1', '🤝 Leave their share alone', L)}${btn('0', 'Use it anyway', !L)}</div></div>`;
+  }
+  const leaveNote = (W) => (W.clash ? `<div style="margin:0 0 8px;color:${W.leave ? '#ffb547' : '#ff4d4d'}">🤝 ${W.leave ? 'Leaving alone what your other plans need' : '⚠ Taking what your other plans need'}: ${W.clash.map((x) => K().esc(K().pname(x.p))).join(', ')}.</div>` : '');
   // where each step of a saved plan stands now
   // FINSTART (Mark, 20 Dec 2026 – LIVE 20 Dec, tested on ?beta=1): "finish a plan step and start the next in ONE approval". With o.fin (plan tracker) a step that's finished but not collected is finished in the approval (ProcessProductsFinish, the building's crew),
   // its output counted as already in its store (main output in full, by-products at 62.5% like the planner) and its building
@@ -369,16 +409,7 @@
     // Other unfinished plans on the same rock: what their steps not yet started still need (inputs they don't make
     // themselves). A step here that needs the same thing gets "⚠ also needed by …", red when together it's more than the rock has.
     {
-      const want = {};
-      myPlans().filter((pl) => pl.id !== plan.id && pl.rock === plan.rock).forEach((pl) => {
-        const ps = planStatus(pl), mk = new Set(pl.steps.map((y) => String(y.p)));
-        ps.forEach((y) => {
-          if (!y.r || !y.left || y.s === 'done') return;
-          Object.keys(y.r.inp).forEach((ip) => { if (mk.has(String(ip))) return;
-            const w = (want[ip] = want[ip] || []), nm = k.pname(pl.p) + ' ' + k.amt(pl.p, pl.qty) + ' plan';
-            const e = w.find((z) => z.nm === nm); const q = y.r.inp[ip] * y.left; if (e) e.q += q; else w.push({ nm, q }); });
-        });
-      });
+      const want = othersWant(plan.rock, plan.id);
       const rockHas = (ip) => on.reduce((t, b) => t + ((k.inv(b) || { contents: [] }).contents || []).reduce((u, c) => u + (c.product === +ip ? c.amount : 0), 0) + k.incoming(b, +ip), 0); // ARRIVED: deliveries not accepted yet are on the rock too
       const mine = new Set(plan.steps.map((y) => String(y.p)));
       ss.forEach((x) => {
@@ -386,9 +417,9 @@
         const bits = []; let over = false;
         Object.keys(x.r.inp).forEach((ip) => { const w = want[ip]; if (!w || mine.has(String(ip))) return;
           const them = w.reduce((t, z) => t + z.q, 0), me = x.r.inp[ip] * x.left, has = rockHas(ip);
-          if (me + them > has) over = true;
+          if (me + them > has) x.over = over = true;
           bits.push(k.pname(ip) + ' – ' + w.map((z) => k.amt(ip, z.q) + ' also needed by your ' + z.nm).join(', ') + ' (together ' + k.amt(ip, me + them) + ', ' + k.amt(ip, has) + ' on the rock)'); });
-        if (bits.length) x.shr = '<br><span class="src" style="color:' + (over ? '#ff4d4d' : '#ffb547') + '">⚠ ' + esc(bits.join('; ')) + (over ? ' – not enough for both' : '') + '</span>';
+        if (bits.length) x.shr = '<br><span class="src" style="color:' + (over ? '#ff4d4d' : '#ffb547') + '">⚠ ' + esc(bits.join('; ')) + (over ? ' – not enough for both' + (plan.lv ? '. Kept for your other plan until there’s more here' : '') : '') + '</span>';
       });
     }
     { const qf = (c) => !!(window.YICPICK.full && window.YICPICK.full(c)), cur = cl.find((c) => c.id === P.runner); // 🚫 QUEUE FULL (LIVE 8 Dec)
@@ -398,7 +429,7 @@
     // ticked by default; only the ticked ones go in the approval. "Ready" already means its inputs are there and a building
     // is free, so nothing ticked here waits on another process finishing.
     P.noStart = P.noStart || {};
-    const pick = (x) => { const v = P.noStart[plan.id + ':' + x.i]; return v === undefined ? !x.part : !v; }; // a part start (PARTRUN) is unticked until chosen
+    const pick = (x) => { const v = P.noStart[plan.id + ':' + x.i]; return v === undefined ? !x.part && !(plan.lv && x.over) : !v; }; // a part start (PARTRUN) is unticked until chosen
     const ready = ss.filter((x) => x.start && pick(x)).map((x) => Object.assign(x.start, { crew: P.runner }));
     S.rock = plan.rock; S.calls = []; S.feedCalls = []; S.feed = false; S.mover = P.runner; S.moverObj = runner;
     S.startList = ready;
@@ -485,12 +516,13 @@
   const hrs = (s) => (s < 3600 ? Math.max(1, Math.round(s / 60)) + ' min' : s < 86400 * 2 ? (s / 3600).toFixed(1).replace(/\.0$/, '') + ' h' : (s / 86400).toFixed(1).replace(/\.0$/, '') + ' days');
 
   // ---------- the planner: work back from the target, as far as needed ----------
-  function work(target, qty) {
+  function work(target, qty, hold) { // hold = { product: amount } to leave alone (LEAVE)
     const k = K(), R = k.recipes(), on = k.onRock();
     const types = new Set(on.map((b) => b.Building.buildingType));
     const pool = {};
     on.filter(k.isStore).forEach((b) => { ((k.inv(b) || { contents: [] }).contents).forEach((c) => { if (c.amount > 0) pool[c.product] = (pool[c.product] || 0) + c.amount; }); ((k.S.inc && k.S.inc[b.id]) || []).forEach((x) => { pool[x[0]] = (pool[x[0]] || 0) + x[1]; }); });
-    const haveTarget = pool[target] || 0;
+    const haveTarget = pool[target] || 0, had = Object.assign({}, pool);
+    Object.keys(hold || {}).forEach((p) => { if (pool[p]) pool[p] = Math.max(0, pool[p] - hold[p]); });
     const steps = [], key = {}, fly = {}, mine = {}, made = {}, byUsed = {}, stock = {}, noBld = {};
     const illMine = new Set(mineGet());
     const all = (p) => R.filter((x) => x.out[p] && !/Unbundling/.test(x.name));
@@ -556,7 +588,7 @@
       if (fresh) steps.push(st); // inputs first, so steps come out in the order to run them
     }
     need(target, qty, [], 0, true);
-    return { steps, fly, mine, byUsed, stock, noBld, haveTarget, extra: made };
+    return { steps, fly, mine, byUsed, stock, noBld, haveTarget, had, extra: made };
   }
 
   // ---------- MAX (Mark, 13 Nov – now live): "use all the Pyroxene I have to make Sodium Tungstate" ----------
@@ -596,13 +628,13 @@
   }
   const tankRoom = (s) => Math.max(0, Math.floor((TANKG[s.st] - (s.prop || 0) * 1e6) / (K().grams(170) || 1000))); // in units of propellant
   const shipTo = () => { if (P.p !== 170 || P.for !== 'ship') return null; const l = fuelShips(); return l.find((s) => s.id === P.fship) || l[0] || null; };
-  function maxMake(target) {
-    const ok = (q) => { const W = work(target, q); return W.steps.length && !Object.keys(W.fly).length && !Object.keys(W.mine).length; };
-    if (!ok(1)) { const W = work(target, 1); return { q: 0, by: Object.keys(W.fly).concat(Object.keys(W.mine)).map(Number) }; }
+  function maxMake(target, hold) {
+    const ok = (q) => { const W = work(target, q, hold); return W.steps.length && !Object.keys(W.fly).length && !Object.keys(W.mine).length; };
+    if (!ok(1)) { const W = work(target, 1, hold); return { q: 0, by: Object.keys(W.fly).concat(Object.keys(W.mine)).map(Number) }; }
     let lo = 1, hi = 2;
     while (hi < 1e13 && ok(hi)) { lo = hi; hi *= 2; }
     while (hi - lo > 1) { const mid = Math.floor((lo + hi) / 2); if (ok(mid)) lo = mid; else hi = mid; }
-    const W = work(target, hi);
+    const W = work(target, hi, hold);
     return { q: lo, by: Object.keys(W.fly).concat(Object.keys(W.mine)).map(Number) };
   }
 
@@ -623,7 +655,7 @@
       Object.keys(W.stock).forEach((ip) => { const a = Math.min(k.holds(d, +ip), W.stock[ip]); G += a * k.grams(+ip); V += a * vo(+ip); });
       const q2 = fit(fg + G, fv + V); if (q2 === q) break; q = q2;
     }
-    return { d, q, W: q > 0 ? work(p, q) : null };
+    return { d, q, W: q > 0 ? work(p, q, P.hold) : null };
   }
 
   function products() {
@@ -777,8 +809,11 @@
     // finished first) and that has a free building of its type
     const pools = {}, poolOf = (b) => { if (!pools[b.id]) { const q = pools[b.id] = {}; ((k.inv(b) || { contents: [] }).contents || []).forEach((c) => { q[c.product] = (q[c.product] || 0) + c.amount; }); } return pools[b.id]; };
     const used = new Set(), ready = [], wait = [];
+    const held = W.leave ? W.clash.map((x) => x.p) : [], capped = new Set(); // LEAVE: the other plans' share sitting in the store isn't ours to start with
     W.steps.forEach((st, i) => {
-      const org = st.from || mat, pool = poolOf(org); // its inputs come from its own store (materials warehouse or fuel processing store)
+      const org = st.from || mat, pool = poolOf(org);
+      if (held.length && !capped.has(org.id)) { capped.add(org.id); held.forEach((p) => { if (pool[p]) pool[p] = Math.min(pool[p], W.stock[p] || 0); }); }
+      // its inputs come from its own store (materials warehouse or fuel processing store)
       const lack = Object.keys(st.r.inp).filter((ip) => (pool[ip] || 0) < st.r.inp[ip] * st.runs);
       const bt = k.FBT[st.r.type], b = k.onRock().filter((x) => x.Building.buildingType === bt && k.freeSlot(x) && !used.has(x.id))[0];
       if (lack.length) { wait.push([i, st, 'waiting for ' + lack.map((ip) => k.pname(+ip)).slice(0, 3).join(', ') + (lack.length > 3 ? '…' : '')]); return; }
@@ -846,8 +881,8 @@
       '<div class="hint">A process can only start once its inputs are in the materials warehouse – moves have to be finished in the game first. The rest wait their turn.</div></div>';
     const can = !S.busy && tot && crew && !(P.peakBad && S.calls.length); // moves that won't fit would fail the whole approval (26 Nov)
     P.sum = { moves: moves.length, short, ready: ready.length, crew, runner, done: when(Math.max(...T.map((x) => x.fin))), feeds: feeds.length };
-    P.appr = `<div class="card"><h2><span class="n">${SIMPLE() ? 5 : 9}</span>Approve</h2>${window.YICAPPROVE.html({ id: 'pp-go', label: 'APPROVE IN WALLET (' + (feeds.length ? 'feed ' + feeds.length + ' crew' + (feeds.length > 1 ? 's' : '') + ' + ' : '') + S.calls.length + ' move' + (S.calls.length === 1 ? '' : 's') + (S.startList.length ? ' + start ' + S.startList.length : '') + ')', can, busy: S.busy, notes: flyWarn(W) + (P.peakBad && S.calls.length ? '<div class="hint" style="color:#ff4d4d">✗ The make store would overflow while the inputs are gathered – make less, or use ✂ rounds above.</div>' : ''), pre: 'If one action fails, the game cancels the whole approval – nothing is changed.' + (tot > 30 ? ' This approval sends the first 30; the rest next time.' : '') + ' ', msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr })}</div>`;
-    h += `<div class="card"><h2><span class="n">9</span>Approve</h2>${ST.outRow || ''}${window.YICAPPROVE.html({ id: 'pp-go', label: 'APPROVE IN WALLET (' + (feeds.length ? 'feed ' + feeds.length + ' crew' + (feeds.length > 1 ? 's' : '') + ' + ' : '') + S.calls.length + ' move' + (S.calls.length === 1 ? '' : 's') + (S.startList.length ? ' + start ' + S.startList.length : '') + ')', can, busy: S.busy, notes: flyWarn(W) + (P.peakBad && S.calls.length ? '<div class="hint" style="color:#ff4d4d">✗ The materials store would overflow while the inputs are gathered – see step 5.</div>' : ''), pre: 'If one action fails, the game cancels the whole approval – nothing is changed.' + (tot > 30 ? ' This approval sends the first 30; the rest next time.' : '') + ' ', msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr })}</div>`;
+    P.appr = `<div class="card"><h2><span class="n">${SIMPLE() ? 5 : 9}</span>Approve</h2>${window.YICAPPROVE.html({ id: 'pp-go', label: 'APPROVE IN WALLET (' + (feeds.length ? 'feed ' + feeds.length + ' crew' + (feeds.length > 1 ? 's' : '') + ' + ' : '') + S.calls.length + ' move' + (S.calls.length === 1 ? '' : 's') + (S.startList.length ? ' + start ' + S.startList.length : '') + ')', can, busy: S.busy, notes: leaveNote(W) + flyWarn(W) + (P.peakBad && S.calls.length ? '<div class="hint" style="color:#ff4d4d">✗ The make store would overflow while the inputs are gathered – make less, or use ✂ rounds above.</div>' : ''), pre: 'If one action fails, the game cancels the whole approval – nothing is changed.' + (tot > 30 ? ' This approval sends the first 30; the rest next time.' : '') + ' ', msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr })}</div>`;
+    h += `<div class="card"><h2><span class="n">9</span>Approve</h2>${ST.outRow || ''}${window.YICAPPROVE.html({ id: 'pp-go', label: 'APPROVE IN WALLET (' + (feeds.length ? 'feed ' + feeds.length + ' crew' + (feeds.length > 1 ? 's' : '') + ' + ' : '') + S.calls.length + ' move' + (S.calls.length === 1 ? '' : 's') + (S.startList.length ? ' + start ' + S.startList.length : '') + ')', can, busy: S.busy, notes: leaveNote(W) + flyWarn(W) + (P.peakBad && S.calls.length ? '<div class="hint" style="color:#ff4d4d">✗ The materials store would overflow while the inputs are gathered – see step 5.</div>' : ''), pre: 'If one action fails, the game cancels the whole approval – nothing is changed.' + (tot > 30 ? ' This approval sends the first 30; the rest next time.' : '') + ' ', msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr })}</div>`;
     return h;
   }
   // ⚡ SIMPLE MAKE (TEST): card 3 Where to put it (+ the rock's 🏭 Make stores, folded), card 4 the plan in a few lines, card 5 Approve
@@ -1208,7 +1243,7 @@
     const hTop = h; // ⚡ Simple Make keeps cards 1–2 and adds its own
 
     if (P.p && qty > 0) {
-      const W = tm('working it out', () => work(P.p, fsh ? Math.min(qty, fRoom) : qty));
+      const W = tm('working it out', () => (cargo ? work(P.p, qty) : planWork(fsh ? Math.min(qty, fRoom) : qty)));
       P.stkW = { W, qty }; // for 🗒️ Sticky
       if (!W.steps.length) {
         h += `<div class="card"><h2><span class="n">3</span>What you need</h2><div class="src" style="color:var(--red)">✗ ${esc(k.pname(P.p))} can’t be made on ${esc(S.rock)}` +
@@ -1229,7 +1264,7 @@
           if (W.fly[p]) parts.push('<span class="short">✈ ' + k.amt(p, W.fly[p]) + ' to fly in or buy</span>' + (W.noBld[p] ? ' <span class="hint" style="margin:0">(needs a ' + esc(W.noBld[p].join(' or ')) + ' to make here)</span>' : '') + (window.YICSRCTXT ? '<br>' + (window.YICSRCTXT(p, W.fly[p], k.astId(S.rock)) || '') : ''));
           t += row(p, tot, parts.join('<br>'));
         });
-        h += `<div class="card"><h2><span class="n">3</span>What you need</h2>` +
+        h += leaveHTML(W) + `<div class="card"><h2><span class="n">3</span>What you need</h2>` +
           `<div class="dkp-sum"><div><b>${W.steps.length}</b>processes</div><div class="good"><b>${st.length}</b>from storage</div><div><b>${mi.length}</b>to mine here</div><div class="${fl.length ? 'bad' : 'good'}"><b>${fl.length}</b>to fly in or buy</div></div>` +
           illMineHTML() +
           (W.haveTarget ? `<div class="hint">You already have ${k.amt(P.p, W.haveTarget)} of ${esc(k.pname(P.p))} on this rock – this plan makes ${k.amt(P.p, qty)} more.</div>` : '') +
@@ -1335,7 +1370,7 @@
         }
         h += movesHTML(W, ST, byId);
         P.snap = snapPlan(W, ST, qty);
-        if (simple) h = hTop + simpleHTML(W, ST, byId, qty, fin, after, pk, roundsTxt);
+        if (simple) h = hTop + leaveHTML(W) + simpleHTML(W, ST, byId, qty, fin, after, pk, roundsTxt);
       }
     }
     P.shipItems = null;
@@ -1921,10 +1956,10 @@
     on('pp-find', 'input', (e) => { P.find = e.target.value; const pos = e.target.selectionStart; k.render(); const n = document.getElementById('pp-find'); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(pos, pos); } catch (x) {} } });
     on('pp-q', 'change', (e) => { P.q = e.target.value; P.maxTxt = ''; k.render(); });
     on('pp-max', 'click', () => {
-      const x = maxMake(P.p), esc = k.esc, by = x.by.map((p) => esc(k.pname(p))).slice(0, 3).join(', ');
-      if (!x.q) { P.maxTxt = '<span style="color:var(--amber)">Can’t make any from what’s on ' + esc(S.rock) + ' – needs ' + (by || 'more') + '.</span>'; k.render(); return; }
+      const x = maxMake(P.p, P.hold), esc = k.esc, by = x.by.map((p) => esc(k.pname(p))).slice(0, 3).join(', ');
+      if (!x.q) { P.maxTxt = '<span style="color:var(--amber)">Can’t make any from what’s on ' + esc(S.rock) + ' – needs ' + (by || 'more') + '.' + (P.hold && Object.keys(P.hold).length ? ' What your other plans need is left alone.' : '') + '</span>'; k.render(); return; }
       if (k.bulk(P.p)) { P.unit = x.q >= 1e6 ? 'kt' : x.q >= 1000 ? 't' : 'kg'; P.q = Math.floor(x.q / UNITS[P.unit] * 1000) / 1000; } else P.q = x.q;
-      P.use = ''; P.maxTxt = 'MAX from what’s on ' + esc(S.rock) + ' now' + (by ? ' – runs out of <b>' + by + '</b> first' : '') + '.';
+      P.use = ''; P.maxTxt = 'MAX from what’s on ' + esc(S.rock) + ' now' + (by ? ' – runs out of <b>' + by + '</b> first' : '') + '.' + (P.hold && Object.keys(P.hold).length ? ' What your other plans need is left alone.' : '');
       k.render();
     });
     // ✖ CLEAR (Mark, 17 Dec 2026 – LIVE 17 Dec): "can we have a reset/clear button" – back to an empty step 2 (rock kept)
@@ -1958,6 +1993,7 @@
     m.querySelectorAll('[data-ppforget]').forEach((b) => b.addEventListener('click', () => { plansPut(plansGet().filter((x) => x.id !== b.dataset.ppforget)); k.render(); }));
     m.querySelectorAll('[data-for]').forEach((b) => b.addEventListener('click', () => { P.for = b.dataset.for; k.render(); }));
     { const fs = m.querySelector('#pp-fship'); if (fs) fs.addEventListener('change', () => { P.fship = +fs.value; k.render(); }); }
+    m.querySelectorAll('[data-leave]').forEach((b) => b.addEventListener('click', () => { P.anyway = b.dataset.leave === '1' ? '' : leaveKey(); P.maxTxt = ''; k.render(); })); // LEAVE
     m.querySelectorAll('select[data-stout]').forEach((e) => e.addEventListener('change', () => { const all = storesGet(), r = (all[S.rock] = all[S.rock] || {}); (r.out = r.out || {})[P.p] = +e.value; storesPut(all); k.render(); })); // 🗄 TWOSTORES
     m.querySelectorAll('select[data-st]').forEach((e) => e.addEventListener('change', () => { const all = storesGet(), r = (all[S.rock] = all[S.rock] || {}); r[e.dataset.st] = e.value ? +e.value : ''; storesPut(all); k.render(); }));
     m.querySelectorAll('[data-pp]').forEach((b) => b.addEventListener('click', () => { P.p = +b.dataset.pp; P.use = ''; P.q = k.bulk(P.p) ? 100 : 1; P.unit = 't'; k.render(); }));
