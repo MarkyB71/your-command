@@ -1959,7 +1959,7 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     });
     on('pp-inputs', 'toggle', (e) => { P.inOpen = e.target.open; });
     on('pp-mkst', 'toggle', (e) => { P.mkOpen = e.target.open; });
-    m.querySelectorAll('[data-ppmode]').forEach((b) => b.addEventListener('click', () => { try { localStorage.setItem(MODEKEY, b.dataset.ppmode); } catch (x) {} S.msg = ''; k.render(); const sc = document.querySelector('#dk-ov .lb-scr'); if (sc) sc.scrollTop = 0; }));
+    m.querySelectorAll('[data-ppmode]').forEach((b) => b.addEventListener('click', () => { try { localStorage.setItem(MODEKEY, b.dataset.ppmode); } catch (x) {} S.msg = ''; k.render(); if (isBeta()) return; /* STAYPUT (Mark, 26 Dec 2026 – ?beta=1 only): with saved plans above the buttons, going to the top hid what was just picked; render() keeps the place */ const sc = document.querySelector('#dk-ov .lb-scr'); if (sc) sc.scrollTop = 0; }));
     on('pp-crew', 'change', (e) => { S.mover = +e.target.value; P.moverSet = true; { delete P.feed.m; } k.render(); });
     m.querySelectorAll('[data-feed]').forEach((e) => e.addEventListener('change', () => { P.feed[e.dataset.feed] = e.checked; k.render(); }));
     on('pp-run', 'change', (e) => { P.runner = +e.target.value; { delete P.feed.r; } k.render(); });
