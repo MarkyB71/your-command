@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 26 Dec 2026 – 🤝 Fixed: two plans that both leave the other's share alone could each wait for the other. A plan now only holds back for plans you approved before it, and a step it's holding back counts as waiting, not ready.
+
 ## 26 Dec 2026 – 🔢 Production plans: "ready" now only counts steps you can start in full. A step that could only start some of its runs was being counted as ready and as waiting.
 
 ## 26 Dec 2026 – 🧪 Your production plans now point out when you already have a core sample that covers what they're short of: which lot, how much it holds, a link to it in the game, and a ⛏ Mine it button when the extractor is free.

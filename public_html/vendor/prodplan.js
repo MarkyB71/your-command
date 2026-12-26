@@ -371,9 +371,9 @@
   function share(plan, ss) {
     const k = K(), on = k.allB().filter((b) => k.rockOf(b) === plan.rock);
     const want = othersWant(plan.rock, plan.id);
-    // KEEPOLD (26 Dec 2026 – ?beta=1 only): a "leave their share alone" plan only holds back for plans approved before it – otherwise
+    // KEEPOLD (26 Dec 2026 – LIVE 26 Dec): a "leave their share alone" plan only holds back for plans approved before it – otherwise
     // two of them could each wait for the other for ever
-    const first = plan.lv && isBeta() ? othersWant(plan.rock, plan.id, plan.made || 1) : want;
+    const first = plan.lv ? othersWant(plan.rock, plan.id, plan.made || 1) : want;
     const rockHas = (ip) => on.reduce((t, b) => t + ((k.inv(b) || { contents: [] }).contents || []).reduce((u, c) => u + (c.product === +ip ? c.amount : 0), 0) + k.incoming(b, +ip), 0); // ARRIVED: deliveries not accepted yet are on the rock too
     const mine = new Set(plan.steps.map((y) => String(y.p)));
     ss.forEach((x) => {
@@ -388,19 +388,19 @@
     });
     return ss;
   }
-  // HELD (Mark, 26 Dec 2026 – ?beta=1 only): a step a "leave their share alone" plan (lv, see LEAVE) is keeping back for another plan
+  // HELD (Mark, 26 Dec 2026 – LIVE 26 Dec): a step a "leave their share alone" plan (lv, see LEAVE) is keeping back for another plan
   // is waiting, not ready
-  const held = (plan, x) => isBeta() && !!(x.keep && x.start);
+  const held = (x) => !!(x.keep && x.start);
   // OPTREADY (Mark, 25 Dec – LIVE 26 Dec, tested on ?beta=1): an unticked "option: start N of the M runs" step is still waiting, so it isn't counted as ready
   // (it said "1 ready now" with nothing to start; the plans list and the extension's alerts use this count too)
-  const tally = (plan, ss) => ({ done: ss.filter((x) => x.s === 'done').length, run: ss.filter((x) => x.s === 'run').length, col: ss.filter((x) => x.s === 'collect').length, ready: ss.filter((x) => x.start && !x.part && !held(plan, x)).length, wait: ss.filter((x) => x.s === 'wait' || (!x.part && held(plan, x))).length });
-  const statusOf = (pl) => (pl.lv && isBeta() ? share(pl, planStatus(pl)) : planStatus(pl)); // for the plans list and the extension's alerts
+  const tally = (ss) => ({ done: ss.filter((x) => x.s === 'done').length, run: ss.filter((x) => x.s === 'run').length, col: ss.filter((x) => x.s === 'collect').length, ready: ss.filter((x) => x.start && !x.part && !held(x)).length, wait: ss.filter((x) => x.s === 'wait' || (!x.part && held(x))).length });
+  const statusOf = (pl) => (pl.lv ? share(pl, planStatus(pl)) : planStatus(pl)); // for the plans list and the extension's alerts
   const whenTxt = (t) => new Date(t * 1000).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   function plansListHTML() {
     const k = K(), esc = k.esc, a = myPlans();
     if (!a.length) return '';
     return `<div class="card"><h2><span class="n">📋</span>Your production plans (${a.length})</h2>` + sampHTML(a) + a.map((pl) => {
-      const pst = statusOf(pl), t = tally(pl, pst), n = pl.steps.length;
+      const pst = statusOf(pl), t = tally(pst), n = pl.steps.length;
       const bits = [t.done + ' of ' + n + ' done'];
       { const nn = [...new Set([].concat(...pst.filter((x) => x.none).map((x) => x.none.map(([p2]) => k.pname(p2)))))]; if (nn.length) bits.push('<span style="color:#ff4d4d">⛔ stuck – no ' + esc(nn.join(', ')) + ' on this rock</span>'); }
       if (t.run) bits.push('⚙ ' + t.run + ' running'); if (t.col) bits.push('✓ ' + t.col + ' to collect'); if (t.ready) bits.push('<span class="ok">▶ ' + t.ready + ' ready</span>');
@@ -455,7 +455,7 @@
     return L.length ? '<div style="margin-top:10px;padding:8px 10px;border:1px solid #ffd94f;border-radius:6px;background:rgba(255,217,79,.07)">' + L.join('') + '</div>' : '';
   }
   function trackHTML(plan) {
-    const k = K(), esc = k.esc, S = k.S, ss = share(plan, planStatus(plan, { fin: true, acc: k.crews(plan.rock).length })), t = tally(plan, ss);
+    const k = K(), esc = k.esc, S = k.S, ss = share(plan, planStatus(plan, { fin: true, acc: k.crews(plan.rock).length })), t = tally(ss);
     if (t.done === plan.steps.length) ss.acc = []; // nothing left to approve – Finish all takes any delivery left
     const on = k.allB().filter((b) => k.rockOf(b) === plan.rock), byId = (id) => on.find((b) => b.id === +id);
     const cl = k.crews(plan.rock);
@@ -2064,7 +2064,7 @@
     try {
       const k = K(); if (!k || !k.S.ready || !document.documentElement.dataset.yicGameExt) return;
       const out = myPlans().slice(0, 30).map((pl) => {
-        const ss = statusOf(pl), t = tally(pl, ss);
+        const ss = statusOf(pl), t = tally(ss);
         if (t.done === ss.length) return null;
         const next = Math.min(...ss.filter((x) => x.s === 'run' && x.runningFin).map((x) => x.runningFin), Infinity);
         return { id: pl.id, name: k.pname(pl.p) + ' ' + k.amt(pl.p, pl.qty) + ' on ' + pl.rock, next: next === Infinity ? 0 : next, col: t.col, ready: t.ready, left: ss.length - t.done, beta: isBeta() }; // beta: the alert's link keeps ?beta=1 only for a test tab
