@@ -89,9 +89,9 @@
   function savePlan(plan) { const a = plansGet().filter((x) => x.id !== plan.id); a.unshift(plan); plansPut(a.slice(0, 30)); }
   // 🤝 what the unfinished plans on a rock still need for steps not yet started (inputs they don't make themselves):
   // { product: [{ nm: 'Steel 20.16 kt plan', q }] } – for the plan tracker (SHARE) and, before a plan is saved, the planner (LEAVE)
-  function othersWant(rock, notId) {
+  function othersWant(rock, notId, before) { // before = only plans approved earlier than this time
     const k = K(), want = {};
-    myPlans().filter((pl) => pl.id !== notId && pl.rock === rock).forEach((pl) => {
+    myPlans().filter((pl) => pl.id !== notId && pl.rock === rock && (!before || (pl.made || 0) < before)).forEach((pl) => {
       const mk = new Set(pl.steps.map((y) => String(y.p))), nm = k.pname(pl.p) + ' ' + k.amt(pl.p, pl.qty) + ' plan';
       planStatus(pl).forEach((y) => {
         if (!y.r || !y.left || y.s === 'done') return;
@@ -365,15 +365,42 @@
   }
   // NEEDWT (Mark, 7 Dec 2026 – LIVE 7 Dec, tested on ?beta=1): the Runs column shows the weight of each input still needed instead
   const needWt = (x) => { const k = K(), n = x.left || x.st.runs; return Object.keys(x.r.inp).map((ip) => '<span style="white-space:nowrap">' + k.esc(k.pname(+ip)) + ' ' + k.amt(+ip, x.r.inp[ip] * n) + '</span>').join('<br>') + (x.left && x.left < x.st.runs ? '<br><span class="src">still to start</span>' : '') || '–'; };
+  // 🤝 SHARE (Mark 21 Dec 2026 – LIVE 21 Dec): "is there a way to check other plans so these are not fighting over resources?"
+  // Other unfinished plans on the same rock: what their steps not yet started still need (inputs they don't make
+  // themselves). A step here that needs the same thing gets "⚠ also needed by …", red when together it's more than the rock has.
+  function share(plan, ss) {
+    const k = K(), on = k.allB().filter((b) => k.rockOf(b) === plan.rock);
+    const want = othersWant(plan.rock, plan.id);
+    // KEEPOLD (26 Dec 2026 – ?beta=1 only): a "leave their share alone" plan only holds back for plans approved before it – otherwise
+    // two of them could each wait for the other for ever
+    const first = plan.lv && isBeta() ? othersWant(plan.rock, plan.id, plan.made || 1) : want;
+    const rockHas = (ip) => on.reduce((t, b) => t + ((k.inv(b) || { contents: [] }).contents || []).reduce((u, c) => u + (c.product === +ip ? c.amount : 0), 0) + k.incoming(b, +ip), 0); // ARRIVED: deliveries not accepted yet are on the rock too
+    const mine = new Set(plan.steps.map((y) => String(y.p)));
+    ss.forEach((x) => {
+      if (!x.r || !x.left || x.s === 'done') return;
+      const bits = []; let over = false;
+      Object.keys(x.r.inp).forEach((ip) => { const w = want[ip]; if (!w || mine.has(String(ip))) return;
+        const them = w.reduce((t, z) => t + z.q, 0), me = x.r.inp[ip] * x.left, has = rockHas(ip);
+        if (me + them > has) over = true;
+        if (plan.lv && first[ip] && me + first[ip].reduce((t, z) => t + z.q, 0) > has) x.keep = true;
+        bits.push(k.pname(ip) + ' – ' + w.map((z) => k.amt(ip, z.q) + ' also needed by your ' + z.nm).join(', ') + ' (together ' + k.amt(ip, me + them) + ', ' + k.amt(ip, has) + ' on the rock)'); });
+      if (bits.length) x.shr = '<br><span class="src" style="color:' + (over ? '#ff4d4d' : '#ffb547') + '">⚠ ' + k.esc(bits.join('; ')) + (over ? ' – not enough for both' + (x.keep ? '. Kept for your other plan until there’s more here' : '') : '') + '</span>';
+    });
+    return ss;
+  }
+  // HELD (Mark, 26 Dec 2026 – ?beta=1 only): a step a "leave their share alone" plan (lv, see LEAVE) is keeping back for another plan
+  // is waiting, not ready
+  const held = (plan, x) => isBeta() && !!(x.keep && x.start);
   // OPTREADY (Mark, 25 Dec – LIVE 26 Dec, tested on ?beta=1): an unticked "option: start N of the M runs" step is still waiting, so it isn't counted as ready
   // (it said "1 ready now" with nothing to start; the plans list and the extension's alerts use this count too)
-  const tally = (ss) => ({ done: ss.filter((x) => x.s === 'done').length, run: ss.filter((x) => x.s === 'run').length, col: ss.filter((x) => x.s === 'collect').length, ready: ss.filter((x) => x.start && !x.part).length, wait: ss.filter((x) => x.s === 'wait').length });
+  const tally = (plan, ss) => ({ done: ss.filter((x) => x.s === 'done').length, run: ss.filter((x) => x.s === 'run').length, col: ss.filter((x) => x.s === 'collect').length, ready: ss.filter((x) => x.start && !x.part && !held(plan, x)).length, wait: ss.filter((x) => x.s === 'wait' || (!x.part && held(plan, x))).length });
+  const statusOf = (pl) => (pl.lv && isBeta() ? share(pl, planStatus(pl)) : planStatus(pl)); // for the plans list and the extension's alerts
   const whenTxt = (t) => new Date(t * 1000).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   function plansListHTML() {
     const k = K(), esc = k.esc, a = myPlans();
     if (!a.length) return '';
     return `<div class="card"><h2><span class="n">📋</span>Your production plans (${a.length})</h2>` + sampHTML(a) + a.map((pl) => {
-      const pst = planStatus(pl), t = tally(pst), n = pl.steps.length;
+      const pst = statusOf(pl), t = tally(pl, pst), n = pl.steps.length;
       const bits = [t.done + ' of ' + n + ' done'];
       { const nn = [...new Set([].concat(...pst.filter((x) => x.none).map((x) => x.none.map(([p2]) => k.pname(p2)))))]; if (nn.length) bits.push('<span style="color:#ff4d4d">⛔ stuck – no ' + esc(nn.join(', ')) + ' on this rock</span>'); }
       if (t.run) bits.push('⚙ ' + t.run + ' running'); if (t.col) bits.push('✓ ' + t.col + ' to collect'); if (t.ready) bits.push('<span class="ok">▶ ' + t.ready + ' ready</span>');
@@ -428,27 +455,10 @@
     return L.length ? '<div style="margin-top:10px;padding:8px 10px;border:1px solid #ffd94f;border-radius:6px;background:rgba(255,217,79,.07)">' + L.join('') + '</div>' : '';
   }
   function trackHTML(plan) {
-    const k = K(), esc = k.esc, S = k.S, ss = planStatus(plan, { fin: true, acc: k.crews(plan.rock).length }), t = tally(ss);
+    const k = K(), esc = k.esc, S = k.S, ss = share(plan, planStatus(plan, { fin: true, acc: k.crews(plan.rock).length })), t = tally(plan, ss);
     if (t.done === plan.steps.length) ss.acc = []; // nothing left to approve – Finish all takes any delivery left
     const on = k.allB().filter((b) => k.rockOf(b) === plan.rock), byId = (id) => on.find((b) => b.id === +id);
     const cl = k.crews(plan.rock);
-    // 🤝 SHARE (Mark 21 Dec 2026 – LIVE 21 Dec): "is there a way to check other plans so these are not fighting over resources?"
-    // Other unfinished plans on the same rock: what their steps not yet started still need (inputs they don't make
-    // themselves). A step here that needs the same thing gets "⚠ also needed by …", red when together it's more than the rock has.
-    {
-      const want = othersWant(plan.rock, plan.id);
-      const rockHas = (ip) => on.reduce((t, b) => t + ((k.inv(b) || { contents: [] }).contents || []).reduce((u, c) => u + (c.product === +ip ? c.amount : 0), 0) + k.incoming(b, +ip), 0); // ARRIVED: deliveries not accepted yet are on the rock too
-      const mine = new Set(plan.steps.map((y) => String(y.p)));
-      ss.forEach((x) => {
-        if (!x.r || !x.left || x.s === 'done') return;
-        const bits = []; let over = false;
-        Object.keys(x.r.inp).forEach((ip) => { const w = want[ip]; if (!w || mine.has(String(ip))) return;
-          const them = w.reduce((t, z) => t + z.q, 0), me = x.r.inp[ip] * x.left, has = rockHas(ip);
-          if (me + them > has) x.over = over = true;
-          bits.push(k.pname(ip) + ' – ' + w.map((z) => k.amt(ip, z.q) + ' also needed by your ' + z.nm).join(', ') + ' (together ' + k.amt(ip, me + them) + ', ' + k.amt(ip, has) + ' on the rock)'); });
-        if (bits.length) x.shr = '<br><span class="src" style="color:' + (over ? '#ff4d4d' : '#ffb547') + '">⚠ ' + esc(bits.join('; ')) + (over ? ' – not enough for both' + (plan.lv ? '. Kept for your other plan until there’s more here' : '') : '') + '</span>';
-      });
-    }
     { const qf = (c) => !!(window.YICPICK.full && window.YICPICK.full(c)), cur = cl.find((c) => c.id === P.runner); // 🚫 QUEUE FULL (LIVE 8 Dec)
       if (!cur || (qf(cur) && !cl.every(qf))) P.runner = ((cl.find((c) => !c.busy) || cl.find((c) => !qf(c)) || cl[0]) || {}).id || 0; }
     const runner = cl.find((c) => c.id === P.runner);
@@ -456,7 +466,7 @@
     // ticked by default; only the ticked ones go in the approval. "Ready" already means its inputs are there and a building
     // is free, so nothing ticked here waits on another process finishing.
     P.noStart = P.noStart || {};
-    const pick = (x) => { const v = P.noStart[plan.id + ':' + x.i]; return v === undefined ? !x.part && !(plan.lv && x.over) : !v; }; // a part start (PARTRUN) is unticked until chosen
+    const pick = (x) => { const v = P.noStart[plan.id + ':' + x.i]; return v === undefined ? !x.part && !x.keep : !v; }; // a part start (PARTRUN) is unticked until chosen
     const ready = ss.filter((x) => x.start && pick(x)).map((x) => Object.assign(x.start, { crew: P.runner }));
     S.rock = plan.rock; S.calls = []; S.feedCalls = []; S.feed = false; S.mover = P.runner; S.moverObj = runner;
     S.startList = ready;
@@ -2054,7 +2064,7 @@
     try {
       const k = K(); if (!k || !k.S.ready || !document.documentElement.dataset.yicGameExt) return;
       const out = myPlans().slice(0, 30).map((pl) => {
-        const ss = planStatus(pl), t = tally(ss);
+        const ss = statusOf(pl), t = tally(pl, ss);
         if (t.done === ss.length) return null;
         const next = Math.min(...ss.filter((x) => x.s === 'run' && x.runningFin).map((x) => x.runningFin), Infinity);
         return { id: pl.id, name: k.pname(pl.p) + ' ' + k.amt(pl.p, pl.qty) + ' on ' + pl.rock, next: next === Infinity ? 0 : next, col: t.col, ready: t.ready, left: ss.length - t.done, beta: isBeta() }; // beta: the alert's link keeps ?beta=1 only for a test tab
