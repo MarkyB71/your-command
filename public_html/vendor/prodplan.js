@@ -381,11 +381,11 @@
     }).join('') + '<div class="hint">Saved in this browser when you approve a plan. Click one to see where it’s up to.</div></div>';
   }
   const wGL = (path, t) => (window.GL && window.GL.on() ? window.GL(path, t) : ' <a href="https://game.influenceth.io' + path + '" target="influencegame" rel="noopener" style="color:var(--cyan)" title="' + K().esc(t) + '">in game ↗</a>'); // the "in game" link
-  // 🧪 HAVESAMP (Mark, 26 Dec 2026 – ?beta=1 only): "a note at the top of the productions saying there is a core sample in X Extractor
+  // 🧪 HAVESAMP (Mark, 26 Dec 2026 – LIVE 26 Dec, tested on ?beta=1): "a note at the top of the productions saying there is a core sample in X Extractor
   // that will cover what's needed". For each raw resource the plans on a rock are short of together (stock, deliveries and what's being
   // mined now counted): the core sample(s) already taken there that cover it, and whether that extractor is free.
   function sampHTML(a) {
-    if (!isBeta() || !window.YICCORE || !window.YICMINE) return '';
+    if (!window.YICCORE || !window.YICMINE) return '';
     const k = K(), esc = k.esc, L = [];
     [...new Set(a.map((pl) => pl.rock))].forEach((rock) => {
       const want = othersWant(rock), on = k.allB().filter((b) => k.rockOf(b) === rock);

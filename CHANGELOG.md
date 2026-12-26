@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 26 Dec 2026 – 🧪 Your production plans now point out when you already have a core sample that covers what they're short of: which lot, how much it holds, a link to it in the game, and a ⛏ Mine it button when the extractor is free.
+
 ## 26 Dec 2026 – 🤝 Production now checks what your other saved plans on the rock still need before you approve a new one. If there isn't enough for both, it leaves their share alone and works out what to mine, make or fly in instead – or you can choose to use it anyway.
 
 ## 26 Dec 2026 – 🗄 Production › Where things go is down to two choices: where the finished goods go, and where the materials gather. Stores are no longer guessed from their names (only Hydrogen Propellant still looks for your fuel store), in Simple Make too, and the finished store shows again right above Approve. Switching between Simple and Advanced no longer jumps to the top of the page.
