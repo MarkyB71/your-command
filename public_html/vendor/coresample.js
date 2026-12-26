@@ -77,6 +77,12 @@
     const top = (a) => a.sort((x, y) => y.ab - x.ab || y.samp - x.samp)[0] || null;
     return { site: top(l.filter((e) => e.planned)), built: top(l.filter((e) => !e.planned)) };
   }
+  // 🧪 HAVESAMP: core samples of r still to mine on a rock, one per sample, biggest first (null while they load)
+  function samples(rock, r) {
+    if (!M.samp) { if (!M.err && !M.siteLd) { M.siteLd = true; loadSamples().finally(() => { M.siteLd = false; if (M.samp) K().render(); }); } return null; }
+    return [].concat(...list().filter((e) => e.rock === rock).map((e) => e.left.filter((x) => x[1] === r).map((x) => ({ b: e.b, lot: e.lot, amt: x[2], idle: e.idle, planned: e.planned,
+      until: e.planned === 2 ? e.b.Building.finishTime || 0 : Math.max(0, ...(e.b.Extractors || []).map((y) => (y.status === 1 && y.finishTime) || 0)) })))).sort((a, b) => b.amt - a.amt);
+  }
   function lotRes(ast, lot) {
     const y = Y(), c = celestial(ast); if (!c || !y.ABM) return [];
     const all = y.ABM.abundances(c.abundances), n = y.ABM.lotCount(ast), out = [];
@@ -362,5 +368,5 @@
       }
     }).then((r) => { if (r.ok) after(r.hash, cs, fs, fd); });
   }
-  window.YICCORE = { render, count, sites, load: () => Promise.all([loadSamples(), loadMaths()]), plan: () => ({ finish: (M.fcalls || []).slice(), take: (M.calls || []).map((c) => ({ lot: c.e.lot, ent: c.e.ent, rock: c.e.rock, res: c.r, drillFrom: c.st.id, crew: c.crew.id, crewName: c.crew.name })) }) };
+  window.YICCORE = { render, count, sites, samples, load: () => Promise.all([loadSamples(), loadMaths()]), plan: () => ({ finish: (M.fcalls || []).slice(), take: (M.calls || []).map((c) => ({ lot: c.e.lot, ent: c.e.ent, rock: c.e.rock, res: c.r, drillFrom: c.st.id, crew: c.crew.id, crewName: c.crew.name })) }) };
 })();

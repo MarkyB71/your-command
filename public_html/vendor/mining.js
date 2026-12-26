@@ -304,5 +304,7 @@
       check: () => { const errs = []; cs.forEach((c) => { if (c.e.x.status !== 0) errs.push(k.nm(c.e.b) + ' is no longer idle.'); if (!(c.y > 0) || c.y > c.s[2]) errs.push(k.nm(c.e.b) + ': amount is more than the sample has left.'); }); return errs; }
     }).then((r) => { if (r.ok) after(r.hash, cs); });
   }
-  window.YICMINE = { render, count, load: loadSamples, plan: () => (M.calls || []).map((c) => ({ ext: c.e.b.id, name: K().nm(c.e.b), rock: c.e.rock, slot: c.e.slot, dep: c.s[0], y: c.y, store: c.st.id, crew: c.crew.id, crewName: c.crew.name })) };
+  // open the Mining tab on one rock and resource, its extractors ticked (from the note at the top of Production)
+  const show = (rock, res) => { M.rock = rock; M.res = +res; M.user = {}; K().S.mode = 'mine'; K().render(); };
+  window.YICMINE = { render, count, show, load: loadSamples, plan: () => (M.calls || []).map((c) => ({ ext: c.e.b.id, name: K().nm(c.e.b), rock: c.e.rock, slot: c.e.slot, dep: c.s[0], y: c.y, store: c.st.id, crew: c.crew.id, crewName: c.crew.name })) };
 })();

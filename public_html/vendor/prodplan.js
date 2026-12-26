@@ -372,13 +372,38 @@
   function plansListHTML() {
     const k = K(), esc = k.esc, a = myPlans();
     if (!a.length) return '';
-    return `<div class="card"><h2><span class="n">📋</span>Your production plans (${a.length})</h2>` + a.map((pl) => {
+    return `<div class="card"><h2><span class="n">📋</span>Your production plans (${a.length})</h2>` + sampHTML(a) + a.map((pl) => {
       const pst = planStatus(pl), t = tally(pst), n = pl.steps.length;
       const bits = [t.done + ' of ' + n + ' done'];
       { const nn = [...new Set([].concat(...pst.filter((x) => x.none).map((x) => x.none.map(([p2]) => k.pname(p2)))))]; if (nn.length) bits.push('<span style="color:#ff4d4d">⛔ stuck – no ' + esc(nn.join(', ')) + ' on this rock</span>'); }
       if (t.run) bits.push('⚙ ' + t.run + ' running'); if (t.col) bits.push('✓ ' + t.col + ' to collect'); if (t.ready) bits.push('<span class="ok">▶ ' + t.ready + ' ready</span>');
       return `<div class="dkp-t${t.done === n ? ' fin' : ''}" style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><a href="#" data-track="${esc(pl.id)}" style="flex:1;color:inherit;text-decoration:none"><b>${esc(k.pname(pl.p))}</b> ${k.amt(pl.p, pl.qty)} · ${esc(pl.rock)}<div class="src" style="margin-top:2px">${bits.join(' · ')}</div></a><button type="button" data-ppforget="${esc(pl.id)}" title="Forget this plan" style="min-width:0;flex:none">✕</button></div>`;
     }).join('') + '<div class="hint">Saved in this browser when you approve a plan. Click one to see where it’s up to.</div></div>';
+  }
+  // 🧪 HAVESAMP (Mark, 26 Dec 2026 – ?beta=1 only): "a note at the top of the productions saying there is a core sample in X Extractor
+  // that will cover what's needed". For each raw resource the plans on a rock are short of together (stock, deliveries and what's being
+  // mined now counted): the core sample(s) already taken there that cover it, and whether that extractor is free.
+  function sampHTML(a) {
+    if (!isBeta() || !window.YICCORE || !window.YICMINE) return '';
+    const k = K(), esc = k.esc, L = [];
+    [...new Set(a.map((pl) => pl.rock))].forEach((rock) => {
+      const want = othersWant(rock), on = k.allB().filter((b) => k.rockOf(b) === rock);
+      Object.keys(want).filter((p) => +p <= 22).forEach((p) => {
+        const need = want[p].reduce((t, z) => t + z.q, 0);
+        const has = on.reduce((t, b) => t + k.holds(b, +p) + (b.Extractors || []).reduce((u, x) => u + (x.status === 1 && x.outputProduct === +p ? x.yield || 0 : 0), 0), 0);
+        const sh = Math.ceil(need - has); if (!(sh > 0)) return;
+        const all = window.YICCORE.samples(rock, +p); if (!all || !all.length) return;
+        const rank = (s) => (s.idle ? 0 : s.planned === 1 ? 3 : s.planned ? 2 : 1); // free now, busy, being built, only planned
+        const one = all.filter((s) => s.amt >= sh).sort((x, y) => rank(x) - rank(y) || y.amt - x.amt)[0], use = [];
+        let left = sh; if (one) { use.push(one); left = 0; } else all.forEach((s) => { if (left > 0 && use.length < 4) { use.push(s); left -= s.amt; } });
+        const when = (s) => (s.idle ? '<span class="ok">free now</span>' : s.planned === 1 ? 'planned, not built yet' : s.until > Date.now() / 1000 ? (s.planned ? 'being built, ready ' : 'busy until ') + esc(whenTxt(s.until)) : s.planned ? 'built – finish it in the game' : 'finished a job – collect it first');
+        L.push(`<div style="margin-top:4px"><b style="color:#ffd94f">🧪 ${esc(k.pname(+p))} – ${k.amt(+p, sh)} short on ${esc(rock)}</b> <span class="src">for ${want[p].map((z) => esc(z.nm)).join(', ')}</span><br>` +
+          `${left > 0 ? 'Your core samples cover part of it' : use.length > 1 ? 'These core samples cover it' : 'You have a core sample that covers it'}: ` +
+          use.map((s) => `<b>${s.planned ? 'Extractor site' : esc(k.nm(s.b))}, lot ${s.lot.toLocaleString('en-GB')}</b> – ${k.amt(+p, s.amt)} (${when(s)})`).join(', ') + '.' +
+          (use.some((s) => s.idle) ? ` <button type="button" class="dk-shipbtn" data-minefor="${+p}" data-minerock="${esc(rock)}" style="cursor:pointer;padding:1px 8px">⛏ Mine it</button>` : '') + '</div>');
+      });
+    });
+    return L.length ? '<div style="margin-bottom:10px;padding:8px 10px;border:1px solid #ffd94f;border-radius:6px;background:rgba(255,217,79,.07)">' + L.join('') + '</div>' : '';
   }
   // ⛏ SITE (Mark, 21 Dec 2026 – LIVE 21 Dec, tested on ?beta=1): his Habitation Module plan was 186 t short of Graphite and the best lot for it (26%) was a
   // PLANNED extractor – "show that there is a site to mine but it's not built yet. That might make the player build the extractor".
@@ -1993,6 +2018,7 @@
     m.querySelectorAll('[data-ppforget]').forEach((b) => b.addEventListener('click', () => { plansPut(plansGet().filter((x) => x.id !== b.dataset.ppforget)); k.render(); }));
     m.querySelectorAll('[data-for]').forEach((b) => b.addEventListener('click', () => { P.for = b.dataset.for; k.render(); }));
     { const fs = m.querySelector('#pp-fship'); if (fs) fs.addEventListener('change', () => { P.fship = +fs.value; k.render(); }); }
+    m.querySelectorAll('[data-minefor]').forEach((b) => b.addEventListener('click', () => window.YICMINE.show(b.dataset.minerock, b.dataset.minefor))); // HAVESAMP
     m.querySelectorAll('[data-leave]').forEach((b) => b.addEventListener('click', () => { P.anyway = b.dataset.leave === '1' ? '' : leaveKey(); P.maxTxt = ''; k.render(); })); // LEAVE
     m.querySelectorAll('select[data-stout]').forEach((e) => e.addEventListener('change', () => { const all = storesGet(), r = (all[S.rock] = all[S.rock] || {}); (r.out = r.out || {})[P.p] = +e.value; storesPut(all); k.render(); })); // 🗄 TWOSTORES
     m.querySelectorAll('select[data-st]').forEach((e) => e.addEventListener('change', () => { const all = storesGet(), r = (all[S.rock] = all[S.rock] || {}); r[e.dataset.st] = e.value ? +e.value : ''; storesPut(all); k.render(); }));
