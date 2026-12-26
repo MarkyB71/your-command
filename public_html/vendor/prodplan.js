@@ -1309,7 +1309,6 @@
         const after = fullAfter(W, ST, byId), pk = peakMat(W, ST, byId), fuelB = ST.fuel ? byId(ST.fuel) : null, pkF = fuelB ? peakMat(W, ST, byId, fuelB) : 0;
         const fuelUsed = fuelB && W.steps.some((s) => s.from === fuelB);
         P.peakBad = pk > 100 || (fuelUsed && pkF > 100); // now live with Fuel a ship, 26 Nov
-        const pc = (n) => `<b style="color:${n > 100 ? '#ff4d4d' : n >= 90 ? '#ff6b6b' : n >= 75 ? '#ffb03b' : '#3fd68a'}">${n}%</b>`;
         // 3 make it in rounds (TEST): split the amount so each round fits the materials store
         let roundsTxt = '';
         { const mb = byId(ST.mat), worst = mb ? Math.max(pk, after(mb) || 0) : 0, cur = mb ? ST.full(mb) : 0;
