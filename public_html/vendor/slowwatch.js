@@ -28,9 +28,12 @@
   window.YICTIME = (name, fn) => { const t = performance.now(); try { return fn(); } finally { const ms = performance.now() - t;
     if (ms >= 200) { list.unshift(new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' – part: ' + name + ' ' + Math.round(ms) + ' ms'); keep(); if (document.body) show(); } } };
   // heartbeat (any browser): a 100 ms tick that arrives late means the page was busy running code
-  let last = performance.now();
-  setInterval(() => { const n = performance.now(), gap = n - last - 100; last = n;
-    if (gap >= MIN && !document.hidden) { hid = false; list.unshift(new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' – heartbeat: page busy ~' + Math.round(gap) + ' ms'); try { console.log('[slowwatch] heartbeat gap', Math.round(gap)); } catch (x) {} keep(); show(); } }, 100);
+  // 26 Dec 2026: a tab in the background is slowed down by the browser itself (ticks up to a minute apart), and that wait was
+  // listed as a freeze on coming back to it. A gap with the tab hidden for any part of it isn't counted.
+  let last = performance.now(), away = document.hidden;
+  document.addEventListener('visibilitychange', () => { away = true; });
+  setInterval(() => { const n = performance.now(), gap = n - last - 100; last = n; const skip = away; away = document.hidden;
+    if (gap >= MIN && !skip) { hid = false; list.unshift(new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' – heartbeat: page busy ~' + Math.round(gap) + ' ms'); try { console.log('[slowwatch] heartbeat gap', Math.round(gap)); } catch (x) {} keep(); show(); } }, 100);
   const start = () => { if (document.body) show(); else setTimeout(start, 200); }; start();
   setInterval(() => { if (!hid && (!box || !box.isConnected)) show(); }, 3000); // the page rebuilds itself after loading
   if (LOAF) try {
