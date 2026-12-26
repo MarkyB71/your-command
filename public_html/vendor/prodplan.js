@@ -380,6 +380,7 @@
       return `<div class="dkp-t${t.done === n ? ' fin' : ''}" style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><a href="#" data-track="${esc(pl.id)}" style="flex:1;color:inherit;text-decoration:none"><b>${esc(k.pname(pl.p))}</b> ${k.amt(pl.p, pl.qty)} · ${esc(pl.rock)}<div class="src" style="margin-top:2px">${bits.join(' · ')}</div></a><button type="button" data-ppforget="${esc(pl.id)}" title="Forget this plan" style="min-width:0;flex:none">✕</button></div>`;
     }).join('') + '<div class="hint">Saved in this browser when you approve a plan. Click one to see where it’s up to.</div></div>';
   }
+  const wGL = (path, t) => (window.GL && window.GL.on() ? window.GL(path, t) : ' <a href="https://game.influenceth.io' + path + '" target="influencegame" rel="noopener" style="color:var(--cyan)" title="' + K().esc(t) + '">in game ↗</a>'); // the "in game" link
   // 🧪 HAVESAMP (Mark, 26 Dec 2026 – ?beta=1 only): "a note at the top of the productions saying there is a core sample in X Extractor
   // that will cover what's needed". For each raw resource the plans on a rock are short of together (stock, deliveries and what's being
   // mined now counted): the core sample(s) already taken there that cover it, and whether that extractor is free.
@@ -396,10 +397,11 @@
         const rank = (s) => (s.idle ? 0 : s.planned === 1 ? 3 : s.planned ? 2 : 1); // free now, busy, being built, only planned
         const one = all.filter((s) => s.amt >= sh).sort((x, y) => rank(x) - rank(y) || y.amt - x.amt)[0], use = [];
         let left = sh; if (one) { use.push(one); left = 0; } else all.forEach((s) => { if (left > 0 && use.length < 4) { use.push(s); left -= s.amt; } });
-        const when = (s) => (s.idle ? '<span class="ok">free now</span>' : s.planned === 1 ? 'planned, not built yet' : s.until > Date.now() / 1000 ? (s.planned ? 'being built, ready ' : 'busy until ') + esc(whenTxt(s.until)) : s.planned ? 'built – finish it in the game' : 'finished a job – collect it first');
-        L.push(`<div style="margin-top:4px"><b style="color:#ffd94f">🧪 ${esc(k.pname(+p))} – ${k.amt(+p, sh)} short on ${esc(rock)}</b> <span class="src">for ${want[p].map((z) => esc(z.nm)).join(', ')}</span><br>` +
-          `${left > 0 ? 'Your core samples cover part of it' : use.length > 1 ? 'These core samples cover it' : 'You have a core sample that covers it'}: ` +
-          use.map((s) => `<b>${s.planned ? 'Extractor site' : esc(k.nm(s.b))}, lot ${s.lot.toLocaleString('en-GB')}</b> – ${k.amt(+p, s.amt)} (${when(s)})`).join(', ') + '.' +
+        const soon = (t) => (new Date(t * 1000).toDateString() === new Date().toDateString() ? new Date(t * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : whenTxt(t));
+        const when = (s) => (s.idle ? '' : s.planned === 1 ? 'not built yet' : s.until > Date.now() / 1000 ? (s.planned ? 'built at ' : 'busy until ') + esc(soon(s.until)) : s.planned ? 'finish building it' : 'collect its last job');
+        // one line each (Mark, 26 Dec: "not sure if it's too much? no link either?") – which plans it's for is in the hover text
+        L.push(`<div style="margin:3px 0" title="For your ${want[p].map((z) => esc(z.nm)).join(', ')}">🧪 <b style="color:#ffd94f">${esc(k.pname(+p))}</b> ${k.amt(+p, sh)} short on ${esc(rock)} – ` +
+          use.map((s) => `<b>lot ${s.lot.toLocaleString('en-GB')}</b> has ${k.amt(+p, s.amt)}${when(s) ? ' <span class="src">(' + when(s) + ')</span>' : ''}${wGL('/building/' + s.b.id, 'Open lot ' + s.lot + ' in the game')}`).join(', ') + (left > 0 ? ' <span class="src">– covers part of it</span>' : '') +
           (use.some((s) => s.idle) ? ` <button type="button" class="dk-shipbtn" data-minefor="${+p}" data-minerock="${esc(rock)}" style="cursor:pointer;padding:1px 8px">⛏ Mine it</button>` : '') + '</div>');
       });
     });
@@ -418,7 +420,7 @@
     const L = Object.keys(need).map((ip) => {
       const sh = need[ip].q - has(ip); if (!(sh > 0)) return '';
       const s = window.YICCORE.sites(plan.rock, +ip); if (!s || !s.site || (s.built && s.built.ab >= s.site.ab)) return '';
-      const t = s.site, link = window.GL && window.GL.on() ? window.GL('/building/' + t.b.id, 'Open this site in the game') : ' <a href="https://game.influenceth.io/building/' + t.b.id + '" target="influencegame" rel="noopener" style="color:var(--cyan)" title="Open this site in the game">in game ↗</a>';
+      const t = s.site, link = wGL('/building/' + t.b.id, 'Open this site in the game');
       return `<div style="margin-top:4px"><b style="color:#ffd94f">⛏ ${esc(k.pname(+ip))} – ${k.amt(+ip, sh)} short on ${esc(plan.rock)}</b> <span class="src">(step ${need[ip].st}, ${esc(need[ip].nm)})</span><br>` +
         `You have a better site for it: <b>lot ${t.lot.toLocaleString('en-GB')}</b>, ${pc(t.ab)} ${esc(k.pname(+ip))}. The extractor is ${t.planned === 2 ? 'still being built' : '<b>planned but not built yet</b>'}.${link}` +
         `<br><span class="src">${t.samp > 0 ? '🧪 A ' + k.amt(+ip, t.samp) + ' core sample is ready there.' : '🧪 No ' + esc(k.pname(+ip)) + ' core sample there yet.'} ${s.built ? 'Your best built extractor for it here is on ' + pc(s.built.ab) + '.' : 'None of your built extractors here can mine it.'}</span></div>`;
@@ -467,7 +469,6 @@
     // Colour coding (Mark, 23 Nov – now live): each status its own colour, game palette (theme.js, as used
     // elsewhere on the site): done green, ready bright green, running blue, to collect yellow, waiting orange (no free
     // building) or grey (waiting on an earlier step). Summary boxes match.
-    const wGL = (path, t) => (window.GL && window.GL.on() ? window.GL(path, t) : ' <a href="https://game.influenceth.io' + path + '" target="influencegame" rel="noopener" style="color:var(--cyan)" title="' + esc(t) + '">in game ↗</a>');
     const wLink = (x) => { if ((x.s !== 'wait') || !x.wb || x.start) return ''; const wb = byId(x.wb); return wb ? '<br><span class="src">🏭 ' + esc(k.nm(wb)) + '</span>' + wGL('/building/' + wb.id, 'Open ' + k.nm(wb) + ' in the game') : ''; };
     // CLB (Mark, 24 Nov – LIVE 24 Nov): "finished – collect it in the game" gets the same in-game link to the
     // building to collect from, on the row and on the "to collect" box.
@@ -514,12 +515,11 @@
       const now = Date.now() / 1000, ow = (S.incList || []).filter((r) => r[4][0] === 5 && (r[4][1] === +plan.mat || plan.steps.some((y) => y.from === r[4][1])));
       if (ow.length) {
         const mv = k.crews(plan.rock).find((c) => c.id === plan.mover), matB = byId(plan.mat), ready = ow.filter((r) => r[2] <= now).length;
-        const gl = (path, t) => (window.GL && window.GL.on() ? window.GL(path, t) : ' <a href="https://game.influenceth.io' + path + '" target="influencegame" rel="noopener" style="color:var(--cyan)" title="' + esc(t) + '">in game ↗</a>');
         const accBy = {}; (ss.acc || []).forEach((a) => { accBy[a.id] = a; }); const hid = ow.every((r) => r[2] > now || accBy[r[0]]); // ACCEPT: nothing left for Finish all
         h += `<div class="card"><h2><span class="n">🚚</span>Moves on their way (${ow.length})</h2>` +
           `<div class="row" style="${hid ? 'display:none;' : ''}flex-wrap:wrap;gap:6px 14px">` +
-          (mv ? `<span>Finish them with <b>${esc(mv.name)}</b>${gl('/crew/' + mv.id, 'Open ' + mv.name + ' in the game')}</span>` : '') +
-          (matB ? `<span class="src">or at <b>${esc(k.nm(matB))}</b>${gl('/building/' + matB.id, 'Open ' + k.nm(matB) + ' in the game – any crew can finish the delivery there')}</span>` : '') + '</div>' +
+          (mv ? `<span>Finish them with <b>${esc(mv.name)}</b>${wGL('/crew/' + mv.id, 'Open ' + mv.name + ' in the game')}</span>` : '') +
+          (matB ? `<span class="src">or at <b>${esc(k.nm(matB))}</b>${wGL('/building/' + matB.id, 'Open ' + k.nm(matB) + ' in the game – any crew can finish the delivery there')}</span>` : '') + '</div>' +
           `<table style="margin-top:8px"><thead><tr><th>Goods</th><th>From</th><th>Status</th></tr></thead><tbody>` +
           ow.map((r) => `<tr><td>${r[5].map((x) => esc(k.pname(x[0])) + ' ' + k.amt(x[0], x[1])).join('<br>')}</td><td class="src">${esc(r[3][0] === 5 ? (byId(r[3][1]) ? k.nm(byId(r[3][1])) : 'Building #' + r[3][1]) : 'elsewhere')}</td><td class="src">${accBy[r[0]] ? (accBy[r[0]].sent ? 'accepted – waiting for the game to catch up' : '<span class="ok" data-accpick="' + r[0] + '" style="cursor:pointer">' + (accBy[r[0]].on ? '☑ ' : '☐ ') + 'arrived – accept it in this approval</span>') : r[2] <= now ? '<span class="ok">ready – Finish All Ready Items</span>' + (mv ? gl('/crew/' + mv.id, 'Open ' + mv.name + ' in the game to finish it') : matB ? gl('/building/' + matB.id, 'Open ' + k.nm(matB) + ' in the game to finish it') : '') : 'arrives in ' + Math.max(1, Math.round((r[2] - now) / 60)) + ' min'}</td></tr>`).join('') +
           `</tbody></table>${hid ? (ready < ow.length ? '<div class="hint">When one lands, press ↻ Check the game again and you can accept it right here.</div>' : '') : ready ? '<div class="hint">Once they’re finished in the game, press ↻ Check the game again.' + finBtn() + '</div>' : ''}</div>`;
