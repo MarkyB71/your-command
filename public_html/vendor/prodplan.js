@@ -101,13 +101,13 @@
     });
     return want;
   }
-  // 🤝 LEAVE (Mark, 26 Dec 2026 – ?beta=1 only): "does it check what other makes I have in the hub now so I don't use the resources needed?"
+  // 🤝 LEAVE (Mark, 26 Dec 2026 – LIVE 26 Dec, tested on ?beta=1): "does it check what other makes I have in the hub now so I don't use the resources needed?"
   // The planner used to count everything on the rock as free. Now, when this plan would take something your other plans on the rock
   // still need, it says so and – unless you choose "use it anyway" – works the plan out without their share (mine, make or fly in
   // the rest). A step waiting on that share isn't started, and the saved plan (lv: 1) leaves it unticked in the tracker too.
   const leaveKey = () => K().S.rock + ':' + P.p;
   function planWork(q) {
-    P.hold = null; const W0 = work(P.p, q); if (!isBeta()) return W0;
+    P.hold = null; const W0 = work(P.p, q);
     const oth = othersWant(K().S.rock), sum = {}; Object.keys(oth).forEach((p) => { sum[p] = Math.ceil(oth[p].reduce((t, z) => t + z.q, 0)); });
     const clash = Object.keys(W0.stock).filter((p) => sum[p] && W0.stock[p] + sum[p] > (W0.had[p] || 0));
     const leave = P.anyway !== leaveKey(); if (leave) P.hold = sum; // MAX and FILL leave it alone too
