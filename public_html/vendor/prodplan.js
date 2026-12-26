@@ -45,7 +45,6 @@
   }
   function recGet() { try { return JSON.parse(localStorage.getItem(RKEY) || '{}'); } catch (e) { return {}; } }
   function recPut(o) { try { localStorage.setItem(RKEY, JSON.stringify(o)); } catch (e) {} }
-  const FOR = [['stock', 'Stock'], ['market', 'Market'], ['build', 'Building']];
   // 💾 Saved sets (Mark, 2 Dec 2026: "same as Core samples, so I can save common processes") – LIVE 2 Dec 2026 (tested on ?beta=1).
   // A named set = the rock, what to make, how much and what it's for, kept in this browser (localStorage yicMakeSets).
   // Recipe swaps and storage choices are already remembered per product / per rock, so they come back by themselves.
@@ -654,27 +653,26 @@
     const tf = on.filter((b) => b.Building.buildingType === k.TANK).sort((a, b) => k.nm(a).localeCompare(k.nm(b)));
     const full = (b) => { const i = k.inv(b) || { mass: 0, volume: 0 }, c = b.Building.buildingType === k.TANK ? [75e9, 997.5e9] : [1.5e12, 75e9]; return Math.round(Math.max((i.mass + (i.reservedMass || 0)) / c[0], (i.volume + (i.reservedVolume || 0)) / c[1]) * 100); };
     const roomy = wh.slice().sort((a, b) => full(a) - full(b))[0];
-    const guess = (re) => (wh.find((b) => re.test(k.nm(b))) || {}).id;
     const saved = storesGet()[rock] || {};
     const ok = (id, list) => list.some((b) => b.id === id);
-    const pick = (key, re, list, dflt) => (ok(saved[key], list) ? saved[key] : (re && guess(re)) || dflt);
-    // materials: the warehouse already holding the most of what the plan takes from storage (fewest moves), else the roomiest
+    // materials: the one picked before, else the warehouse already holding the most of what the plan takes from storage (fewest moves), else the roomiest
     const holdsKg = (b) => Object.keys((W && W.stock) || {}).reduce((t, p) => t + Math.min(k.holds(b, +p), W.stock[p]) * k.grams(+p), 0);
     const most = wh.map((b) => [b, holdsKg(b)]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1])[0];
     // materials in a TANK FARM when everything gathered there can go in one (Mark, 26 Nov: 23,000 t of Hydrogen for
     // propellant is 4× a whole warehouse by space – 'inventory volume exceeded'; a tank farm holds 13× the space)
     const matTF = W && W.steps && W.steps.length && W.steps.every((st) => Object.keys(st.r.inp).every((ip) => k.TANKOK.has(+ip)) && (st === W.steps[W.steps.length - 1] || Object.keys(st.r.out).every((o) => k.TANKOK.has(+o)))) ? tf : [];
     const matL = wh.concat(matTF);
-    let mat = pick('mat', /material|input|stag|process/i, matL, (most || [roomy])[0] && (most || [roomy])[0].id);
+    let mat = ok(saved.mat, matL) ? saved.mat : (most || [roomy])[0] && (most || [roomy])[0].id;
     // ⛽ fuel processing store (Mark, 26 Nov – now live): "There is a fuel processing tank farm" – the propellant
     // process takes its inputs from there. Guessed from the name, else none; the player picks it in step 5.
     const fuel = (ok(saved.fuel, wh.concat(tf)) ? saved.fuel : saved.fuel === '' ? '' : ((tf.concat(wh)).find((b) => /fuel|propel/i.test(k.nm(b))) || {}).id || '');
-    return { wh, tf, full, matL, mat, fuel, stock: pick('stock', /stock|store/i, wh, mat), market: pick('market', /market|distrib|sell|trade|export/i, wh, mat), build: pick('build', /build|construct|site/i, wh, mat), tank: ok(saved.tank, tf) ? saved.tank : '' };
+    return { wh, tf, full, matL, mat, fuel };
   }
-  // 🗄 TWOSTORES (Mark, 25 Dec 2026 – ?beta=1 only): "I keep forgetting about it and end up with products sent to the wrong store … too busy".
-  // Six stores → two: where the finished goods go (picked per PRODUCT and rock, sk_prod_stores[rock].out[p]) and where the materials
-  // gather. The finished store shows again above Approve. Order: picked before → already holds some of it → the materials store →
-  // the roomiest – never one it won't fit in. The old Stock / Market / Building / Tank farm choices stay saved for the live page.
+  // 🗄 TWOSTORES (Mark, 25 Dec 2026 – LIVE 26 Dec, tested on ?beta=1): "I keep forgetting about it and end up with products sent to the
+  // wrong store … too busy". Two stores: where the finished goods go (picked per PRODUCT and rock, sk_prod_stores[rock].out[p]) and where
+  // the materials gather. The finished store shows again above Approve. Order: picked before → already holds some of it → the materials
+  // store → the roomiest – never one it won't fit in, and never guessed from a store's name (that's what sent things to the wrong one).
+  // ⚡ Simple Make uses the same pick until the player chooses their own.
   function twoStores(W, ST, byId, fin, isF) {
     const k = K(), MV = k.mv(), PK = window.YICPICK, vo = (x) => MV[x] || [1000, 1000], mat = byId(ST.mat);
     const was = fin.to; fin.to = null; const base = fullAfter(W, ST, byId, true); fin.to = was;
@@ -683,7 +681,7 @@
     const L = ST.wh.concat(isF ? ST.tf : []), sv = (storesGet()[k.S.rock] || {}).out || {}, has = (b) => ((k.inv(b) || { contents: [] }).contents || []).reduce((t, c) => t + (c.product === +P.p ? c.amount : 0), 0);
     let to = L.find((b) => b.id === sv[P.p]), why = to ? 'You picked this for ' + k.pname(P.p) + ' before.' : '';
     if (!to) { to = L.filter((b) => has(b) > 0 && fits(b)).sort((a, b) => has(b) - has(a))[0]; if (to) why = 'Picked because it already holds ' + k.amt(P.p, has(to)) + ' of it.'; }
-    if (!to && isF) { to = ST.tf.filter(fits).find((b) => b.id === ST.tank) || (P.p === 170 && ST.tf.filter(fits).find((b) => /fuel|propel/i.test(k.nm(b)))); if (to) why = 'Picked because it’s a tank farm with room.'; }
+    if (!to && isF) { to = P.p === 170 && ST.tf.filter(fits).find((b) => /fuel|propel/i.test(k.nm(b))); if (to) why = 'Picked because it’s a tank farm with room.'; }
     if (!to && fits(mat)) { to = mat; why = 'Picked because the materials gather there too.'; }
     if (!to) { to = L.filter(fits).sort((a, b) => after(a) - after(b))[0] || L[0]; why = 'Picked because it has the most room.'; }
     // how full a materials store gets while the inputs are gathered in it
@@ -1255,16 +1253,10 @@
           ST.mkwh = okL(sv.mkwh, ST.wh) ? sv.mkwh : ''; ST.mktf = okL(sv.mktf, ST.tf) ? sv.mktf : '';
           if (ST.mktf && ST.matL.length > ST.wh.length) ST.mat = ST.mktf; else if (ST.mkwh) ST.mat = ST.mkwh;
           if (ST.mktf) ST.fuel = ST.mktf; }
-        const pf = fsh ? 'ship' : (P.for && P.for !== 'ship' ? P.for : (P.use ? 'build' : 'stock'));
         const fin = W.steps[W.steps.length - 1];
         const fluid = (r) => Object.keys(r.out).every((o) => k.TANKOK.has(+o));
-        W.steps.forEach((s) => { s.to = s === fin ? (ST.tank && fluid(s.r) ? byId(ST.tank) : byId(ST[pf])) : byId(ST.mat); });
+        W.steps.forEach((s) => { s.to = byId(ST.mat); });
         // ⚡ Simple Make: "where to put it" – any warehouse on the rock, or a tank farm when the product is a fluid
-        if (simple && !fsh) { const isF = fluid(fin.r), sv = storesGet()[S.rock] || {};
-          ST.sdl = ST.wh.concat(isF ? ST.tf : []);
-          let d = ST.sdl.find((b) => b.id === sv.sdest);
-          if (!d && isF) d = ST.tf.find((b) => /fuel|propel/i.test(k.nm(b)) && b.id !== ST.mktf);
-          ST.sdest = d || fin.to; if (ST.sdest) fin.to = ST.sdest; P.fillDest = ST.sdest && ST.sdest.id; }
         // ⛽ fuel processing store (Mark, 26 Nov – now live): the propellant process takes its inputs from there, and the
         // in-between products it needs are sent there; the inputs it needs from storage are moved there (W.dest)
         { const fb = ST.fuel ? byId(ST.fuel) : null, fits = (b, ps) => !b || b.Building.buildingType !== k.TANK || ps.every((p) => k.TANKOK.has(+p));
@@ -1289,8 +1281,13 @@
             const src = all.filter((b) => k.holds(b, p) >= need && (b.Building.buildingType !== k.TANK || k.TANKOK.has(p))).sort((a, b) => k.holds(b, p) - k.holds(a, p))[0];
             if (src) { s.from = src; W.dest[p] = src; W.inPlace = W.inPlace || []; W.inPlace.push([s, p, src]); }
           }); }
-        const TWO = isBeta() && !simple ? twoStores(W, ST, byId, fin, fluid(fin.r)) : null; // 🗄 TWOSTORES (?beta=1)
-        if (TWO && !fsh && TWO.to) fin.to = TWO.to;
+        const TWO = twoStores(W, ST, byId, fin, fluid(fin.r)); // 🗄 TWOSTORES
+        if (!simple && !fsh && TWO.to) fin.to = TWO.to;
+        if (simple && !fsh) { const isF = fluid(fin.r), sv = storesGet()[S.rock] || {};
+          ST.sdl = ST.wh.concat(isF ? ST.tf : []);
+          let d = ST.sdl.find((b) => b.id === sv.sdest);
+          if (!d && isF) d = ST.tf.find((b) => /fuel|propel/i.test(k.nm(b)) && b.id !== ST.mktf);
+          ST.sdest = d || TWO.to; if (ST.sdest) fin.to = ST.sdest; P.fillDest = ST.sdest && ST.sdest.id; }
         if (P.fto && P.fto.p === P.p) { const tb = byId(P.fto.id); if (tb && (tb.Building.buildingType !== k.TANK || fluid(fin.r))) fin.to = tb; }
         // ⛽ into the ship's tank: never more runs than the room left (the refinery won't start if it can't all fit)
         if (fsh && fin.p === 170 && fluid(fin.r)) { fin.to = { ship: true, id: fsh.id, slot: 1, Name: { name: fsh.name + '’s tank' } }; fin.runs = Math.min(fin.runs, Math.floor(fRoom / fin.r.out[170])); }
@@ -1313,7 +1310,6 @@
         const fuelUsed = fuelB && W.steps.some((s) => s.from === fuelB);
         P.peakBad = pk > 100 || (fuelUsed && pkF > 100); // now live with Fuel a ship, 26 Nov
         const pc = (n) => `<b style="color:${n > 100 ? '#ff4d4d' : n >= 90 ? '#ff6b6b' : n >= 75 ? '#ffb03b' : '#3fd68a'}">${n}%</b>`;
-        const aft = (key) => { const b = byId(ST[key]); if (!b) return '<td></td>'; const a = after(b), n = ST.full(b); return `<td class="num" style="white-space:nowrap">${n}% → ${pc(a)}${a > 100 ? ' <span style="color:#ff4d4d">won’t fit</span>' : ''}</td>`; };
         // 3 make it in rounds (TEST): split the amount so each round fits the materials store
         let roundsTxt = '';
         { const mb = byId(ST.mat), worst = mb ? Math.max(pk, after(mb) || 0) : 0, cur = mb ? ST.full(mb) : 0;
@@ -1323,9 +1319,8 @@
             else { const per = Math.ceil(qty / n), bulkP = k.bulk(P.p), show = bulkP ? k.amt(P.p, per) : per.toLocaleString('en-GB');
               P.roundTo = per;
               roundsTxt = `<br><button type="button" class="dk-shipbtn" id="pp-rounds" style="cursor:pointer;padding:2px 8px;border:1px solid #ffb03b;color:#ffd28a">✂ Make it in ${n} rounds of ${show}</button> <span class="src">Each round fits. Run this plan, then make it again for the next round – move the leftovers (by-products) out between rounds.</span>`; } } }
-        const sel = (key, list, none) => `<select data-st="${key}">${none ? `<option value="">${none}</option>` : ''}${list.map((b) => `<option value="${b.id}"${b.id === ST[key] ? ' selected' : ''}>${esc(k.nm(b))} · ${ST.full(b)}% full</option>`).join('')}</select>`;
         ST.outRow = '';
-        if (TWO) {
+        {
           const fto = P.fto && P.fto.p === P.p && fin.to && fin.to.id === P.fto.id, what = `<b>${esc(k.pname(P.p))} ${k.amt(P.p, fin.runs * fin.r.out[fin.p])}</b>`, prop = W.steps.some((s) => s.r.out[170]), a = fin.to && !fin.to.ship ? TWO.after(fin.to) : 0;
           const line = (l, x, hint) => `<div style="margin-top:14px"><div style="margin-bottom:5px">${l}</div>${x}${hint ? `<div class="src" style="margin-top:5px">${hint}</div>` : ''}</div>`;
           const bad = a > 100 ? `<b style="color:#ff4d4d">✗ It won’t fit in ${esc(k.nm(fin.to))}.</b> Pick another store.` : '';
@@ -1338,18 +1333,7 @@
             `<div class="hint" style="margin-top:12px">Full now → full after. Stores it won’t fit in are greyed out. Your pick is remembered for ${esc(k.pname(P.p))} on ${esc(S.rock)} in this browser.</div></div>`;
           // …and once more right above Approve, where it can still be changed
           ST.outRow = `<div style="margin:0 0 12px;padding:10px 12px;border:1px solid ${bad ? '#ff4d4d' : '#ffb03b'};border-radius:8px"><div style="margin-bottom:5px">🏁 ${what} ${fsh ? 'goes into' : 'goes to'}${fsh || fto ? ` <b>${esc(k.nm(fin.to))}</b>` : ''}</div>${fsh || fto ? '' : TWO.pick(fin.to)}${bad ? `<div style="margin-top:5px">${bad}</div>` : ''}</div>`;
-        } else h += `<div class="card"><h2><span class="n">5</span>Where things go</h2>
-<div class="row"><span class="src">What it's for</span>${FOR.concat(P.p === 170 && fuelShips().length ? [['ship', '⛽ Ship’s tank']] : []).map(([v, t]) => `<button type="button" class="dk-shipbtn${pf === v ? ' on' : ''}" data-for="${v}">${t}</button>`).join('')}</div>
-<table style="margin-top:10px"><tbody>
-${fsh ? `<tr><td>⛽ Ship’s tank</td><td><select id="pp-fship">${fuelShips().map((s) => `<option value="${s.id}"${s.id === fsh.id ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select></td><td class="num" style="white-space:nowrap">${Math.round((s0 => (s0.prop || 0) * 1e6 / TANKG[s0.st] * 100)(fsh))}% → ${pc(Math.round(((fsh.prop || 0) * 1e6 + fin.runs * fin.r.out[170] * k.grams(170)) / TANKG[fsh.st] * 100))}</td><td class="src">The Hydrogen Propellant goes straight into the tank – ${fRoom > 0 ? 'room for ' + k.amt(170, fRoom) + ', so it makes no more than that.' : '<span style="color:var(--amber)">the tank is already full.</span>'}</td></tr>` : ''}
-${P.fto && P.fto.p === P.p && fin.to && fin.to.id === P.fto.id ? `<tr><td>⛽ For Fuel a ship</td><td><b>${esc(k.nm(fin.to))}</b></td><td></td><td class="src">The ${esc(k.pname(P.p))} goes here, ready for the refinery that fills the ship.</td></tr>` : ''}
-<tr><td>📦 Materials ${ST.matL.length > ST.wh.length ? 'store' : 'warehouse'}</td><td>${sel('mat', ST.matL)}</td>${aft('mat')}<td class="src">Everything the processes use is gathered here; in-between products land here too.${roundsTxt}${pk > 100 ? `<br><b style="color:#ff4d4d">✗ Won’t fit while the inputs are gathered (${pk}% full before anything is used)</b> – the game refuses the moves.${ST.matL.length > ST.wh.length ? ' Pick a tank farm here, or make less.' : ' Make less, or move things out first.'}` : pk >= 90 ? `<br><span style="color:#ffb03b">${pk}% full while the inputs are gathered.</span>` : ''}</td></tr>
-${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), '— don’t use one —')}</td>${fuelUsed ? `<td class="num" style="white-space:nowrap">${ST.full(fuelB)}% → ${pc(after(fuelB))}</td>` : fuelB ? `<td class="num src" style="white-space:nowrap">${ST.full(fuelB)}% · not used in this plan</td>` : '<td></td>'}<td class="src">Where you make Hydrogen Propellant – the propellant process takes its inputs from here, so they don’t all have to be gathered in the materials warehouse.${fuelB && !fuelUsed && W.steps.some((s) => s.r.out[170]) ? '<br><span style="color:var(--amber)">' + esc(k.nm(fuelB)) + ' is a tank farm and can’t take every input – using the materials warehouse.</span>' : ''}${fuelUsed && pkF > 100 ? `<br><b style="color:#ff4d4d">✗ Won’t fit while the inputs are gathered (${pkF}% full before anything is used)</b> – make less, or move things out first.` : ''}</td></tr>`}
-<tr><td>🏷 Stock store</td><td>${sel('stock', ST.wh)}</td>${aft('stock')}<td class="src">Finished goods made for stock.</td></tr>
-<tr><td>🛒 Market store</td><td>${sel('market', ST.wh)}</td>${aft('market')}<td class="src">Finished goods made to sell.</td></tr>
-<tr><td>🏗 Building store</td><td>${sel('build', ST.wh)}</td>${aft('build')}<td class="src">Finished goods for your own building.</td></tr>
-<tr><td>🛢 Tank farm</td><td>${ST.tf.length ? sel('tank', ST.tf, '— don’t use one —') : '<span class="src">none on this rock</span>'}</td>${aft('tank')}<td class="src">Finished goods that are all fluid (e.g. Hydrogen Propellant).</td></tr>
-</tbody></table><div class="hint">Full now → full when the plan is done: <span style="color:#3fd68a">green</span> under 75%, <span style="color:#ffb03b">amber</span> 75–89%, <span style="color:#ff6b6b">red</span> 90% or more. Remembered for ${esc(S.rock)} in this browser.</div></div>`;
+        }
         h += movesHTML(W, ST, byId);
         P.snap = snapPlan(W, ST, qty);
         if (simple) h = hTop + simpleHTML(W, ST, byId, qty, fin, after, pk, roundsTxt);
@@ -1959,7 +1943,8 @@ ${`<tr><td>⛽ Fuel processing store</td><td>${sel('fuel', ST.tf.concat(ST.wh), 
     });
     on('pp-inputs', 'toggle', (e) => { P.inOpen = e.target.open; });
     on('pp-mkst', 'toggle', (e) => { P.mkOpen = e.target.open; });
-    m.querySelectorAll('[data-ppmode]').forEach((b) => b.addEventListener('click', () => { try { localStorage.setItem(MODEKEY, b.dataset.ppmode); } catch (x) {} S.msg = ''; k.render(); if (isBeta()) return; /* STAYPUT (Mark, 26 Dec 2026 – ?beta=1 only): with saved plans above the buttons, going to the top hid what was just picked; render() keeps the place */ const sc = document.querySelector('#dk-ov .lb-scr'); if (sc) sc.scrollTop = 0; }));
+    // STAYPUT (Mark, 26 Dec 2026 – LIVE 26 Dec): no jump to the top – with saved plans above the buttons it hid what was just picked
+    m.querySelectorAll('[data-ppmode]').forEach((b) => b.addEventListener('click', () => { try { localStorage.setItem(MODEKEY, b.dataset.ppmode); } catch (x) {} S.msg = ''; k.render(); }));
     on('pp-crew', 'change', (e) => { S.mover = +e.target.value; P.moverSet = true; { delete P.feed.m; } k.render(); });
     m.querySelectorAll('[data-feed]').forEach((e) => e.addEventListener('change', () => { P.feed[e.dataset.feed] = e.checked; k.render(); }));
     on('pp-run', 'change', (e) => { P.runner = +e.target.value; { delete P.feed.r; } k.render(); });

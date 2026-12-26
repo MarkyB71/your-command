@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 26 Dec 2026 – 🗄 Production › Where things go is down to two choices: where the finished goods go, and where the materials gather. Stores are no longer guessed from their names (only Hydrogen Propellant still looks for your fuel store), in Simple Make too, and the finished store shows again right above Approve. Switching between Simple and Advanced no longer jumps to the top of the page.
+
 ## 25 Dec 2026 – 🧪 Core samples now sends through the same shared Approve as the rest of the Hub: it won't send on game data over 10 minutes old, or take or finish the same sample twice within 15 minutes. Core samples and Mining: if an approval never shows up in the game, you can try again after 5 minutes.
 
 ## 25 Dec 2026 – ✅ Finish all: an extractor's or refinery's next finished job now shows up without reloading the page. It also sends through the same shared Approve as the rest of the Hub, and leaves out anything you've already finished in the last 15 minutes.
