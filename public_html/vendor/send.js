@@ -11,6 +11,7 @@
                                            //   default: the whole approval. The same key can't be sent again for 15 minutes
      kind: 'mine',                         // optional: this tool's name in the 📡 Sent watcher – once that says the last approval
                                            //   never showed in the game (5 minutes), the same things can be sent again
+     dataAt: () => ms,                     // optional: when the tool's own game data was read, if it isn't using the Hub's
      oldMin: 10,                           // game data older than this many minutes stops it (default 10)
      pickIn: element                       // optional: where to ask which wallet, when the browser has more than one
    });
@@ -64,8 +65,8 @@
       if (!k.sameAddr(a, k.D().wallet)) throw new Error('That wallet (' + a + ') is not the one this page is showing. Switch account in your wallet and try again.');
       const calls = await o.build();
       if (!calls || !calls.length) throw new Error('Nothing to send.');
-      const errs = [], old = o.oldMin || 10;
-      if (!k.S.dataAt || Date.now() - k.S.dataAt > old * 60000) errs.push('The game data is over ' + old + ' minutes old – press ↻ Check the game again first.');
+      const errs = [], old = o.oldMin || 10, at = o.dataAt ? o.dataAt() : k.S.dataAt;
+      if (!at || Date.now() - at > old * 60000) errs.push('The game data is over ' + old + ' minutes old – press ↻ Check the game again first.');
       const was = late(o.kind) ? {} : recent(), keys = o.same ? o.same() : [[finger(JSON.stringify(calls)), 'These exact actions were sent']];
       keys.forEach(([x, t]) => { if (was[x]) errs.push(t + ' ' + Math.max(1, Math.round((Date.now() - was[x]) / 60000)) + ' min ago. The game data can take a few minutes to catch up – press ↻ Check the game again in a minute or two.'); });
       if (errs.length) stop(errs);

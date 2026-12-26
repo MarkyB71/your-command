@@ -18,7 +18,6 @@
   'use strict';
   // LIVE 13 Nov 2026 (tested on ?beta=1 – Mark: "get some opinions on it and go from there")
 
-  const DISPATCHER = '0x0422d33a3638dcc4c62e72e1d6942cd31eb643ef596ccac2351e0e21f6cd4bf4';
   const SLOT = 2; // warehouse / tank farm main storage (inventoryType 10 / 19)
   const WAREHOUSE = 1, EXTRACTOR = 2, TANK = 10;
   const BT = { 1: 'Warehouse', 2: 'Extractor', 3: 'Refinery', 4: 'Bioreactor', 5: 'Factory', 6: 'Shipyard', 7: 'Spaceport', 8: 'Marketplace', 9: 'Habitat', 10: 'Tank Farm' };
@@ -49,7 +48,7 @@
   const BATCHES = [15, 30, 50, 'All'];
 
   const S = {
-    rock: '', step: 1, prefix: null, data: null, loading: false,
+    rock: '', step: 1, prefix: null, data: null, dataAt: 0, loading: false,
     style: { store: 'job', 2: 'num', 3: 'keep', 4: 'keep', 5: 'keep', 6: 'keep', 7: 'keep', 8: 'keep', 9: 'keep' },
     g: {}, gOpen: true,
     edit: {}, rtick: {}, groups: null, leave: {}, mover: null, bs: 30, mtick: {}, sent: {}, busy: false, msg: '', msgErr: false,
@@ -58,7 +57,7 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const Y = () => window.YIC || {};
   const D = () => Y().D || null;
-  const hex = (n) => '0x' + BigInt(n).toString(16);
+  const act = (name, data) => window.YICSEND.act(name, data); // one game action, built the same way as every other Hub tool
   const short = (s) => {
     if (!/^[\x20-\x7e]{1,31}$/.test(s)) throw new Error('Name must be plain letters, numbers and spaces.');
     return '0x' + [...s].map((c) => c.charCodeAt(0).toString(16).padStart(2, '0')).join('');
@@ -80,7 +79,11 @@
   const isStore = (b) => b.Building.buildingType === WAREHOUSE || b.Building.buildingType === TANK;
 
   // ---------- data ----------
-  const allB = () => (S.data || (D() && D().allB) || []);
+  const BETA = () => !!window.__YICBETA || /[?&]beta=1\b/.test(location.search);
+  // the page's own ↻ Check again keeps its own copy of the game data. On ?beta=1 the Hub's copy is used once that is newer
+  // (↻ Check the game again) – before, the older one stayed in use
+  const ownData = () => !!S.data && !(BETA() && (window.YICDOCK.S.dataAt || 0) > S.dataAt);
+  const allB = () => ((ownData() && S.data) || (D() && D().allB) || []);
   const rocks = () => {
     const c = {};
     allB().forEach((b) => { const r = b.meta && b.meta.asteroid && b.meta.asteroid.name; if (r && b.Building.status === 3 && isStore(b)) c[r] = (c[r] || 0) + 1; });
@@ -93,7 +96,7 @@
     S.loading = true; page(m);
     try {
       const r = await fetch('api.php?wallet=' + encodeURIComponent(d.wallet) + '&t=' + Date.now()).then((x) => x.json());
-      if (r && r.allBuildings) S.data = r.allBuildings;
+      if (r && r.allBuildings) { S.data = r.allBuildings; S.dataAt = Date.now(); }
     } catch (e) {}
     S.loading = false; S.sent = {}; S.mtick = {}; page(m);
   }
@@ -558,7 +561,7 @@ ${plan.fill.sort((a, b) => Math.max(b[1], b[2]) - Math.max(a[1], a[2])).map(([n,
     qa('input[data-ed]').forEach((i) => i.addEventListener('change', () => { S.edit[i.dataset.ed] = i.value.trim(); page(m); }));
     qa('input[data-rt]').forEach((c) => c.addEventListener('change', () => { S.rtick[c.dataset.rt] = c.checked; page(m); }));
     const ob = q('#st-old'); if (ob) ob.addEventListener('click', () => { const r = oldGet()[S.rock] || {}; Object.keys(S.style).forEach((k) => { S.style[k] = 'keep'; }); oldHere().forEach((b) => { S.edit[b.id] = r[b.id]; S.rtick[b.id] = true; }); page(m); });
-    const rg = q('#st-rgo'); if (rg) rg.addEventListener('click', () => start(m, () => { const ord = renamePlan().order; oldSave(ord); return ord.map((x) => ({ contract_address: DISPATCHER, entry_point: 'run_system', calldata: [short('ChangeName'), '0x5', '0x5', hex(x.b.id), short(x.to), '0x1', hex(x.crew)] })); }, 'rename'));
+    const rg = q('#st-rgo'); if (rg) rg.addEventListener('click', () => start(m, () => { const ord = renamePlan().order; oldSave(ord); return ord.map((x) => act('ChangeName', [5, x.b.id, short(x.to), 1, x.crew])); }, 'rename', () => renamePlan().order.map((x) => ['name:' + x.b.id + ':' + x.to, 'The name ' + x.to + ' was sent'])));
     qa('select[id^="st-g-"]').forEach((s) => s.addEventListener('change', () => { const [, , g, k] = s.id.split('-'); S.groups[g][+k] = +s.value; S.mtick = {}; S.mtinit = false; page(m); }));
     qa('input[data-lv]').forEach((c) => c.addEventListener('change', () => { S.leave[c.dataset.lv] = c.checked; S.mtick = {}; S.mtinit = false; page(m); }));
     const fd = q('#st-feed');
@@ -566,7 +569,7 @@ ${plan.fill.sort((a, b) => Math.max(b[1], b[2]) - Math.max(a[1], a[2])).map(([n,
       const f = feedPlan(crews());
       if (!f || !f.src || !f.give) return;
       S.mover = f.crew.id;
-      start(m, () => [{ contract_address: DISPATCHER, entry_point: 'run_system', calldata: [short('ResupplyFood'), '0x6', '0x5', hex(f.src.id), hex(SLOT), hex(f.give), '0x1', hex(f.crew.id)] }], 'feed');
+      start(m, () => [act('ResupplyFood', [5, f.src.id, SLOT, f.give, 1, f.crew.id])], 'feed', () => [window.YICSEND.fedKey(f.crew.id)]);
     });
     const mvr = q('#st-mover'); if (mvr) mvr.addEventListener('change', () => { S.mover = +mvr.value; page(m); });
     const bs = q('#st-bs'); if (bs) bs.addEventListener('change', () => { S.bs = bs.value === 'All' ? 'All' : +bs.value; S.mtick = {}; S.mtinit = false; page(m); });
@@ -578,10 +581,8 @@ ${plan.fill.sort((a, b) => Math.max(b[1], b[2]) - Math.max(a[1], a[2])).map(([n,
       const plan = movePlan(renamePlan().job);
       const picked = plan.rows.filter((x) => x.state === 'ok' && S.mtick[x.key]);
       S.lastPicked = picked.map((x) => x.key);
-      start(m, () => picked.map((x) => {
-        const data = [5, x.from, SLOT, x.items.length, ...x.items.flatMap((it) => [it.p, it.a]), 5, x.to, SLOT, 1, S.mover];
-        return { contract_address: DISPATCHER, entry_point: 'run_system', calldata: [short('SendDelivery'), hex(data.length), ...data.map(hex)] };
-      }), 'delivery');
+      start(m, () => picked.map((x) => act('SendDelivery', [5, x.from, SLOT, x.items.length, ...x.items.flatMap((it) => [it.p, it.a]), 5, x.to, SLOT, 1, S.mover])), 'delivery',
+        () => picked.map((x) => ['move:' + x.from + ':' + x.to + ':' + x.items.map((it) => it.p + 'x' + it.a).join(','), x.fromN + ' → ' + x.toN + ' was sent']));
     });
   }
 
@@ -609,7 +610,31 @@ ${plan.fill.sort((a, b) => Math.max(b[1], b[2]) - Math.max(a[1], a[2])).map(([n,
     });
     return out;
   }
-  function start(m, build, kind) {
+  // 📤 SHARED SEND (Mark, 25 Dec 2026) – ?beta=1 only: through vendor/send.js like the other Hub tools. same = one key per action, so
+  // the same rename, move or feed can't go twice in 15 minutes
+  function sendShared(m, build, kind, same) {
+    const here = () => (isOn() ? hubEl : m);
+    window.YICSEND.send({
+      build, same, say: (h, err) => say(here(), h, err), pickIn: m.querySelector('#st-wl'),
+      dataAt: () => (ownData() ? S.dataAt : window.YICDOCK.S.dataAt),
+      start: () => { S.busy = true; page(here()); }
+    }).then((r) => {
+      S.busy = false;
+      if (r.ok) after(here(), kind, r.hash);
+      if (isOn()) page(hubEl);
+    });
+  }
+  // once the wallet has sent it
+  function after(m, kind, h) {
+    if (kind === 'rename') oldKeep();
+    if (kind === 'delivery') (S.lastPicked || []).forEach((k) => { S.sent[k] = 1; delete S.mtick[k]; });
+    say(m, '✓ Sent to the game. ' + window.YICSEND.txLink(h) +
+      (kind === 'rename' ? 'In a minute or two press ↻ Check again – the new names then show here.'
+        : kind === 'feed' ? 'Crew fed. In a minute or two press ↻ Check again – it should then be the mover, at full speed.'
+        : 'Finish them in the game with Finish All Ready Items, then press ↻ Check again.'));
+  }
+  function start(m, build, kind, same) {
+    if (BETA()) return sendShared(m, build, kind, same);
     const list = wallets();
     const wl = m.querySelector('#st-wl');
     if (!list.length) return say(m, 'No Starknet wallet found in this browser. Open this page in the browser that has your wallet.', true);
@@ -642,12 +667,7 @@ ${plan.fill.sort((a, b) => Math.max(b[1], b[2]) - Math.max(a[1], a[2])).map(([n,
       else if (w.account && typeof w.account.execute === 'function') res = await w.account.execute(calls.map((c) => ({ contractAddress: c.contract_address, entrypoint: c.entry_point, calldata: c.calldata })));
       else throw new Error('This wallet cannot send transactions from a web page.');
       const h = res && (res.transaction_hash || res.transactionHash);
-      if (kind === 'rename') oldKeep();
-      if (kind === 'delivery') (S.lastPicked || []).forEach((k) => { S.sent[k] = 1; delete S.mtick[k]; });
-      say(m, '✓ Sent to the game. ' + (h ? `Transaction <a href="https://voyager.online/tx/${esc(h)}" target="_blank" rel="noopener noreferrer">${esc(String(h).slice(0, 10))}…</a>. ` : '') +
-        (kind === 'rename' ? 'In a minute or two press ↻ Check again – the new names then show here.'
-          : kind === 'feed' ? 'Crew fed. In a minute or two press ↻ Check again – it should then be the mover, at full speed.'
-          : 'Finish them in the game with Finish All Ready Items, then press ↻ Check again.'));
+      after(m, kind, h);
     } catch (e) {
       const t = String((e && e.message) || e || '');
       say(m, /reject|cancel|abort|denied|User/i.test(t) ? 'Cancelled in the wallet – nothing was changed.' : 'Not sent: ' + esc(t), true);
