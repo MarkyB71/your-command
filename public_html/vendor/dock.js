@@ -345,6 +345,7 @@ ${R.map(route).join('')}
       const src = (j.pending || []).filter((r) => r[1] === 4).concat(j.transit || []);
       src.forEach((r) => { if ((![2, 4].includes(r[1])) || r[4][0] !== 5) return; (inc[r[4][1]] = inc[r[4][1]] || []).push(...r[5]); list.push(r); });
       S.shipInc = src.filter((r) => [2, 4].includes(r[1]) && r[4][0] === 6); // the ones going to a ship (Fuel a fleet)
+      S.delAll = [].concat(j.pending || [], j.transit || [], j.recent || []); // SENTVIEW: every delivery the game shows, finished ones too
       S.inc = inc; S.incList = list; S.incErr = j.err || null;
     } catch (e) { S.incErr = 'Deliveries on their way could not be loaded.'; }
   }
@@ -446,7 +447,41 @@ ${R.map(route).join('')}
   // 📤 Production, Storage and Cargo bay's one Approve, through the shared vendor/send.js (Mark, 25 Dec 2026 – LIVE 25 Dec,
   // tested on ?beta=1): wallet, right account, fresh data, not the same thing twice, then checks() below, then the wallet.
   const sentTxt = (h) => '✓ Sent to the game. ' + window.YICSEND.txLink(h) + (S.startMsg ? 'The game takes a few minutes to show them running.' : S.accMsg ? (S.batchDel || []).length ? 'When the moves land, press ↻ Check the game again and accept them here.' : 'Press ↻ Check the game again in a minute or two.' : 'Finish the deliveries in the game with Finish All Ready Items, then press ↻ Check the game again.') + (S.accMsg || S.startMsg ? '' : crewLink(S.moverObj, esc));
+  // 📡 SENTVIEW (Mark, 27 Dec 2026 – ?beta=1 only): "apart from the sent to game text at the bottom … it looks like you did not start it and it's still
+  // there waiting to start". After an approval the Hub keeps checking the game by itself (vendor/sentwatch.js), what was sent is held back
+  // so it isn't offered again (keys below, YICSENT.pending('hub')), and the message says when it shows and what's next.
+  const isBeta = () => !!window.__YICBETA || /[?&]beta=1/.test(location.search);
+  const sentKey = { move: (x) => 'm' + x.from + '>' + x.to + ':' + x.items.map((i) => +i[0]).sort((a, b) => a - b).join(), start: (c) => 's' + c.b.id, fin: (f) => 'f' + f.b.id + '_' + (f.slot || 1), acc: (a) => 'a' + a.id, feed: (f) => 'e' + f.crew };
+  // the button's text while what this page would send is still waiting to show, else ''
+  function sentHold() {
+    const W = window.YICSENT, p = W ? W.pending('hub') : new Set(); if (!p.size) return '';
+    const st = W.state('hub'), t = '⏳ SENT – WAITING FOR THE GAME TO SHOW IT (' + st.got + ' OF ' + st.n + ')…';
+    return S.calls.some((x) => p.has(sentKey.move(x))) || (S.startList || []).some((c) => p.has(sentKey.start(c))) ? t : '';
+  }
+  function watchSent(hash, before, feeds) {
+    const at = Date.now() / 1000 - 5, T = [], proc = (id, slot) => ((allB().find((b) => b.id === id) || {}).Processors || []).find((q) => (q.slot || 1) === (slot || 1)) || {};
+    const used = new Set(), food = (id) => (((D() || {}).crewList || []).find((c) => c.id === id) || {}).food;
+    (S.batchDel || []).forEach((x) => T.push({ key: sentKey.move(x), label: 'move', see(o) { const r = (S.delAll || []).find((d) => !before.has(d[0]) && !used.has(d[0]) && d[3][1] === x.from && d[4][1] === x.to && x.items.every((i) => d[5].some((y) => y[0] === +i[0]))); if (r) { used.add(r[0]); o.row = r; } return !!r; } }));
+    (S.batchStart || []).forEach((c) => T.push({ key: sentKey.start(c), label: 'start', see: () => { const q = proc(c.b.id, c.slot); return q.status === 1 && q.finishTime > at; } }));
+    (S.finList || []).forEach((f) => { const was = proc(f.b.id, f.slot).finishTime; T.push({ key: sentKey.fin(f), label: 'collect', see: () => { const q = proc(f.b.id, f.slot); return q.status !== 1 || q.finishTime !== was; } }); });
+    (S.accList || []).forEach((a) => T.push({ key: sentKey.acc(a), label: 'accept', see: () => !(S.incList || []).some((r) => r[0] === a.id) }));
+    feeds.forEach((f) => { const was = food(f.crew) || 0; T.push({ key: sentKey.feed(f), label: 'feed', see: () => food(f.crew) > was + 0.005 }); });
+    const plan = !!S.accMsg, n = (l) => T.filter((x) => x.label === l).length, many = (c, w) => c + ' ' + w + (c === 1 ? '' : w.endsWith('s') ? 'es' : 's');
+    window.YICSENT.watch('hub', T, async () => {
+      await window.YICSENT.freshGame();
+      T.forEach((x) => { if (!x.ok && x.see(x)) x.ok = true; });
+      if (T.every((x) => x.ok) && (S.msg || '').includes(String(hash).slice(0, 10))) {
+        const rows = T.filter((x) => x.row).map((x) => x.row), now = Date.now() / 1000, way = rows.filter((r) => r[1] !== 2 && r[2] > now), here = rows.filter((r) => r[1] !== 2 && r[2] <= now);
+        const when = (t) => new Date(t * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+        S.msg = '✓ The game shows it all: ' + [n('start') ? many(n('start'), 'process') + ' started' : '', n('collect') ? n('collect') + ' collected' : '', n('accept') ? many(n('accept'), 'delivery').replace('deliverys', 'deliveries') + ' accepted' : '', n('feed') ? many(n('feed'), 'crew') + ' fed' : '',
+          way.length ? many(way.length, 'move') + ' on the way, here by ' + when(Math.max(...way.map((r) => r[2]))) : '', here.length ? many(here.length, 'move') + ' arrived' : ''].filter(Boolean).join(' · ') + '.' +
+          (here.length ? plan ? ' <b>Accept ' + (here.length === 1 ? 'it' : 'them') + ' above.</b>' : ' Receive ' + (here.length === 1 ? 'it' : 'them') + ' in ✅ Finish all.' : way.length && !plan ? ' When ' + (way.length === 1 ? 'it lands' : 'they land') + ', receive ' + (way.length === 1 ? 'it' : 'them') + ' in ✅ Finish all.' : '');
+      }
+      return new Set(T.filter((x) => x.ok).map((x) => x.key));
+    }, hash);
+  }
   async function approve() {
+    let before = null, feeds = [];
     const r = await window.YICSEND.send({
       say,
       start: () => { S.busy = true; S.msg = ''; render(); }, fail: () => { S.busy = false; render(); },
@@ -454,13 +489,17 @@ ${R.map(route).join('')}
         // 🍽 FOODMAX: each feed set to what the game really allows right now
         if (window.YICFEEDBOX && window.YICFEEDBOX.fit) { const fl = S.feedCalls || (S.feed && S.feedCall ? [S.feedCall] : []); if (fl.length) { S.feedCalls = fl; await window.YICFEEDBOX.fit(fl); } }
         if ((S.accList || []).length) await loadDeliveries(true); // ACCEPT: make sure they're still waiting (the list can be 2 min old)
+        if (isBeta() && window.YICSENT) { if (S.calls.length && !(S.accList || []).length) await loadDeliveries(true); before = new Set((S.delAll || []).map((r) => r[0])); feeds = (S.feedCalls || (S.feed && S.feedCall ? [S.feedCall] : [])).slice(); }
         return buildCalls();
       },
       check: checks
     });
-    if (!r.ok) return;
+    if (!r.ok) return false;
+    S.lastSent = Date.now(); // Drag & drop empties its list on this
+    if (before) { S.busy = false; say('✓ Sent to the game. ' + window.YICSEND.txLink(r.hash) + 'It takes the game a minute or so to show it. Checking by itself – this page updates when it does.'); watchSent(r.hash, before, feeds); return true; }
     S.sentAt = Date.now(); S.busy = false; render(); setTimeout(() => { loadDeliveries().then(render); }, 150000);
     say(sentTxt(r.hash));
+    return true;
   }
 
   // ---------- page ----------
@@ -535,7 +574,7 @@ ${R.map(route).join('')}
   // the hub's own helpers, shared by every Hub tool
   window.YICDOCK = { S, D, esc, nm, inv, isStore, rockOf, allB, pname, amt, grams, bulk, tonnes, astId, astName, lotOf, kmBetween, tripSecs, tripTxt, kmTxt, crews, crewReady,
     holds: (b, p) => holds(b, p), recipes: () => R || [], mv: () => MV, render: () => render(), loadDeliveries: () => loadDeliveries(), wallets, account, sameAddr, isOwner, hex, short, DISPATCHER, SLOT, TANK, BTN, FBT,
-    canMine, onRock, freeSlot, rocks, procSecs, crewRate, capRuns, incoming, TANKOK, capOf,
+    canMine, onRock, freeSlot, rocks, procSecs, crewRate, capRuns, incoming, TANKOK, capOf, sentHold, sentKey,
     approve: () => approve(), PID };
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();

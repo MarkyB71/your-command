@@ -231,7 +231,7 @@
       });
       const left = Math.max(0, st.runs - startedRuns);
       const o = { i, st, r, bt, left, runningFin, toCollect, colB, game: starts.some((x) => x.g) };
-      if (runningFin) o.s = 'run'; else if (toCollect) o.s = 'collect'; else if (!left) o.s = 'done';
+      if (runningFin) o.s = 'run'; else if (toCollect) o.s = 'collect'; else if (!left) o.s = window.YICSENT && starts.some((x) => window.YICSENT.pending('hub').has('s' + x.b)) ? 'run' : 'done'; // SENTVIEW: just started, the game doesn't show it yet
       // FINSTART: finish it in this approval – then its output is in the store and the building free for the next step
       if (doFin && o.s === 'collect' && r && !(P.noFin || {})[plan.id + ':' + i]) {
         o.fin = 1;
@@ -466,7 +466,17 @@
     return L.length ? '<div style="margin-top:10px;padding:8px 10px;border:1px solid #ffd94f;border-radius:6px;background:rgba(255,217,79,.07)">' + L.join('') + '</div>' : '';
   }
   function trackHTML(plan) {
-    const k = K(), esc = k.esc, S = k.S, ss = share(plan, planStatus(plan, { fin: true, acc: k.crews(plan.rock).length })), t = tally(ss);
+    const k = K(), esc = k.esc, S = k.S, ss = share(plan, planStatus(plan, { fin: true, acc: k.crews(plan.rock).length }));
+    // 📡 SENTVIEW (?beta=1, dock.js): what was just sent isn't offered again; its step says so until the game shows it
+    const pend = window.YICSENT ? window.YICSENT.pending('hub') : new Set();
+    if (pend.size) ss.forEach((x) => {
+      const L = [], gone = (f) => pend.has(k.sentKey.move(f));
+      ['mv', 'fix'].forEach((n) => { (x[n] || []).filter(gone).forEach((f) => L.push('move ' + f.items.map(([p2, a2]) => k.amt(p2, a2) + ' ' + k.pname(p2)).join(', ') + ' from ' + f.fromName)); if (x[n]) x[n] = x[n].filter((f) => !gone(f)); });
+      if (x.start && pend.has(k.sentKey.start(x.start))) { delete x.start; if (x.s === 'ready') x.s = 'wait'; }
+      if ((plan.started[x.i] || []).some((e) => pend.has('s' + e.b))) { L.push('start'); if (x.s === 'done' || x.s === 'wait') x.s = 'run'; }
+      x.sent = [...new Set(L)].join(' · ');
+    });
+    const t = tally(ss);
     if (t.done === plan.steps.length) ss.acc = []; // nothing left to approve – Finish all takes any delivery left
     const on = k.allB().filter((b) => k.rockOf(b) === plan.rock), byId = (id) => on.find((b) => b.id === +id);
     const cl = k.crews(plan.rock);
@@ -482,7 +492,7 @@
     S.rock = plan.rock; S.calls = []; S.feedCalls = []; S.feed = false; S.mover = P.runner; S.moverObj = runner;
     ready.forEach((x) => k.capRuns(x, k.crewRate(runner, k.FBT[x.r.type]))); // CREWRATE: no more than the game lets this crew run
     S.startList = ready;
-    S.finList = ss.fin || []; const nFin = S.finList.length; // FINSTART
+    S.finList = (ss.fin || []).filter((f) => !pend.has(k.sentKey.fin(f))); const nFin = S.finList.length; // FINSTART
     S.accList = (ss.acc || []).filter((a) => a.on); const nAcc = S.accList.length; S.accMsg = true; // ACCEPT
     P.mvPick = P.mvPick || {};
     const mvOn = (x) => !!(x.mv && x.mv.length && P.mvPick[plan.id + ':' + x.i]); // MOVEIN – unticked until chosen
@@ -509,7 +519,7 @@
       ss.map((x) => {
         const st = x.st, b = x.start && x.start.b;
         const cap = x.start && x.start.capTxt ? '<br><span class="src">⏱ ' + esc(x.start.capTxt) + '</span>' : '';
-        const extra = x.s === 'run' ? ' · finishes ' + esc(whenTxt(x.runningFin)) + (x.game ? ' · started in the game' : '') : x.s === 'ready' ? ' · ' + esc(k.nm(b)) + cap : '';
+        const extra = x.s === 'run' ? (x.runningFin ? ' · finishes ' + esc(whenTxt(x.runningFin)) : '') + (x.game ? ' · started in the game' : '') : x.s === 'ready' ? ' · ' + esc(k.nm(b)) + cap : '';
         // PARTRUN: the green option text ticks/unticks it too (Mark, 7 Dec: "trying to click on the green text and missed the tick box")
         const more = x.start && x.s !== 'ready' ? (x.part ? '<br><span class="ok" data-picktxt="' + plan.id + ':' + x.i + '" style="cursor:pointer" title="Click to ' + (pick(x) ? 'leave these runs out' : 'start these runs now') + '">' + (pick(x) ? '☑ ' : '☐ ') + (x.partTxt ? esc(x.partTxt) : esc(x.why) + ' in ' + esc(k.nm(b))) + '</span>' : '<br><span class="ok">▶ ' + esc(x.why) + ' in ' + esc(k.nm(b)) + '</span>') + cap : '';
         const tick = x.start ? `<input type="checkbox" data-pick="${plan.id}:${x.i}"${pick(x) ? ' checked' : ''} title="${x.part ? 'Tick to start these runs now with what’s here' : 'Start this one'}" style="margin:0 6px 0 0">` : '';
@@ -523,7 +533,7 @@
           : '<br><span class="src" style="color:' + COL.collect + '">📬 Arrived: ' + list(a.items) + '</span><br><span class="ok" data-accpick="' + a.id + '" style="cursor:pointer" title="Click to ' + (a.on ? 'leave it for now' : 'accept it in this approval') + '">' + (a.on ? '☑ ' : '☐ ') + 'accept it in this approval' + (a.on && x.s === 'ready' && pick(x) ? ' – this step starts straight after' : '') + '</span>').join('');
         const arr = accL + (!accL && x.arr && x.arr.length ? '<br><span class="src" style="color:' + COL.collect + '">📬 Arrived, not accepted yet: ' + list(x.arr) + '</span>' + finBtn() : '') +
           (x.way && x.way.length ? '<br><span class="src" style="color:' + COL.run + '">🚚 On its way: ' + list(x.way) + ' – here by ' + esc(whenTxt(Math.max(...x.way.map((w) => w[2])))) + '</span>' : '');
-        return `<tr${rs}><td>${tick}${x.i + 1}</td><td>${esc(st.name)}</td><td>${esc(k.pname(st.p))}</td><td class="num">${x.r ? needWt(x) : st.runs.toLocaleString('en-GB') + (x.left && x.left < st.runs ? '<br><span class="src">' + x.left.toLocaleString('en-GB') + ' left</span>' : '')}</td><td>${icon}<span${ss2}>${extra}</span>${arr}${x.need ? '<br><span class="src" style="color:' + COL.wait + '">' + esc(x.need) + '</span>' : ''}${x.els ? '<br><span class="src">📦 ' + esc(x.els) + '</span>' : ''}${x.mv && x.mv.length ? '<br><span class="ok" data-mvpick="' + plan.id + ':' + x.i + '" style="cursor:pointer" title="Click to ' + (mvOn(x) ? 'leave the move out' : 'add the move to the approval') + '">' + (mvOn(x) ? '☑ ' : '☐ ') + 'option: move ' + esc(x.mv.map((f) => k.amt(f.items[0][0], f.items[0][1]) + ' ' + k.pname(f.items[0][0]) + ' from ' + f.fromName).slice(0, 2).join(', ') + (x.mv.length > 2 ? ' +' + (x.mv.length - 2) + ' more' : '')) + ' into ' + esc(x.mv[0].toName) + '</span>' : ''}${x.none ? '<br><b style="color:#ff4d4d">❌ You don’t have ' + esc(x.none.map(([p2]) => k.pname(p2)).join(', ')) + ' on ' + esc(plan.rock) + ' – fly it in or buy it</b>' : x.blk ? '<br><b style="color:#ff4d4d">⛔ Stuck – step ' + x.blk.step + ' can’t run until you get ' + esc(x.blk.need.join(', ')) + '</b>' : (more || (x.why ? '<br><span class="src"' + ss2 + '>' + esc(x.why) + '</span>' : ''))}${x.shr || ''}${wLink(x)}${cLink(x)}${x.s === 'collect' && x.r ? '<br><span class="ok" data-finpick="' + plan.id + ':' + x.i + '" style="cursor:pointer" title="Click to ' + (x.fin ? 'leave it for the game' : 'collect it in this approval') + '">' + (x.fin ? '☑ ' : '☐ ') + 'collect it in this approval' + (x.fin && ss.some((y) => y.start && y.i > x.i) ? ' – the next step starts straight after' : '') + '</span>' : ''}</td></tr>`;
+        return `<tr${rs}><td>${tick}${x.i + 1}</td><td>${esc(st.name)}</td><td>${esc(k.pname(st.p))}</td><td class="num">${x.r ? needWt(x) : st.runs.toLocaleString('en-GB') + (x.left && x.left < st.runs ? '<br><span class="src">' + x.left.toLocaleString('en-GB') + ' left</span>' : '')}</td><td style="white-space:normal;min-width:380px">${icon}<span${ss2}>${extra}</span>${arr}${x.need ? '<br><span class="src" style="color:' + COL.wait + '">' + esc(x.need) + '</span>' : ''}${x.els ? '<br><span class="src">📦 ' + esc(x.els) + '</span>' : ''}${x.mv && x.mv.length ? '<br><span class="ok" data-mvpick="' + plan.id + ':' + x.i + '" style="cursor:pointer" title="Click to ' + (mvOn(x) ? 'leave the move out' : 'add the move to the approval') + '">' + (mvOn(x) ? '☑ ' : '☐ ') + 'option: move ' + esc(x.mv.map((f) => k.amt(f.items[0][0], f.items[0][1]) + ' ' + k.pname(f.items[0][0]) + ' from ' + f.fromName).slice(0, 2).join(', ') + (x.mv.length > 2 ? ' +' + (x.mv.length - 2) + ' more' : '')) + ' into ' + esc(x.mv[0].toName) + '</span>' : ''}${x.sent ? '<br><b style="color:' + COL.run + ';font-weight:600">📡 Sent: ' + esc(x.sent) + ' – waiting for the game to show it</b>' : ''}${x.none ? '<br><b style="color:#ff4d4d">❌ You don’t have ' + esc(x.none.map(([p2]) => k.pname(p2)).join(', ')) + ' on ' + esc(plan.rock) + ' – fly it in or buy it</b>' : x.blk ? '<br><b style="color:#ff4d4d">⛔ Stuck – step ' + x.blk.step + ' can’t run until you get ' + esc(x.blk.need.join(', ')) + '</b>' : (more || (x.why ? '<br><span class="src"' + ss2 + '>' + esc(x.why) + '</span>' : ''))}${x.shr || ''}${wLink(x)}${cLink(x)}${x.s === 'collect' && x.r ? '<br><span class="ok" data-finpick="' + plan.id + ':' + x.i + '" style="cursor:pointer" title="Click to ' + (x.fin ? 'leave it for the game' : 'collect it in this approval') + '">' + (x.fin ? '☑ ' : '☐ ') + 'collect it in this approval' + (x.fin && ss.some((y) => y.start && y.i > x.i) ? ' – the next step starts straight after' : '') + '</span>' : ''}</td></tr>`;
       }).join('') + '</tbody></table>' +
       ((t.ready > 1) ? '<div class="hint">Tick the ready processes you want to start – only those go in the approval.</div>' : '') +
       (ss.some((x) => x.mv && x.mv.length) ? '<div class="hint">“Option: move” – tick to add the move into the materials warehouse to this approval. The process can start once the move is finished in the game.</div>' : '') +
@@ -550,12 +560,12 @@
     if (t.done === plan.steps.length) return h + '<div class="card"><div class="src"><span class="ok">✓ All done.</span> You can forget this plan from the list.</div></div>';
     // 🍽 PICKFEED (Mark, 20 Dec – LIVE): the crew picker shows the shared feed box; fed first in the same approval
     const trunH = cl.length ? window.YICPICK.crew({ id: 'pp-trun', list: cl, sel: P.runner, feed: { rock: plan.rock } }) : '';
-    S.feedCalls = cl.length ? window.YICPICK.feedCalls('pp-trun') : []; const nFeed = S.feedCalls.length;
+    S.feedCalls = cl.length ? window.YICPICK.feedCalls('pp-trun').filter((f) => !pend.has(k.sentKey.feed(f))) : []; const nFeed = S.feedCalls.length;
     h += `<div class="card"><h2><span class="n">▶</span>Start the next ones</h2>` + (cl.length
       ? `<div class="row"><span class="src" style="min-width:150px">⚙ Runs the processes</span>${trunH}</div>`
       : '<div class="src" style="color:var(--red)">None of your crews is on this rock.</div>') +
       (fixes.length ? `<div class="src" style="margin-top:8px">🚚 Move to where the plan needs it:<br>${fixes.map((f) => '• ' + f.items.map(([p2, a2]) => esc(k.pname(p2)) + ' ' + k.amt(p2, a2)).join(', ') + ' from <b>' + esc(f.fromName) + '</b> → <b>' + esc(f.toName) + '</b>').join('<br>')}</div>` : '') +
-      `${window.YICAPPROVE.html({ id: 'pp-tgo', label: ready.length || fixes.length || nFeed || nFin || nAcc ? 'APPROVE IN WALLET (' + [nFeed ? 'feed ' + nFeed : '', nFin ? 'collect ' + nFin : '', nAcc ? 'accept ' + nAcc : '', fixes.length ? 'move ' + fixes.length : '', ready.length ? 'start ' + ready.length : ''].filter(Boolean).join(' · ') + ')' : 'NOTHING READY TO START YET', can: (ready.length || fixes.length || nFeed || nFin || nAcc) && runner, busy: S.busy, pre: 'Press ↻ Check the game again to update. A process is ready when its inputs are in the materials warehouse and a building is free. ', msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr, style: 'margin-top:10px' })}</div>`;
+      `${window.YICAPPROVE.html({ id: 'pp-tgo', label: ready.length || fixes.length || nFeed || nFin || nAcc ? 'APPROVE IN WALLET (' + [nFeed ? 'feed ' + nFeed : '', nFin ? 'collect ' + nFin : '', nAcc ? 'accept ' + nAcc : '', fixes.length ? 'move ' + fixes.length : '', ready.length ? 'start ' + ready.length : ''].filter(Boolean).join(' · ') + ')' : 'NOTHING READY TO START YET', hold: pend.size && !(ready.length || fixes.length || nFeed || nFin || nAcc) ? '⏳ SENT – WAITING FOR THE GAME TO SHOW IT…' : '', can: (ready.length || fixes.length || nFeed || nFin || nAcc) && runner, busy: S.busy, pre: 'Press ↻ Check the game again to update. A process is ready when its inputs are in the materials warehouse and a building is free. ', msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr, style: 'margin-top:10px' })}</div>`;
     return h;
   }
 
@@ -2031,7 +2041,7 @@
     // step 10: save the plan once its approval is sent (now live)
     const sent = () => !S.msgErr && /Sent to the game/.test(S.msg || '');
     on('pp-go', 'click', async () => { const snap = P.snap; S.msg = ''; await k.approve(); if (snap && sent()) { noteStarts(snap, S.batchStart); savePlan(snap); P.track = snap.id; k.render(); } });
-    on('pp-tgo', 'click', async () => { const id = P.track, ac = (S.accList || []).map((a) => { const had = {}, b = k.allB().find((y) => y.id === a.to); (((b && k.inv(b)) || { contents: [] }).contents || []).forEach((c) => { had[c.product] = (had[c.product] || 0) + c.amount; }); return { id: a.id, to: a.to, items: a.items, had }; }); S.msg = ''; await k.approve(); if (sent()) { if (ac.length) { const w = accSent(); ac.forEach((x) => { w[x.id] = { at: Date.now(), to: x.to, items: x.items, had: x.had }; }); try { localStorage.setItem('sk_acc_sent', JSON.stringify(w)); } catch (e) { } } const pl = plansGet().find((x) => x.id === id); if (pl) { noteStarts(pl, S.batchStart); savePlan(pl); } k.render(); } });
+    on('pp-tgo', 'click', async () => { const id = P.track, ac = (S.accList || []).map((a) => { const had = {}, b = k.allB().find((y) => y.id === a.to); (((b && k.inv(b)) || { contents: [] }).contents || []).forEach((c) => { had[c.product] = (had[c.product] || 0) + c.amount; }); return { id: a.id, to: a.to, items: a.items, had }; }); S.msg = ''; await k.approve(); if (sent()) { if (ac.length) { const w = accSent(); ac.forEach((x) => { w[x.id] = { at: Date.now(), to: x.to, items: x.items, had: x.had }; }); try { localStorage.setItem('sk_acc_sent', JSON.stringify(w)); } catch (e) { } } const pl = plansGet().find((x) => x.id === id); if (pl) { noteStarts(pl, S.batchStart); savePlan(pl); } P.mvPick = {}; k.render(); } }); // moves just sent: untick them, so nothing extra joins the next approval
     on('pp-trun', 'change', (e) => { P.runner = +e.target.value; k.render(); });
     on('pp-back', 'click', () => { P.track = ''; S.msg = ''; k.render(); });
     m.querySelectorAll('[data-track]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); P.track = b.dataset.track; S.msg = ''; k.render(); }));

@@ -39,7 +39,7 @@
     const rl = k.rocks().slice().sort(); // rocks with your storage (the game data only names rocks you have buildings on)
     if (!rl.includes(S.rock)) S.rock = rl[0] || '';
     if (L.rock !== S.rock) { L.rock = S.rock; L.list = []; L.pick = null; L.open = 0; L.err = ''; L.want = {}; }
-    if (S.sentAt && S.sentAt !== L.sentAt) { if (L.sentAt) L.list = []; L.sentAt = S.sentAt; }
+    if (S.lastSent && S.lastSent !== L.sentAt) { if (L.sentAt) L.list = []; L.sentAt = S.lastSent; }
     const r = S.rock, ast = k.astId(r);
     const ships = allShips.filter((x) => x.dId === ast).sort((a, b) => a.name.localeCompare(b.name));
     const cont = (b) => ((k.inv(b) || { contents: [] }).contents || []).filter((c) => c.amount > 0);

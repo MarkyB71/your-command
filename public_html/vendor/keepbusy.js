@@ -175,7 +175,7 @@
     each('[data-pickfeed]', (c) => c.addEventListener('change', () => setTimeout(edit))); // after pickers.js has noted the tick
     if (q('#kb-keep')) q('#kb-keep').addEventListener('change', (e) => { KB.all = !e.target.checked; edit(); });
     if (q('#kb-go')) q('#kb-go').addEventListener('click', async () => {
-      if (S.busy) return; const was = S.sentAt; await k.approve(); if (S.sentAt === was) return;
+      if (S.busy || !(await k.approve())) return;
       try { localStorage.setItem(JKEY, JSON.stringify(jobs().concat((S.batchStart || []).map((c) => ({ b: c.b.id, pid: k.PID[c.r.name], runs: c.runs, at: Date.now() }))))); } catch (e) { }
       const m = S.msg, er = S.msgErr; k.render(); S.msg = m; S.msgErr = er;
     });

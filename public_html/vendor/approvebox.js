@@ -14,6 +14,11 @@
 
   const PRAC = () => !!(window.YICPRACTICE && window.YICPRACTICE.on); // 🧪 vendor/practice.js
   function html(o) {
+    // 📡 SENTVIEW (?beta=1): pages that send through the Hub's own approve (dock.js) – held while the same things are still waiting to show in the game
+    if (o.msgId === 'dk-msg' && window.YICDOCK && window.YICDOCK.sentHold) {
+      const st = window.YICSENT ? window.YICSENT.state('hub') : { s: '' };
+      o = Object.assign({}, o, { hold: o.hold || window.YICDOCK.sentHold(), notes: (o.notes || '') + (st.s === 'late' ? '<div class="hint" style="color:var(--amber)">⚠ Your last approval still isn’t all showing in the game after 5 minutes. The game may be slow, or it may have failed' + (st.hsh ? ' – ' + window.YICSEND.txLink(st.hsh) : '.') + ' You can approve again.</div>' : '') });
+    }
     const can = !!o.can && !o.busy && !o.wait && !o.hold;
     const label = o.busy ? 'WAITING FOR YOUR WALLET…' : o.hold ? o.hold : (PRAC() ? '🧪 PRACTICE – ' : '') + o.label; // hold: e.g. 'WAITING FOR THE GAME…' until the last approval shows
     const note = (o.wait ? `<span style="color:var(--amber)">${o.waitTxt || JUST}</span> ` : '') + (PRAC() ? '<b style="color:#3fd68a">Practice mode: this only lists what it would send.</b>' : (o.pre || '') + 'Nothing is sent until you approve it in your wallet.');
