@@ -2,7 +2,7 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
-## 27 Dec 2026 – 🔁 Use every refinery now gives each job to the crew that gets it done soonest, and its times count each crew's skills, habitat, food and queue. Also fixed across Production: a crew without the right skills works at half speed, so the game allows it a shorter job – a very long job is now cut to what that crew can take, instead of the whole approval being refused.
+## 27 Dec 2026 – 🔁 Use every refinery now gives each job to the crew that gets it done soonest, and its times count each crew's skills, habitat, food and queue. Also fixed across Production: a crew without the right skills works at half speed, so the game allows it a shorter job – a very long job is now cut to what that crew can take, instead of the whole approval being refused. When there's nothing to start, a box now says why, and when the next building is free.
 
 ## 27 Dec 2026 – 🔁 Use every refinery (Hub › Production › Make on this rock): save the processes you always run on a rock, then start them in every free building with one approval – as much as your stock, the store's room and the game allow. What your production plans still need is left alone.
 

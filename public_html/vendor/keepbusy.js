@@ -102,6 +102,22 @@
     return { L: L.slice().reverse(), rows, free, use, keep, cl };
   }
 
+  // nothing to start: say why, and when that changes (Mark, 27 Dec: "highlight no buildings available … so players know why")
+  function noStart(W, many) {
+    const k = K(), esc = k.esc, bts = new Set(W.L.map((o) => o.bt)), all = k.onRock().filter((b) => bts.has(b.Building.buildingType)), now = Date.now() / 1000;
+    let t, btn = 'NOTHING TO START RIGHT NOW', fin = false;
+    if (!W.free.length) {
+      const jobs = [].concat(...all.map((b) => (b.Processors || []).filter((q) => q.status === 1).map((q) => ({ b, at: q.finishTime })))).sort((a, b) => a.at - b.at), done = jobs.filter((j) => j.at <= now).length, next = jobs.find((j) => j.at > now);
+      const when = (at) => new Date(at * 1000).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      t = `<b>${all.length === 1 ? 'Your only ' + many(1).slice(2) : 'All ' + many(all.length)} on ${esc(KB.rock)} ${all.length === 1 ? 'is' : 'are'} busy.</b> ` + (done ? `${done === 1 ? '1 has' : done + ' have'} finished – collect ${done === 1 ? 'it' : 'them'} to use ${done === 1 ? 'it' : 'them'} again.` : next ? `The next one free is ${esc(k.nm(next.b))}, ${when(next.at)}.` : '');
+      btn = 'NO ' + many(2).slice(2).toUpperCase() + ' FREE RIGHT NOW'; fin = done > 0;
+    } else if (!W.use.length) t = '<b>Nothing is ticked, or they’ve only just been started.</b>';
+    else if (!W.L.some((o) => o.runs > 0)) t = '<b>There isn’t enough in storage to run ' + (W.L.length === 1 ? 'this process' : 'any of these processes') + '.</b> Everything a process uses has to be in one store.';
+    else if (!W.L.some((o) => o.runs2 > 0)) t = '<b>There’s no room for what it makes.</b> Pick another store above.';
+    else t = `<b>No crew on ${esc(KB.rock)} can take a job right now.</b>`;
+    return { btn, html: `<div style="margin:10px 0;padding:10px 12px;border:1px solid var(--amber);border-radius:8px;background:rgba(255,176,59,.1);color:var(--amber)">⚠ ${t}${fin ? ' ' + window.YICPICK.finBtn : ''}</div>` };
+  }
+
   function render(el) {
     const k = K(), S = k.S, esc = k.esc; host = el;
     const rocks = k.rocks(); if (KB.rock && rocks.includes(KB.rock) && S.rock !== KB.rock) S.rock = KB.rock; KB.rock = S.rock;
@@ -122,7 +138,8 @@
       const kinds = [...new Set(W.L.map((o) => k.BTN[o.bt].toLowerCase()))], kind = kinds.length === 1 ? kinds[0] : 'building', many = (n) => n + ' ' + (n === 1 ? kind : kind.replace(/y$/, 'ie') + 's');
       const crewed = W.rows.filter((w) => w.c), noCrew = W.rows.length - crewed.length, go = crewed.slice(0, 25), kept = Object.keys(W.keep);
       const fedAt = {}; W.free.forEach((b) => { const w = go.find((z) => z.b === b); if (w && !fedAt[w.c.id]) fedAt[w.c.id] = b.id; }); // one feed box per crew
-      h += `<div class="card"><h2><span class="n">3</span>Use every free ${esc(kind)}</h2><div class="src">${many(W.free.length)} free on ${esc(KB.rock)}.</div>`;
+      h += `<div class="card"><h2><span class="n">3</span>Use every free ${esc(kind)}</h2>${W.free.length ? `<div class="src">${many(W.free.length)} free on ${esc(KB.rock)}.</div>` : ""}`;
+      const why = go.length ? null : noStart(W, many); if (why) h += why.html;
       if (kept.length || KB.all) h += `<label style="display:flex;gap:8px;align-items:center;margin:8px 0;cursor:pointer"><input type="checkbox" id="kb-keep"${KB.all ? '' : ' checked'}><span>🤝 Leave what my production plans still need${kept.length ? ': ' + kept.map((id) => Object.keys(W.keep[id]).map((p) => esc(k.pname(+p)) + ' ' + k.amt(+p, W.keep[id][p])).join(', ') + ' in <b>' + esc(k.nm(k.onRock().find((b) => b.id === +id))) + '</b>').join('; ') : ''}</span></label>`;
       if (W.free.length) h += `<table><thead><tr><th></th><th>Building</th><th>Uses</th><th>Makes</th><th>Crew</th></tr></thead><tbody>${W.free.map((b) => { const w = W.rows.find((z) => z.b === b), tick = `<input type="checkbox" data-kbb="${b.id}"${KB.off[b.id] ? '' : ' checked'} title="Untick to leave this one out">`;
         if (!w) return `<tr><td>${justSent(b.id) ? '⏳' : tick}</td><td>${esc(k.nm(b))}</td><td colspan="3" class="src">${justSent(b.id) ? 'just started – waiting for the game to show it' : KB.off[b.id] ? 'left out' : 'nothing left for it to do'}</td></tr>`;
@@ -134,7 +151,7 @@
       if (crewed.length > go.length) h += `<div class="hint">One approval starts 25 at most – the other ${crewed.length - go.length} can go in the next one.</div>`;
       S.feedCalls = [].concat(...[...new Set(go.map((w) => w.c.id))].map((id) => window.YICPICK.feedCalls('kb-f' + id)));
       S.mover = go.length ? go[0].c.id : 0; S.moverObj = go.length ? go[0].c : null; S.startMsg = true;
-      h += '<div style="margin-top:12px">' + window.YICAPPROVE.html({ id: 'kb-go', label: go.length ? '🔁 APPROVE – ' + (S.feedCalls.length ? 'FEED ' + S.feedCalls.length + ' + ' : '') + 'START ' + many(go.length).toUpperCase() : 'NOTHING TO START RIGHT NOW', can: k.isOwner() && go.length, busy: S.busy, msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr }) + '</div></div>';
+      h += '<div style="margin-top:12px">' + window.YICAPPROVE.html({ id: 'kb-go', label: go.length ? '🔁 APPROVE – ' + (S.feedCalls.length ? 'FEED ' + S.feedCalls.length + ' + ' : '') + 'START ' + many(go.length).toUpperCase() : why.btn, can: k.isOwner() && go.length, busy: S.busy, msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr }) + '</div></div>';
     }
     el.innerHTML = '<style>#kb-pg td{vertical-align:top;white-space:normal}#kb-pg td select{width:230px;max-width:100%;min-width:0}#kb-pg [data-kbto]{width:320px}</style>' + h; wire(el);
   }
@@ -149,6 +166,7 @@
     each('[data-kbadd]', (b) => b.addEventListener('click', () => { const [name, p] = b.dataset.kbadd.split('|'); const x = { name, p: +p, to: 0 }, r = recipe(name);
       // a process that makes what one in the list uses goes in front of it
       const i = KB.procs.findIndex((y) => { const s = recipe(y.name); return s && Object.keys(s.inp).some((ip) => r.out[ip]); }); if (i < 0) KB.procs.push(x); else KB.procs.splice(i, 0, x); KB.find = ''; edit(); }));
+    window.YICPICK.goFinish(el);
     each('[data-kbdel]', (b) => b.addEventListener('click', () => { KB.procs.splice(+b.dataset.kbdel, 1); edit(); }));
     each('[data-kbup]', (b) => b.addEventListener('click', () => { const i = +b.dataset.kbup; KB.procs.splice(i - 1, 0, KB.procs.splice(i, 1)[0]); edit(); }));
     each('[data-kbto]', (s) => s.addEventListener('change', () => { KB.procs[+s.dataset.kbto].to = +s.value || 0; edit(); }));
