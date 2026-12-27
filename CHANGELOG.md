@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 27 Dec 2026 – ⛽ Fuel a fleet: a ship with propellant already on its way isn't offered again, and it sends the same way as the other Hub tools. ✅ Finish all now also finishes deliveries to your ships (propellant and cargo).
+
 ## 27 Dec 2026 – 🗄 Storage tidy now leaves what your production plans still need in the store they work from (untick the box in step 3 to move it anyway). It also sends the same way as the other Hub tools: it won't send the same rename, move or feed twice in 15 minutes, and it stops if the game data is over 10 minutes old.
 
 ## 26 Dec 2026 – 🤝 Fixed: two plans that both leave the other's share alone could each wait for the other. A plan now only holds back for plans you approved before it, and a step it's holding back counts as waiting, not ready.

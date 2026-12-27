@@ -23,16 +23,18 @@
   const uKg = (u) => u * uG() / 1000;
   const have = (b) => ((K().inv(b) || { contents: [] }).contents.filter((c) => c.product === PROP).reduce((t, c) => t + c.amount, 0));
   const astName = (id) => { const Y = window.YIC || {}, D = Y.D || {}; const a = (Y.asts || []).find((x) => x.id === id) || (D.owned || []).find((x) => x.id === id); return a ? (a.name || (a.Name && a.Name.name)) : ('Asteroid #' + id); };
-  const BETA = () => !!window.__YICBETA || /[?&]beta=1\b/.test(location.search);
-  // ⏳ ONITSWAY (Mark, 27 Dec 2026 – ?beta=1 only): "does not seem right that it shows fuel 2 ships when it then gives the reason". A ship
-  // that has just been fuelled isn't offered again: propellant on its way to it, or arrived but not finished in the game, takes up
-  // room in its tank, and until the game shows that delivery the ship is left out (fuelKey = what the shared send remembers)
+  // ⏳ ONITSWAY (Mark, 27 Dec 2026 – LIVE, tested on ?beta=1): "does not seem right that it shows fuel 2 ships when it then gives the reason". A ship
+  // that has just been fuelled isn't offered again: propellant on its way to it, or arrived but not finished, takes up room in its
+  // tank – from the delivery list, or what the game holds back in the tank (propR), whichever is more: just after a delivery is
+  // finished it has left the list while the tank still shows empty. Until either shows, the ship is left out (fuelKey = what the shared send remembers)
   const fuelKey = (s) => 'fuel:' + s.id + ':' + (s.prop || 0);
-  const coming = (s) => { const l = BETA() ? (K().S.shipInc || []).filter((d) => d[4][1] === s.id) : [], n = l.reduce((t, d) => t + d[5].reduce((u, c) => u + (c[0] === PROP ? c[1] : 0), 0), 0);
-    return n ? { n, t: Math.max(...l.map((d) => d[2] || 0)) } : BETA() && window.YICSEND.wasSent(fuelKey(s), 'fuelfleet') ? { n: 0 } : null; };
+  const coming = (s) => {
+    const l = (K().S.shipInc || []).filter((d) => d[4][1] === s.id), n = l.reduce((t, d) => t + d[5].reduce((u, c) => u + (c[0] === PROP ? c[1] : 0), 0), 0), held = Math.round((s.propR || 0) * 1e6 / uG());
+    return n || held ? { n: Math.max(n, held), t: n ? Math.max(...l.map((d) => d[2] || 0)) : 0 } : window.YICSEND.wasSent(fuelKey(s), 'fuelfleet') ? { n: 0, t: 0 } : null;
+  };
   const roomU = (s) => { const w = coming(s); return w && !w.n ? 0 : Math.max(0, Math.floor((TANK[s.st] - (s.prop || 0) * 1e6) / uG()) - (w ? w.n : 0)); };
   const comeTxt = (s) => { const w = coming(s); if (!w) return ''; if (!w.n) return '⏳ just fuelled – waiting for the game';
-    return kgTxt(uKg(w.n)) + (w.t * 1000 <= Date.now() ? ' arrived – not finished yet' : ' on its way – here ' + new Date(w.t * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })); };
+    return kgTxt(uKg(w.n)) + (!w.t ? ' on its way – waiting for the game' : w.t * 1000 <= Date.now() ? ' arrived – not finished yet' : ' on its way – here ' + new Date(w.t * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })); };
   const pcOf = (s) => Math.round(Math.min(1, ((s.prop || 0) * 1e6) / TANK[s.st]) * 100);
 
   // ships parked on a rock (not in flight / orbit)
@@ -99,9 +101,9 @@
 <div class="row" style="gap:8px;margin-bottom:6px"><button type="button" class="dk-shipbtn" data-ffall="1" style="cursor:pointer">Tick all</button><button type="button" class="dk-shipbtn" data-ffall="0" style="cursor:pointer">Untick all</button></div>
 <div class="ff-cards">${sl.map((x) => { const s = x.s, r = roomU(s), i = FF.fl.indexOf(s.id), p = pcOf(s);
       return `<button type="button" class="ff-card${i >= 0 ? ' on' : ''}${r > 0 ? '' : ' full'}" data-ffship="${s.id}"${r > 0 ? '' : ' disabled'}>${i >= 0 ? `<span class="ff-n">${i + 1}</span>` : ''}<img src="shipimg.php?t=${s.st}&v=${s.sv || 1}&s=1" alt="" loading="lazy" class="ff-img" data-hide><b>${esc(s.name)}</b><span class="src">${esc(s.type)}</span><span class="sl-bar" style="width:100%"><i style="width:${p}%;background:${p > 50 ? '#57ff65' : p >= 25 ? '#ffd94f' : '#e0282e'}"></i></span><span class="src">⛽ ${p}% · ${r > 0 ? 'room for ' + kgTxt(uKg(r)) : comeTxt(s) ? 'nothing to add' : 'full'}</span>${comeTxt(s) ? `<span class="src" style="color:var(--amber)">${comeTxt(s)}</span>` : ''}</button>`; }).join('')}</div>`;
-    if (sl.some((x) => { const w = coming(x.s); return w && w.n && w.t * 1000 <= Date.now(); })) h += '<div style="margin-top:8px"><button type="button" class="dk-shipbtn" data-fffin style="cursor:pointer">✅ Finish what’s arrived in Finish all ▸</button></div>';
+    if (sl.some((x) => { const w = coming(x.s); return w && w.t && w.t * 1000 <= Date.now(); })) h += '<div style="margin-top:8px"><button type="button" class="dk-shipbtn" data-fffin style="cursor:pointer">✅ Finish what’s arrived in Finish all ▸</button></div>';
     const ships = FF.fl.map((id) => sl.find((x) => x.s.id === id).s);
-    if (!ships.length) { el.innerHTML = h + (BETA() && FF.msg ? `<div class="hint" style="margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${FF.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${FF.msgErr ? '#ffb3ae' : 'var(--ink)'}">${FF.msg}</div>` : '') + `<div class="hint" style="margin-top:10px">${sl.some((x) => roomU(x.s) > 0) ? 'Tick at least one ship.' : 'No ship here needs fuel right now.'}</div></div>`; wire(el); return; }
+    if (!ships.length) { el.innerHTML = h + (FF.msg ? `<div class="hint" style="margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${FF.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${FF.msgErr ? '#ffb3ae' : 'var(--ink)'}">${FF.msg}</div>` : '') + `<div class="hint" style="margin-top:10px">${sl.some((x) => roomU(x.s) > 0) ? 'Tick at least one ship.' : 'No ship here needs fuel right now.'}</div></div>`; wire(el); return; }
     // 3 storage – all ticked, nearest first, arrows to change the order
     const src = stores(rock, ships[0]), use = src.filter((z) => !FF.off[z.b.id]);
     h += `<div class="src" style="margin:12px 0 6px"><b>3 · Propellant from</b> <span class="src">– used from the top down; untick any you want to keep</span></div>`;
@@ -164,7 +166,6 @@
   }
   function checks(c) {
     const k = K(), errs = [];
-    if (!k.S.dataAt || Date.now() - k.S.dataAt > 10 * 60000) errs.push('The game data is over 10 minutes old – press ↻ Check the game again first.');
     const crew = k.crews(c.rock).find((x) => x.id === FF.crew);
     if (!crew) errs.push('No crew on ' + c.rock + ' picked.'); else if (k.crewReady(crew) - Date.now() / 1000 > 86400) errs.push(crew.name + ' already has more than 24 hours of jobs queued.');
     const now = parked(), from = {}, to = {};
@@ -184,8 +185,8 @@
     FF.msgErr = false; render(host);
     setTimeout(() => { k.loadDeliveries().then(k.render); }, 150000);
   }
-  // 📤 SHARED SEND (Mark, 27 Dec 2026 – ?beta=1 only): through vendor/send.js like the other Hub tools
-  function sendShared() {
+  // 📤 SHARED SEND (Mark, 27 Dec 2026 – LIVE, tested on ?beta=1): through vendor/send.js like the other Hub tools
+  function send() {
     const k = K(), c = FF.cur, SD = window.YICSEND;
     if (!k.isOwner() || !c || !c.M.length) return;
     let cs = [], before = null, fed = false;
@@ -200,35 +201,6 @@
       // a ship can be fuelled again once the game shows its tank has changed
       same: () => [...new Set(c.M.map((m) => m.x))].map((x) => [fuelKey(x), x.name + ' was fuelled']).concat(fed ? [SD.fedKey(FF.crew)] : [])
     }).then((r) => { FF.busy = false; if (r.ok) sent(c, cs, before, r.hash); else render(host); });
-  }
-  async function send() {
-    if (BETA()) return sendShared();
-    const k = K(), c = FF.cur;
-    if (!k.isOwner() || !c || !c.M.length) return;
-    const ws = k.wallets();
-    if (!ws.length) return say('No Starknet wallet found in this browser. Open this page in the browser that has your wallet.', true);
-    const w = ws[0];
-    FF.busy = true; FF.msg = ''; render(host);
-    try {
-      const a = await k.account(w);
-      if (!a) throw new Error('The wallet did not share an address.');
-      if (!k.sameAddr(a, k.D().wallet)) throw new Error('That wallet (' + k.esc(a) + ') is not the one this page is showing. Switch account in your wallet and try again.');
-      const errs = checks(c);
-      if (errs.length) throw new Error('Checked just before sending – nothing was sent:<br>• ' + errs.map(k.esc).join('<br>• '));
-      const cs = calls(c); const FT = await window.YICPICK.feedTx('ff-crew'); // 🍽 PICKFEED (LIVE 20 Dec): feed first, in the same approval
-      const swBefore = SWB() ? await SWB().snap() : null; // 📡 delivery ids before sending
-      say('Waiting for your wallet… check the wallet window and approve (or reject) it there.');
-      let res;
-      if (typeof w.request === 'function') res = await w.request({ type: 'wallet_addInvokeTransaction', params: { calls: [...FT, ...cs] } });
-      else if (w.account && typeof w.account.execute === 'function') res = await w.account.execute([...FT, ...cs].map((q) => ({ contractAddress: q.contract_address, entrypoint: q.entry_point, calldata: q.calldata })));
-      else throw new Error('This wallet cannot send transactions from a web page.');
-      const hsh = res && (res.transaction_hash || res.transactionHash);
-      sent(c, cs, swBefore, hsh);
-    } catch (e) {
-      const t = String((e && e.message) || e || '');
-      FF.busy = false; render(host);
-      say(/reject|cancel|abort|denied|User/i.test(t) && !/Checked just before/.test(t) ? 'Cancelled in the wallet – nothing was changed.' : 'Not sent: ' + (/^Checked just before/.test(t) ? t : k.esc(t)), true);
-    }
   }
 
   window.YICFLEETFUEL = { render, _test: { FF, share, plan } };
