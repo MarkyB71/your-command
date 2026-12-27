@@ -23,18 +23,9 @@
   const uKg = (u) => u * uG() / 1000;
   const have = (b) => ((K().inv(b) || { contents: [] }).contents.filter((c) => c.product === PROP).reduce((t, c) => t + c.amount, 0));
   const astName = (id) => { const Y = window.YIC || {}, D = Y.D || {}; const a = (Y.asts || []).find((x) => x.id === id) || (D.owned || []).find((x) => x.id === id); return a ? (a.name || (a.Name && a.Name.name)) : ('Asteroid #' + id); };
-  // ⏳ ONITSWAY (Mark, 27 Dec 2026 – LIVE, tested on ?beta=1): "does not seem right that it shows fuel 2 ships when it then gives the reason". A ship
-  // that has just been fuelled isn't offered again: propellant on its way to it, or arrived but not finished, takes up room in its
-  // tank – from the delivery list, or what the game holds back in the tank (propR), whichever is more: just after a delivery is
-  // finished it has left the list while the tank still shows empty. Until either shows, the ship is left out (fuelKey = what the shared send remembers)
-  const fuelKey = (s) => 'fuel:' + s.id + ':' + (s.prop || 0);
-  const coming = (s) => {
-    const l = (K().S.shipInc || []).filter((d) => d[4][1] === s.id), n = l.reduce((t, d) => t + d[5].reduce((u, c) => u + (c[0] === PROP ? c[1] : 0), 0), 0), held = Math.round((s.propR || 0) * 1e6 / uG());
-    return n || held ? { n: Math.max(n, held), t: n ? Math.max(...l.map((d) => d[2] || 0)) : 0 } : window.YICSEND.wasSent(fuelKey(s), 'fuelfleet') ? { n: 0, t: 0 } : null;
-  };
+  const coming = (s) => window.YICPICK.propWay(s); // propellant on its way to it (vendor/pickers.js)
   const roomU = (s) => { const w = coming(s); return w && !w.n ? 0 : Math.max(0, Math.floor((TANK[s.st] - (s.prop || 0) * 1e6) / uG()) - (w ? w.n : 0)); };
-  const comeTxt = (s) => { const w = coming(s); if (!w) return ''; if (!w.n) return '⏳ just fuelled – waiting for the game';
-    return kgTxt(uKg(w.n)) + (!w.t ? ' on its way – waiting for the game' : w.t * 1000 <= Date.now() ? ' arrived – not finished yet' : ' on its way – here ' + new Date(w.t * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })); };
+  const comeTxt = (s) => window.YICPICK.propTxt(coming(s));
   const pcOf = (s) => Math.round(Math.min(1, ((s.prop || 0) * 1e6) / TANK[s.st]) * 100);
 
   // ships parked on a rock (not in flight / orbit)
@@ -101,7 +92,7 @@
 <div class="row" style="gap:8px;margin-bottom:6px"><button type="button" class="dk-shipbtn" data-ffall="1" style="cursor:pointer">Tick all</button><button type="button" class="dk-shipbtn" data-ffall="0" style="cursor:pointer">Untick all</button></div>
 <div class="ff-cards">${sl.map((x) => { const s = x.s, r = roomU(s), i = FF.fl.indexOf(s.id), p = pcOf(s);
       return `<button type="button" class="ff-card${i >= 0 ? ' on' : ''}${r > 0 ? '' : ' full'}" data-ffship="${s.id}"${r > 0 ? '' : ' disabled'}>${i >= 0 ? `<span class="ff-n">${i + 1}</span>` : ''}<img src="shipimg.php?t=${s.st}&v=${s.sv || 1}&s=1" alt="" loading="lazy" class="ff-img" data-hide><b>${esc(s.name)}</b><span class="src">${esc(s.type)}</span><span class="sl-bar" style="width:100%"><i style="width:${p}%;background:${p > 50 ? '#57ff65' : p >= 25 ? '#ffd94f' : '#e0282e'}"></i></span><span class="src">⛽ ${p}% · ${r > 0 ? 'room for ' + kgTxt(uKg(r)) : comeTxt(s) ? 'nothing to add' : 'full'}</span>${comeTxt(s) ? `<span class="src" style="color:var(--amber)">${comeTxt(s)}</span>` : ''}</button>`; }).join('')}</div>`;
-    if (sl.some((x) => { const w = coming(x.s); return w && w.t && w.t * 1000 <= Date.now(); })) h += '<div style="margin-top:8px"><button type="button" class="dk-shipbtn" data-fffin style="cursor:pointer">✅ Finish what’s arrived in Finish all ▸</button></div>';
+    if (sl.some((x) => window.YICPICK.propHere(coming(x.s)))) h += window.YICPICK.finBtn;
     const ships = FF.fl.map((id) => sl.find((x) => x.s.id === id).s);
     if (!ships.length) { el.innerHTML = h + (FF.msg ? `<div class="hint" style="margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${FF.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${FF.msgErr ? '#ffb3ae' : 'var(--ink)'}">${FF.msg}</div>` : '') + `<div class="hint" style="margin-top:10px">${sl.some((x) => roomU(x.s) > 0) ? 'Tick at least one ship.' : 'No ship here needs fuel right now.'}</div></div>`; wire(el); return; }
     // 3 storage – all ticked, nearest first, arrows to change the order
@@ -151,7 +142,7 @@
     el.querySelectorAll('[data-ffsplit]').forEach((b) => b.addEventListener('click', () => { FF.split = b.dataset.ffsplit; again(); }));
     on('#ff-crew', 'change', (e) => { FF.crew = +e.value; again(); });
     on('#ff-go', 'click', () => { if (!FF.busy) send(); });
-    on('[data-fffin]', 'click', () => { const k = K(); k.S.mode = 'fin'; k.render(); const sc = document.querySelector('#dk-ov .lb-scr'); if (sc) sc.scrollTop = 0; });
+    window.YICPICK.goFinish(el);
     el.querySelectorAll('[data-ffmk]').forEach((b) => b.addEventListener('click', () => {
       const k = K(); window.YICPRODGO = { p: PROP, q: +b.dataset.ffmk, rock: FF.rock };
       k.S.mode = 'make'; k.render();
@@ -180,7 +171,7 @@
     const crew = k.crews(c.rock).find((x) => x.id === FF.crew);
     const link = crew ? ' Finish it with <b>' + k.esc(crew.name) + '</b>' + (window.GL && window.GL.on() ? window.GL('/crew/' + crew.id, 'Open this crew in the game') : ' <a href="https://game.influenceth.io/crew/' + crew.id + '" target="influencegame" rel="noopener" style="color:var(--cyan)">in game ↗</a>') + '.' : '';
     if (SWB()) SWB().watchDeliveries('fuelfleet', cs, swBefore, hsh); // 📡 keep checking the game (LIVE 2 Dec 2026)
-    FF.sentAt = Date.now(); FF.busy = false;
+    FF.sentAt = Date.now();
     FF.msg = '✓ Sent to the game. ' + window.YICSEND.txLink(hsh) + 'When the deliveries arrive, use Finish All Ready Items – then the propellant is in the tanks.' + link;
     FF.msgErr = false; render(host);
     setTimeout(() => { k.loadDeliveries().then(k.render); }, 150000);
@@ -190,8 +181,8 @@
     const k = K(), c = FF.cur, SD = window.YICSEND;
     if (!k.isOwner() || !c || !c.M.length) return;
     let cs = [], before = null, fed = false;
-    SD.send({
-      kind: 'fuelfleet', say, start: () => { FF.busy = true; FF.msg = ''; render(host); }, check: () => checks(c),
+    SD.run(FF, () => render(host), {
+      kind: 'fuelfleet', say, check: () => checks(c),
       build: async () => {
         cs = calls(c);
         const FT = await window.YICPICK.feedTx('ff-crew'); fed = FT.length > 0; // 🍽 feed first, in the same approval
@@ -199,8 +190,9 @@
         return [...FT, ...cs];
       },
       // a ship can be fuelled again once the game shows its tank has changed
-      same: () => [...new Set(c.M.map((m) => m.x))].map((x) => [fuelKey(x), x.name + ' was fuelled']).concat(fed ? [SD.fedKey(FF.crew)] : [])
-    }).then((r) => { FF.busy = false; if (r.ok) sent(c, cs, before, r.hash); else render(host); });
+      same: () => [...new Set(c.M.map((m) => m.x))].map((x) => [window.YICPICK.fuelKey(x), x.name + ' was fuelled']).concat(fed ? [SD.fedKey(FF.crew)] : []),
+      sent: (hash) => sent(c, cs, before, hash)
+    });
   }
 
   window.YICFLEETFUEL = { render, _test: { FF, share, plan } };

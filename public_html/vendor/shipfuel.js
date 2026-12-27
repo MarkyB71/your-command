@@ -26,6 +26,9 @@
   const have = (b) => ((K().inv(b) || { contents: [] }).contents.filter((c) => c.product === PROP).reduce((t, c) => t + c.amount, 0));
   const astName = (id) => { const Y = window.YIC || {}, D = Y.D || {}; const a = (Y.asts || []).find((x) => x.id === id) || (D.owned || []).find((x) => x.id === id); return a ? (a.name || (a.Name && a.Name.name)) : ('Asteroid #' + id); };
 
+  const BETA = () => !!window.__YICBETA || /[?&]beta=1\b/.test(location.search);
+  // ONITSWAY: propellant already on its way to the ship takes up room in its tank (vendor/pickers.js) – ?beta=1 only (Mark, 27 Dec 2026)
+  const coming = (s) => (BETA() ? window.YICPICK.propWay(s) : null);
   // your ships, parked ones first
   function ships() {
     const k = K(), d = k.D() || {};
@@ -68,7 +71,9 @@
     if (!x.ok) { el.innerHTML = h + `<div class="hint" style="color:var(--amber)">${esc(s.name)} is ${esc(x.why)} – it has to be parked on a rock to be fuelled.</div></div>`; wire(el); return; }
     const rock = x.rock, key = s.id + '|' + Math.round(nowKg);
     const op = (v, t, cur) => `<option value="${v}"${String(cur) === String(v) ? ' selected' : ''}>${t}</option>`;
-    const roomKg = Math.max(0, tankKg - nowKg);
+    const way = coming(s), roomKg = way && !way.n ? 0 : Math.max(0, tankKg - nowKg - (way ? way.n * uG() / 1000 : 0));
+    if (way) h += `<div class="hint" style="color:var(--amber)">⛽ ${window.YICPICK.propTxt(way)}</div>` + (window.YICPICK.propHere(way) ? window.YICPICK.finBtn : '');
+    if (way && roomKg < 1) { el.innerHTML = h + (SF.msg ? `<div class="hint" style="margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${SF.msgErr ? '#ff4d4d88' : '#8fe3ff55'}">${SF.msg}</div>` : '') + '<div class="hint" style="margin-top:10px">Nothing to add to this ship right now – pick another one above.</div></div>'; wire(el); return; }
     if (roomKg < 1) h += `<div class="hint" style="color:var(--green)">✓ The tank is already full.</div>`;
     if (roomKg >= 1 && window.YICSTK) h += `<div class="row" style="margin:6px 0">${window.YICSTK('Refuel ' + s.name + ' on ' + rock + ' (' + kgTxt(roomKg) + ' to fill)', rock)}</div>`; // 🗒️ Sticky – LIVE 29 Nov 2026 (tested on ?beta=1 – Mark)
     // 3 amount + stock
@@ -234,10 +239,10 @@
   function makeCalls(c) {
     const k = K();
     if (c.step === 'moves') return c.moves.map((m) => { const data = [5, m.b.id, k.SLOT, m.items.length, ...m.items.flat().map((n) => Math.floor(n)), 5, c.store.id, k.SLOT, 1, SF.crew];
-      return { contract_address: k.DISPATCHER, entry_point: 'run_system', calldata: [k.short('SendDelivery'), k.hex(data.length), ...data.map(k.hex)] }; });
+      return window.YICSEND.act('SendDelivery', data); });
     // ProcessProductsStart: [processor(5,id), slot, process, target output, recipes (Fixed n·2^32, sign 0), origin(5,id), slot, destination(6, ship), propellant slot 1, caller crew(1,id)]
     const data = [5, c.ref.id, k.freeSlot(c.ref), k.PID[c.r.name], PROP, BigInt(c.runs) * 4294967296n, 0, 5, c.store.id, k.SLOT, 6, c.x.s.id, PSLOT, 1, SF.crew];
-    return [{ contract_address: k.DISPATCHER, entry_point: 'run_system', calldata: [k.short('ProcessProductsStart'), k.hex(data.length), ...data.map(k.hex)] }];
+    return [window.YICSEND.act('ProcessProductsStart', data)];
   }
   function makeChecks(c) {
     const k = K(), errs = [];
@@ -257,6 +262,7 @@
 
   function wire(el) {
     if (SWB()) SWB().wire(el, 'fuelship');
+    window.YICPICK.goFinish(el);
     const again = () => render(host);
     const on = (id, ev, f) => { const e = el.querySelector(id); if (e) e.addEventListener(ev, () => f(e)); };
     el.querySelectorAll('[data-sfship]').forEach((b) => b.addEventListener('click', () => { SF.ship = +b.dataset.sfship; SF.crew = 0; SF.key = ''; SF.how = ''; again(); }));
@@ -282,7 +288,7 @@
     const k = K();
     return c.M.out.map((mv) => {
       const data = [5, mv.b.id, k.SLOT, 1, PROP, Math.floor(mv.n), 6, c.x.s.id, PSLOT, 1, SF.crew];
-      return { contract_address: k.DISPATCHER, entry_point: 'run_system', calldata: [k.short('SendDelivery'), k.hex(data.length), ...data.map(k.hex)] };
+      return window.YICSEND.act('SendDelivery', data);
     });
   }
   function checks(c) {
@@ -297,7 +303,33 @@
     if (x && tot * uG() / 1000 > c.tankKg - (x.s.prop || 0) * 1000 + 0.5) errs.push("That's more than the room left in the tank.");
     return [...new Set(errs)];
   }
+  // once the wallet has sent it
+  function sent(c, cs, swBefore, hsh) {
+    const k = K();
+    const crew = k.crews(c.rock).find((x) => x.id === SF.crew);
+    const link = crew ? ' Finish it with <b>' + k.esc(crew.name) + '</b>' + (window.GL && window.GL.on() ? window.GL('/crew/' + crew.id, 'Open this crew in the game') : ' <a href="https://game.influenceth.io/crew/' + crew.id + '" target="influencegame" rel="noopener" style="color:var(--cyan)">in game ↗</a>') + '.' : '';
+    if (SWB()) SWB().watchDeliveries('fuelship', cs, swBefore, hsh); // 📡 keep checking the game (LIVE 2 Dec 2026)
+    SF.sentAt = Date.now(); SF.busy = false;
+    SF.msg = '✓ Sent to the game. ' + window.YICSEND.txLink(hsh) + (c.make && c.step === 'moves' ? 'When the moves arrive, use Finish All Ready Items in the game – then come back here and the same button starts the refinery.' : c.make ? 'The refinery has started. When it’s done, use Finish All Ready Items – then the propellant is in the tank.' : 'When it arrives, use Finish All Ready Items – then the propellant is in the tank.') + link;
+    SF.msgErr = false; render(host);
+    setTimeout(() => { k.loadDeliveries().then(k.render); }, 150000);
+  }
+  // 📤 SHARED SEND (Mark, 27 Dec 2026 – ?beta=1 only): through vendor/send.js like the other Hub tools
+  function sendShared() {
+    const k = K(), c = SF.cur, SD = window.YICSEND;
+    if (!k.isOwner() || !c || (!c.make && !c.M.out.length)) return;
+    let cs = [], before = null, fed = false;
+    SD.run(SF, () => render(host), {
+      kind: 'fuelship', say, check: () => (c.make ? makeChecks(c) : checks(c)),
+      build: async () => { cs = c.make ? makeCalls(c) : calls(c); const FT = await window.YICPICK.feedTx('sf-crew'); fed = FT.length > 0; before = SWB() ? await SWB().snap() : null; return [...FT, ...cs]; },
+      // moving the inputs: each move; filling the tank or starting the refinery: the ship, until its tank changes (shared with Fuel a fleet)
+      same: () => (c.make && c.step === 'moves' ? c.moves.map((m) => ['move:' + m.b.id + ':' + c.store.id + ':' + m.items.map(([p, n]) => p + 'x' + Math.floor(n)).join(','), k.nm(m.b) + ' → ' + k.nm(c.store) + ' was sent'])
+        : [[window.YICPICK.fuelKey(c.x.s), c.x.s.name + ' was fuelled']]).concat(fed ? [SD.fedKey(SF.crew)] : []),
+      sent: (hash) => sent(c, cs, before, hash)
+    });
+  }
   async function send() {
+    if (BETA()) return sendShared();
     const k = K(), c = SF.cur;
     if (!k.isOwner() || !c || (!c.make && !c.M.out.length)) return;
     const ws = k.wallets();
@@ -318,13 +350,7 @@
       else if (w.account && typeof w.account.execute === 'function') res = await w.account.execute([...FT, ...cs].map((q) => ({ contractAddress: q.contract_address, entrypoint: q.entry_point, calldata: q.calldata })));
       else throw new Error('This wallet cannot send transactions from a web page.');
       const hsh = res && (res.transaction_hash || res.transactionHash);
-      const crew = k.crews(c.rock).find((x) => x.id === SF.crew);
-      const link = crew ? ' Finish it with <b>' + k.esc(crew.name) + '</b>' + (window.GL && window.GL.on() ? window.GL('/crew/' + crew.id, 'Open this crew in the game') : ' <a href="https://game.influenceth.io/crew/' + crew.id + '" target="influencegame" rel="noopener" style="color:var(--cyan)">in game ↗</a>') + '.' : '';
-      if (SWB()) SWB().watchDeliveries('fuelship', cs, swBefore, hsh); // 📡 keep checking the game (LIVE 2 Dec 2026)
-      SF.sentAt = Date.now(); SF.busy = false;
-      SF.msg = '✓ Sent to the game. ' + (hsh ? `Transaction <a href="https://voyager.online/tx/${k.esc(hsh)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${k.esc(String(hsh).slice(0, 10))}…</a>. ` : '') + (c.make && c.step === 'moves' ? 'When the moves arrive, use Finish All Ready Items in the game – then come back here and the same button starts the refinery.' : c.make ? 'The refinery has started. When it’s done, use Finish All Ready Items – then the propellant is in the tank.' : 'When it arrives, use Finish All Ready Items – then the propellant is in the tank.') + link;
-      SF.msgErr = false; render(host);
-      setTimeout(() => { k.loadDeliveries().then(k.render); }, 150000);
+      sent(c, cs, swBefore, hsh);
     } catch (e) {
       const t = String((e && e.message) || e || '');
       SF.busy = false; render(host);

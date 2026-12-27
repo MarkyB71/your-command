@@ -31,10 +31,11 @@
   const hrs = (s) => { const h = s / 3600; return h < 48 ? (+h.toFixed(1)) + ' h' : (+(h / 24).toFixed(1)) + ' days'; };
   const tTxt = (g) => window.YICwt(g / 1000); // grams in – the site's one weight rule (vendor/numfmt.js)
 
+  const BETA = () => !!window.__YICBETA || /[?&]beta=1\b/.test(location.search);
   function inOrbit() {
     const d = K().D() || {};
     const pend = SWB() ? SWB().pending('send') : new Set();
-    return (d.ships || []).filter((s) => s.sst === 'o' && s.dId && !pend.has('s' + s.id)).map((s) => ({ s, rock: astName(s.dId), c: crewOn(s.id) }));
+    return (d.ships || []).filter((s) => s.sst === 'o' && s.dId && !pend.has('s' + s.id) && !(BETA() && window.YICSEND.wasSent(flyKey(s), 'send'))).map((s) => ({ s, rock: astName(s.dId), c: crewOn(s.id) }));
   }
   function dests() {
     const Y = window.YIC || {}, D = Y.D || {}, m = new Map([[AP, 'Adalia Prime']]);
@@ -105,7 +106,7 @@
     let h = (SWB() ? SWB().card('send') : '') + `<div class="card"><h2><span class="n">🛰</span>Send a fleet</h2>
 <div class="hint" style="margin:0 0 8px">Flies several ships in orbit to one asteroid, in one approval – each as soon as it can, or all arriving at a time you pick. Each ship needs its commanding crew on board.</div>
 <style>#dk-ov .fs-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}#dk-ov .fs-card{display:flex;flex-direction:column;gap:3px;text-align:left;padding:8px 10px;border-radius:8px;border:1px solid #ffb03b55;background:#ffffff08;color:var(--ink);cursor:pointer;font:inherit;position:relative}#dk-ov .fs-card.on{border-color:#ffb03b;box-shadow:0 0 0 1px #ffb03b inset,0 0 10px #ffb03b55;background:#2a1d08}#dk-ov .fs-card:disabled{opacity:.5;cursor:default}#dk-ov .fs-card .fs-img{width:100%;height:80px;object-fit:contain;background:#000;border-radius:6px;margin-bottom:4px}#dk-ov .fs-card .fs-n{position:absolute;top:6px;right:8px;background:#ffb03b;color:#1a1206;border-radius:10px;padding:0 7px;font-weight:700}#dk-ov input[type=datetime-local]{background:#0b0e14;color:var(--ink);border:1px solid #3a4356;border-radius:6px;padding:7px 10px;font:600 1em Rajdhani,sans-serif}</style>`;
-    if (!all.length) { (el.innerHTML = h + '<div class="src">None of your ships is in orbit right now. Launch them first with <b>🚀 Launch a fleet</b>.</div></div>'); if (SWB()) SWB().wire(el, 'send'); return; }
+    if (!all.length) { (el.innerHTML = h + (BETA() && FS.msg ? `<div class="hint" style="margin-bottom:10px;padding:10px 12px;border-radius:8px;border:1px solid ${FS.msgErr ? '#ff4d4d88' : '#8fe3ff55'}">${FS.msg}</div>` : '') + '<div class="src">None of your ships is in orbit right now. Launch them first with <b>🚀 Launch a fleet</b>.</div></div>'); if (SWB()) SWB().wire(el, 'send'); return; }
     FS.fl = FS.fl.filter((id) => all.some((x) => x.s.id === id && x.c));
     // 1 ships
     h += `<div class="src" style="margin-bottom:6px"><b>1 · Ships in orbit</b> <span class="src">– tick the ships to send</span></div>
@@ -163,10 +164,9 @@
   const say = (html, err) => { FS.msg = html; FS.msgErr = !!err; const e = document.getElementById('fs-msg'); if (e) { e.style.display = 'block'; e.innerHTML = html; e.style.color = err ? '#ffb3ae' : 'var(--ink)'; e.style.borderColor = err ? '#ff4d4d88' : '#8fe3ff55'; } };
   const FX = (v) => [BigInt(Math.round(Math.abs(v) * 2 ** 64)), v < 0 ? 1 : 0];
   function calls(P) {
-    const k = K();
     return P.rows.filter((r) => r.f).map((r) => {
       const f = r.f, data = [3, r.x.s.dId, 3, P.to, f.dep, f.arr, ...[f.p, f.ecc, f.inc, f.raan, f.argp, f.nu0, f.nu1].flatMap(FX), 1, r.x.c.id];
-      return { contract_address: k.DISPATCHER, entry_point: 'run_system', calldata: [k.short('TransitBetweenStart'), k.hex(data.length), ...data.map(k.hex)] };
+      return window.YICSEND.act('TransitBetweenStart', data);
     });
   }
   function checks(P) {
@@ -180,7 +180,34 @@
     });
     return [...new Set(errs)];
   }
+  // once the wallet has sent it
+  function sent(P, hsh) {
+    const sentRows = P.rows.filter((r) => r.f);
+    FS.sentAt = Date.now(); FS.busy = false; FS.plan = null;
+    if (SWB()) { // 📡 keep checking the game until each ship shows as on its way (LIVE 2 Dec 2026)
+      const SW = SWB();
+      SW.watch('send', sentRows.map((r) => ({ key: 's' + r.x.s.id, label: r.x.s.name + ' – fly to ' + astName(P.to) })), async () => {
+        await SW.freshGame();
+        const d = K().D() || {}, seen = new Set();
+        sentRows.forEach((r) => { const s = (d.ships || []).find((q) => q.id === r.x.s.id); if (s && (s.sst !== 'o' || s.dId !== r.x.s.dId)) seen.add('s' + r.x.s.id); });
+        return seen;
+      }, hsh);
+    }
+    FS.msg = '✓ Sent to the game. ' + window.YICSEND.txLink(hsh) + 'When they land, use Finish All Ready Items (or ✅ Finish all) to arrive.';
+    FS.msgErr = false; FS.fl = []; render(host);
+  }
+  // 📤 SHARED SEND (Mark, 27 Dec 2026 – ?beta=1 only): through vendor/send.js like the other Hub tools
+  const flyKey = (s) => 'fly:' + s.id + ':' + s.dId;
+  function sendShared() {
+    const P = FS.plan;
+    if (!K().isOwner() || !P || !P.rows) return;
+    window.YICSEND.run(FS, () => render(host), {
+      kind: 'send', say, build: () => calls(P), check: () => checks(P),
+      same: () => P.rows.filter((r) => r.f).map((r) => [flyKey(r.x.s), r.x.s.name + ' was sent']), sent: (hash) => sent(P, hash)
+    });
+  }
   async function send() {
+    if (BETA()) return sendShared();
     const k = K(), P = FS.plan;
     if (!k.isOwner() || !P || !P.rows) return;
     const ws = k.wallets();
@@ -200,19 +227,7 @@
       else if (w.account && typeof w.account.execute === 'function') res = await w.account.execute(cs.map((q) => ({ contractAddress: q.contract_address, entrypoint: q.entry_point, calldata: q.calldata })));
       else throw new Error('This wallet cannot send transactions from a web page.');
       const hsh = res && (res.transaction_hash || res.transactionHash);
-      const sentRows = P.rows.filter((r) => r.f);
-      FS.sentAt = Date.now(); FS.busy = false; FS.plan = null;
-      if (SWB()) { // 📡 keep checking the game until each ship shows as on its way (LIVE 2 Dec 2026)
-        const SW = SWB();
-        SW.watch('send', sentRows.map((r) => ({ key: 's' + r.x.s.id, label: r.x.s.name + ' – fly to ' + astName(P.to) })), async () => {
-          await SW.freshGame();
-          const d = K().D() || {}, seen = new Set();
-          sentRows.forEach((r) => { const s = (d.ships || []).find((q) => q.id === r.x.s.id); if (s && (s.sst !== 'o' || s.dId !== r.x.s.dId)) seen.add('s' + r.x.s.id); });
-          return seen;
-        }, hsh);
-      }
-      FS.msg = '✓ Sent to the game. ' + (hsh ? `Transaction <a href="https://voyager.online/tx/${k.esc(hsh)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${k.esc(String(hsh).slice(0, 10))}…</a>. ` : '') + 'When they land, use Finish All Ready Items (or ✅ Finish all) to arrive.';
-      FS.msgErr = false; FS.fl = []; render(host);
+      sent(P, hsh);
     } catch (e) {
       const t = String((e && e.message) || e || '');
       FS.busy = false; render(host);

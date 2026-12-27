@@ -88,5 +88,21 @@
         return `<option value="${b.id}"${on ? ' selected' : ''}${no && !on ? ' disabled' : ''}>${esc(k.nm(b))} · ${pctTxt(storePct(b))} full${a == null ? '' : ' → ' + pctTxt(a)}${no ? ' – won’t fit' : ''}</option>`; }).join('') + '</select>';
   }
 
-  window.YICPICK = { crew, rock, store, storePct, crewLine, full, feed, feedCalls, feedTx };
+  /* ⛽ propellant on its way to a ship's tank (ONITSWAY, Mark 27 Dec 2026 – "does not seem right that it shows fuel 2 ships when it then gives the
+     reason"): from the delivery list, or what the game holds back in the tank (propR), whichever is more – just after a delivery is
+     finished it has left the list while the tank still shows empty. Until either shows, a ship just fuelled is left out (fuelKey =
+     what the shared send remembers). null = none, { n: units (0 = just sent), t: arrives (0 = not known) } */
+  const PROP = 170;
+  const fuelKey = (s) => 'fuel:' + s.id + ':' + (s.prop || 0);
+  function propWay(s) {
+    const k = window.YICDOCK, l = (k.S.shipInc || []).filter((d) => d[4][1] === s.id), n = l.reduce((t, d) => t + d[5].reduce((u, c) => u + (c[0] === PROP ? c[1] : 0), 0), 0), held = Math.round((s.propR || 0) * 1e6 / (k.grams(PROP) || 1000));
+    return n || held ? { n: Math.max(n, held), t: n ? Math.max(...l.map((d) => d[2] || 0)) : 0 } : ['fuelfleet', 'fuelship'].every((q) => window.YICSEND.wasSent(fuelKey(s), q)) ? { n: 0, t: 0 } : null;
+  }
+  const propHere = (w) => !!(w && w.t && w.t * 1000 <= Date.now()); // arrived, not finished yet
+  const propTxt = (w) => (!w ? '' : !w.n ? '⏳ just fuelled – waiting for the game' : window.YICwt(w.n * (window.YICDOCK.grams(PROP) || 1000) / 1000) + (!w.t ? ' on its way – waiting for the game' : propHere(w) ? ' arrived – not finished yet'
+    : ' on its way – here ' + new Date(w.t * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })));
+  // the button to Finish all, for what has arrived (goFinish wires it)
+  const finBtn = '<div style="margin-top:8px"><button type="button" class="dk-shipbtn" data-gofin style="cursor:pointer">✅ Finish what’s arrived in Finish all ▸</button></div>';
+  const goFinish = (el) => el.querySelectorAll('[data-gofin]').forEach((b) => b.addEventListener('click', () => { const k = window.YICDOCK; k.S.mode = 'fin'; k.render(); const sc = document.querySelector('#dk-ov .lb-scr'); if (sc) sc.scrollTop = 0; }));
+  window.YICPICK = { fuelKey, propWay, propHere, propTxt, finBtn, goFinish, crew, rock, store, storePct, crewLine, full, feed, feedCalls, feedTx };
 })();

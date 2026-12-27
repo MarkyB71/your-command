@@ -264,7 +264,7 @@
     return list.map((mv) => {
       const it = Object.keys(mv.items).filter((p) => mv.items[p] > 0).map((p) => [+p, Math.floor(mv.items[p])]);
       const data = [5, mv.b.id, k.SLOT, it.length, ...it.flat(), 6, mv.ship.id, CARGO[mv.ship.st], 1, SS.crew];
-      return { contract_address: k.DISPATCHER, entry_point: 'run_system', calldata: [k.short('SendDelivery'), k.hex(data.length), ...data.map(k.hex)] };
+      return window.YICSEND.act('SendDelivery', data);
     });
   }
   // checked against the page's game data just before sending (one failing action cancels the whole approval)
@@ -286,7 +286,30 @@
     });
     return [...new Set(errs)];
   }
+  // once the wallet has sent it
+  function sent(cs, swBefore, hsh) {
+    const k = K();
+    if (SWB()) SWB().watchDeliveries('load', cs, swBefore, hsh); // 📡 keep checking the game (LIVE 2 Dec 2026)
+    SS.sentAt = Date.now(); SS.busy = false;
+    SS.msg = '✓ Sent to the game. ' + window.YICSEND.txLink(hsh) + 'Finish the moves in the game with Finish All Ready Items – then the ship is yours to fly to ' + k.esc(k.S.rock) + '.' +
+      crewLink(k.crews(SS.src).find((c) => c.id === SS.crew), k.esc); // Mark, 9 Nov: which crew to finish with
+    SS.msgErr = false; render(host, cur);
+    setTimeout(() => { k.loadDeliveries().then(k.render); }, 150000);
+  }
+  // 📤 SHARED SEND (Mark, 27 Dec 2026 – ?beta=1 only): through vendor/send.js like the other Hub tools
+  function sendShared() {
+    if (!K().isOwner() || !SS.F) return;
+    const list = SS.F.moves.slice(0, 30), SD = window.YICSEND;
+    let cs = [], before = null, fed = false;
+    SD.run(SS, () => render(host, cur), {
+      kind: 'load', say, check: () => checks(list),
+      build: async () => { cs = calls(list); const FT = await window.YICPICK.feedTx('sl-crew'); fed = FT.length > 0; before = SWB() ? await SWB().snap() : null; return [...FT, ...cs]; },
+      same: () => list.map((mv) => ['load:' + mv.b.id + ':' + mv.ship.id + ':' + Object.keys(mv.items).map((p) => p + 'x' + Math.floor(mv.items[p])).join(','), K().nm(mv.b) + ' → ' + mv.ship.name + ' was sent']).concat(fed ? [SD.fedKey(SS.crew)] : []),
+      sent: (hash) => sent(cs, before, hash)
+    });
+  }
   async function send() {
+    if (window.__YICBETA || /[?&]beta=1\b/.test(location.search)) return sendShared();
     const k = K();
     if (!k.isOwner() || !SS.F) return;
     const ws = k.wallets();
@@ -307,12 +330,7 @@
       else if (w.account && typeof w.account.execute === 'function') res = await w.account.execute([...FT, ...cs].map((c) => ({ contractAddress: c.contract_address, entrypoint: c.entry_point, calldata: c.calldata })));
       else throw new Error('This wallet cannot send transactions from a web page.');
       const hsh = res && (res.transaction_hash || res.transactionHash);
-      if (SWB()) SWB().watchDeliveries('load', cs, swBefore, hsh); // 📡 keep checking the game (LIVE 2 Dec 2026)
-      SS.sentAt = Date.now(); SS.busy = false;
-      SS.msg = '✓ Sent to the game. ' + (hsh ? `Transaction <a href="https://voyager.online/tx/${k.esc(hsh)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${k.esc(String(hsh).slice(0, 10))}…</a>. ` : '') + 'Finish the moves in the game with Finish All Ready Items – then the ship is yours to fly to ' + k.esc(k.S.rock) + '.' +
-        crewLink(k.crews(SS.src).find((c) => c.id === SS.crew), k.esc); // Mark, 9 Nov: which crew to finish with
-      SS.msgErr = false; render(host, cur);
-      setTimeout(() => { k.loadDeliveries().then(k.render); }, 150000);
+      sent(cs, swBefore, hsh);
     } catch (e) {
       const t = String((e && e.message) || e || '');
       SS.busy = false; render(host, cur);

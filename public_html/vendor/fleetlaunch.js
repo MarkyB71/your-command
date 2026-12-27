@@ -22,11 +22,12 @@
   const busyFor = (c) => Math.max(0, ((c && c.Crew && c.Crew.readyAt) || 0) - Date.now() / 1000);
   const onLot = (s) => /^Lot #/.test(s.place || '');
 
+  const BETA = () => !!window.__YICBETA || /[?&]beta=1\b/.test(location.search);
   // ships docked on a rock (not in flight, not in orbit)
   function docked() {
     const d = K().D() || {};
     const pend = SWB() ? SWB().pending('launch') : new Set();
-    return (d.ships || []).filter((s) => s.sst === 'd' && s.dId && !pend.has('s' + s.id)).map((s) => ({ s, rock: astName(s.dId), c: crewOn(s.id) }));
+    return (d.ships || []).filter((s) => s.sst === 'd' && s.dId && !pend.has('s' + s.id) && !(BETA() && window.YICSEND.wasSent(upKey(s), 'launch'))).map((s) => ({ s, rock: astName(s.dId), c: crewOn(s.id) }));
   }
 
   // 📡 shared 'Sent – watching the game' (vendor/sentwatch.js) – LIVE 2 Dec 2026 (tested on ?beta=1)
@@ -36,11 +37,12 @@
     host = el;
     if (!k) { el.innerHTML = ''; return; }
     const esc = k.esc, all = docked();
+    const note = () => (BETA() && FL.msg ? `<div class="hint" style="margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${FL.msgErr ? '#ff4d4d88' : '#8fe3ff55'}">${FL.msg}</div>` : ''); // the ✓ Sent line, when there's no Approve box to hold it
     let h = (SWB() ? SWB().card('launch') : '') + `<div class="card"><h2><span class="n">🚀</span>Launch a fleet</h2>
 <div class="hint" style="margin:0 0 8px">Sends several ships on the same rock up into orbit, in one approval. Each ship needs its commanding crew on board – that crew flies it.</div>
 <style>#dk-ov .fl-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}#dk-ov .fl-card{display:flex;flex-direction:column;gap:3px;text-align:left;padding:8px 10px;border-radius:8px;border:1px solid #ffb03b55;background:#ffffff08;color:var(--ink);cursor:pointer;font:inherit;position:relative}#dk-ov .fl-card.on{border-color:#ffb03b;box-shadow:0 0 0 1px #ffb03b inset,0 0 10px #ffb03b55;background:#2a1d08}#dk-ov .fl-card:disabled{opacity:.5;cursor:default}#dk-ov .fl-card .fl-img{width:100%;height:80px;object-fit:contain;background:#000;border-radius:6px;margin-bottom:4px}#dk-ov .fl-card .fl-n{position:absolute;top:6px;right:8px;background:#ffb03b;color:#1a1206;border-radius:10px;padding:0 7px;font-weight:700}</style>`;
     const rocks = [...new Set(all.map((x) => x.rock))].sort();
-    if (!rocks.length) { (el.innerHTML = h + '<div class="src">None of your ships is docked on a rock right now.</div></div>'); if (SWB()) SWB().wire(el, 'launch'); return; }
+    if (!rocks.length) { (el.innerHTML = h + note() + '<div class="src">None of your ships is docked on a rock right now.</div></div>'); if (SWB()) SWB().wire(el, 'launch'); return; }
     if (!rocks.includes(FL.rock)) { FL.rock = rocks[0]; FL.fl = []; }
     const rock = FL.rock, sl = all.filter((x) => x.rock === rock).sort((a, b) => a.s.name.localeCompare(b.s.name));
     if (FL.init !== rock) { FL.init = rock; FL.fl = sl.filter((x) => x.c).map((x) => x.s.id); }
@@ -53,7 +55,7 @@
 <div class="fl-cards">${sl.map((x) => { const s = x.s, i = FL.fl.indexOf(s.id), b = busyFor(x.c);
       return `<button type="button" class="fl-card${i >= 0 ? ' on' : ''}" data-flship="${s.id}"${x.c ? '' : ' disabled'}>${i >= 0 ? `<span class="fl-n">✓</span>` : ''}<img src="shipimg.php?t=${s.st}&v=${s.sv || 1}&s=1" alt="" loading="lazy" class="fl-img" data-hide><b>${esc(s.name)}</b><span class="src">${esc(s.type)} · ${esc(s.place || '')}</span><span class="src">${x.c ? '👥 ' + esc(crewName(x.c)) + (b > 0 ? ' <span style="color:var(--amber)">– busy for ' + Math.ceil(b / 60) + ' min</span>' : '') : '<span style="color:var(--amber)">Commanding crew ' + esc(cmdName(s)) + ' not on board</span>'}</span><span class="src">⛽ ${window.YICwt((s.prop || 0) * 1000)}</span></button>`; }).join('')}</div>`;
     const ships = FL.fl.map((id) => sl.find((x) => x.s.id === id));
-    if (!ships.length) { (el.innerHTML = h + '<div class="hint" style="margin-top:10px">Tick at least one ship with its commanding crew on board.</div></div>'); if (SWB()) SWB().wire(el, 'launch'); wire(el); return; }
+    if (!ships.length) { (el.innerHTML = h + note() + '<div class="hint" style="margin-top:10px">Tick at least one ship with its commanding crew on board.</div></div>'); if (SWB()) SWB().wire(el, 'launch'); wire(el); return; }
     // 3 how
     const anyPort = ships.some((x) => !onLot(x.s)), anyLot = ships.some((x) => onLot(x.s));
     h += `<div class="src" style="margin:12px 0 6px"><b>3 · How</b></div>` +
@@ -83,10 +85,9 @@
 
   const say = (html, err) => { FL.msg = html; FL.msgErr = !!err; const e = document.getElementById('fl-msg'); if (e) { e.style.display = 'block'; e.innerHTML = html; e.style.color = err ? '#ffb3ae' : 'var(--ink)'; e.style.borderColor = err ? '#ff4d4d88' : '#8fe3ff55'; } };
   function calls(c) {
-    const k = K();
     return c.L.map((x) => {
       const data = [6, x.s.id, x.powered ? 1 : 0, 1, x.c.id];
-      return { contract_address: k.DISPATCHER, entry_point: 'run_system', calldata: [k.short('UndockShip'), k.hex(data.length), ...data.map(k.hex)] };
+      return window.YICSEND.act('UndockShip', data);
     });
   }
   function checks(c) {
@@ -101,7 +102,33 @@
     });
     return [...new Set(errs)];
   }
+  // once the wallet has sent it
+  function sent(c, hsh) {
+    FL.sentAt = Date.now(); FL.busy = false;
+    if (SWB()) { // 📡 keep checking the game until each ship shows as launched (LIVE 2 Dec 2026)
+      const SW = SWB();
+      SW.watch('launch', c.L.map((x) => ({ key: 's' + x.s.id, label: x.s.name + ' – up into orbit' })), async () => {
+        await SW.freshGame();
+        const d = K().D() || {}, seen = new Set();
+        c.L.forEach((x) => { const s = (d.ships || []).find((q) => q.id === x.s.id); if (s && s.sst !== 'd') seen.add('s' + x.s.id); });
+        return seen;
+      }, hsh);
+    }
+    FL.msg = '✓ Sent to the game. ' + window.YICSEND.txLink(hsh) + 'Spaceport launches may wait in the spaceport queue first. Press ↻ Check the game again in a minute to see them in orbit.';
+    FL.msgErr = false; FL.fl = []; render(host);
+  }
+  // 📤 SHARED SEND (Mark, 27 Dec 2026 – ?beta=1 only): through vendor/send.js like the other Hub tools
+  const upKey = (s) => 'launch:' + s.id;
+  function sendShared() {
+    const c = FL.cur;
+    if (!K().isOwner() || !c || !c.L.length) return;
+    window.YICSEND.run(FL, () => render(host), {
+      kind: 'launch', say, build: () => calls(c), check: () => checks(c),
+      same: () => c.L.map((x) => [upKey(x.s), x.s.name + ' was launched']), sent: (hash) => sent(c, hash)
+    });
+  }
   async function send() {
+    if (BETA()) return sendShared();
     const k = K(), c = FL.cur;
     if (!k.isOwner() || !c || !c.L.length) return;
     const ws = k.wallets();
@@ -121,18 +148,7 @@
       else if (w.account && typeof w.account.execute === 'function') res = await w.account.execute(cs.map((q) => ({ contractAddress: q.contract_address, entrypoint: q.entry_point, calldata: q.calldata })));
       else throw new Error('This wallet cannot send transactions from a web page.');
       const hsh = res && (res.transaction_hash || res.transactionHash);
-      FL.sentAt = Date.now(); FL.busy = false;
-      if (SWB()) { // 📡 keep checking the game until each ship shows as launched (LIVE 2 Dec 2026)
-        const SW = SWB();
-        SW.watch('launch', c.L.map((x) => ({ key: 's' + x.s.id, label: x.s.name + ' – up into orbit' })), async () => {
-          await SW.freshGame();
-          const d = K().D() || {}, seen = new Set();
-          c.L.forEach((x) => { const s = (d.ships || []).find((q) => q.id === x.s.id); if (s && s.sst !== 'd') seen.add('s' + x.s.id); });
-          return seen;
-        }, hsh);
-      }
-      FL.msg = '✓ Sent to the game. ' + (hsh ? `Transaction <a href="https://voyager.online/tx/${k.esc(hsh)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${k.esc(String(hsh).slice(0, 10))}…</a>. ` : '') + 'Spaceport launches may wait in the spaceport queue first. Press ↻ Check the game again in a minute to see them in orbit.';
-      FL.msgErr = false; FL.fl = []; render(host);
+      sent(c, hsh);
     } catch (e) {
       const t = String((e && e.message) || e || '');
       FL.busy = false; render(host);
