@@ -507,6 +507,7 @@ ${R.map(route).join('')}
       // to finish) plus anything still arriving. Finished ones are already in the storage, so no longer counted twice. (LIVE 9 Nov 2026, tested on ?beta=1 – Mark)
       const src = (j.pending || []).filter((r) => r[1] === 4).concat(j.transit || []);
       src.forEach((r) => { if ((![2, 4].includes(r[1])) || r[4][0] !== 5) return; (inc[r[4][1]] = inc[r[4][1]] || []).push(...r[5]); list.push(r); });
+      S.shipInc = src.filter((r) => [2, 4].includes(r[1]) && r[4][0] === 6); // the ones going to a ship (Fuel a fleet)
       S.inc = inc; S.incList = list; S.incErr = j.err || null;
     } catch (e) { S.incErr = 'Deliveries on their way could not be loaded.'; }
   }

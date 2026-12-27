@@ -23,7 +23,16 @@
   const uKg = (u) => u * uG() / 1000;
   const have = (b) => ((K().inv(b) || { contents: [] }).contents.filter((c) => c.product === PROP).reduce((t, c) => t + c.amount, 0));
   const astName = (id) => { const Y = window.YIC || {}, D = Y.D || {}; const a = (Y.asts || []).find((x) => x.id === id) || (D.owned || []).find((x) => x.id === id); return a ? (a.name || (a.Name && a.Name.name)) : ('Asteroid #' + id); };
-  const roomU = (s) => Math.max(0, Math.floor((TANK[s.st] - (s.prop || 0) * 1e6) / uG()));
+  const BETA = () => !!window.__YICBETA || /[?&]beta=1\b/.test(location.search);
+  // ⏳ ONITSWAY (Mark, 27 Dec 2026 – ?beta=1 only): "does not seem right that it shows fuel 2 ships when it then gives the reason". A ship
+  // that has just been fuelled isn't offered again: propellant on its way to it, or arrived but not finished in the game, takes up
+  // room in its tank, and until the game shows that delivery the ship is left out (fuelKey = what the shared send remembers)
+  const fuelKey = (s) => 'fuel:' + s.id + ':' + (s.prop || 0);
+  const coming = (s) => { const l = BETA() ? (K().S.shipInc || []).filter((d) => d[4][1] === s.id) : [], n = l.reduce((t, d) => t + d[5].reduce((u, c) => u + (c[0] === PROP ? c[1] : 0), 0), 0);
+    return n ? { n, t: Math.max(...l.map((d) => d[2] || 0)) } : BETA() && window.YICSEND.wasSent(fuelKey(s), 'fuelfleet') ? { n: 0 } : null; };
+  const roomU = (s) => { const w = coming(s); return w && !w.n ? 0 : Math.max(0, Math.floor((TANK[s.st] - (s.prop || 0) * 1e6) / uG()) - (w ? w.n : 0)); };
+  const comeTxt = (s) => { const w = coming(s); if (!w) return ''; if (!w.n) return '⏳ just fuelled – waiting for the game';
+    return kgTxt(uKg(w.n)) + (w.t * 1000 <= Date.now() ? ' arrived – finish it in the game' : ' on its way – here ' + new Date(w.t * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })); };
   const pcOf = (s) => Math.round(Math.min(1, ((s.prop || 0) * 1e6) / TANK[s.st]) * 100);
 
   // ships parked on a rock (not in flight / orbit)
@@ -89,9 +98,9 @@
     h += `<div class="src" style="margin:12px 0 6px"><b>2 · Ships</b> <span class="src">– tick the ships to fuel; the number is the order they're filled in</span></div>
 <div class="row" style="gap:8px;margin-bottom:6px"><button type="button" class="dk-shipbtn" data-ffall="1" style="cursor:pointer">Tick all</button><button type="button" class="dk-shipbtn" data-ffall="0" style="cursor:pointer">Untick all</button></div>
 <div class="ff-cards">${sl.map((x) => { const s = x.s, r = roomU(s), i = FF.fl.indexOf(s.id), p = pcOf(s);
-      return `<button type="button" class="ff-card${i >= 0 ? ' on' : ''}${r > 0 ? '' : ' full'}" data-ffship="${s.id}"${r > 0 ? '' : ' disabled'}>${i >= 0 ? `<span class="ff-n">${i + 1}</span>` : ''}<img src="shipimg.php?t=${s.st}&v=${s.sv || 1}&s=1" alt="" loading="lazy" class="ff-img" data-hide><b>${esc(s.name)}</b><span class="src">${esc(s.type)}</span><span class="sl-bar" style="width:100%"><i style="width:${p}%;background:${p > 50 ? '#57ff65' : p >= 25 ? '#ffd94f' : '#e0282e'}"></i></span><span class="src">⛽ ${p}% · ${r > 0 ? 'room for ' + kgTxt(uKg(r)) : 'full'}</span></button>`; }).join('')}</div>`;
+      return `<button type="button" class="ff-card${i >= 0 ? ' on' : ''}${r > 0 ? '' : ' full'}" data-ffship="${s.id}"${r > 0 ? '' : ' disabled'}>${i >= 0 ? `<span class="ff-n">${i + 1}</span>` : ''}<img src="shipimg.php?t=${s.st}&v=${s.sv || 1}&s=1" alt="" loading="lazy" class="ff-img" data-hide><b>${esc(s.name)}</b><span class="src">${esc(s.type)}</span><span class="sl-bar" style="width:100%"><i style="width:${p}%;background:${p > 50 ? '#57ff65' : p >= 25 ? '#ffd94f' : '#e0282e'}"></i></span><span class="src">⛽ ${p}% · ${r > 0 ? 'room for ' + kgTxt(uKg(r)) : comeTxt(s) ? 'nothing to add' : 'full'}</span>${comeTxt(s) ? `<span class="src" style="color:var(--amber)">${comeTxt(s)}</span>` : ''}</button>`; }).join('')}</div>`;
     const ships = FF.fl.map((id) => sl.find((x) => x.s.id === id).s);
-    if (!ships.length) { el.innerHTML = h + '<div class="hint" style="margin-top:10px">Tick at least one ship.</div></div>'; wire(el); return; }
+    if (!ships.length) { el.innerHTML = h + (BETA() && FF.msg ? `<div class="hint" style="margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${FF.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${FF.msgErr ? '#ffb3ae' : 'var(--ink)'}">${FF.msg}</div>` : '') + `<div class="hint" style="margin-top:10px">${sl.some((x) => roomU(x.s) > 0) ? 'Tick at least one ship.' : 'No ship here needs fuel right now.'}</div></div>`; wire(el); return; }
     // 3 storage – all ticked, nearest first, arrows to change the order
     const src = stores(rock, ships[0]), use = src.filter((z) => !FF.off[z.b.id]);
     h += `<div class="src" style="margin:12px 0 6px"><b>3 · Propellant from</b> <span class="src">– used from the top down; untick any you want to keep</span></div>`;
@@ -187,11 +196,11 @@
         return [...FT, ...cs];
       },
       // a ship can be fuelled again once the game shows its tank has changed
-      same: () => [...new Set(c.M.map((m) => m.x))].map((x) => ['fuel:' + x.id + ':' + (x.prop || 0), x.name + ' was fuelled']).concat(fed ? [SD.fedKey(FF.crew)] : [])
+      same: () => [...new Set(c.M.map((m) => m.x))].map((x) => [fuelKey(x), x.name + ' was fuelled']).concat(fed ? [SD.fedKey(FF.crew)] : [])
     }).then((r) => { FF.busy = false; if (r.ok) sent(c, cs, before, r.hash); else render(host); });
   }
   async function send() {
-    if (window.__YICBETA || /[?&]beta=1\b/.test(location.search)) return sendShared();
+    if (BETA()) return sendShared();
     const k = K(), c = FF.cur;
     if (!k.isOwner() || !c || !c.M.length) return;
     const ws = k.wallets();
