@@ -11,8 +11,10 @@
      ReceiveDelivery(delivery, crew)                → [9, delivery, 1, crew]        sent (status 4), arrival time passed
      SampleDepositFinish(deposit, crew)             → [7, deposit, 1, crew]         core sample being taken, time passed
      TransitBetweenFinish(crew)                     → [1, crew]                      ship / escape module arrived
+     AssembleShipFinish(yard, slot, port, crew)     → [5, building, slot, 5, spaceport, 1, crew]  ship built in a shipyard  (?beta=1)
+     ScanSurfaceFinish / ScanResourcesFinish(rock, crew) → [3, asteroid, 1, crew]   scan of a rock finished            (?beta=1)
    Crew used: the crew that controls the building (deliveries: the destination's, else the sender's; arrivals: the crew
-   on board – the game needs that one; samples: the sample's crew). Mark: any crew can finish the others. Surface and resource scans are left to the game.
+   on board – the game needs that one; samples: the sample's crew). Mark: any crew can finish the others.
    One refused call fails the whole approval, so: game data must be under 30 minutes old, items finished from here are
    left out until the game catches up, and samples are read fresh just before the wallet opens.
    Nothing is sent until the player presses Approve AND approves in the wallet.
@@ -38,6 +40,31 @@
       .catch((e) => { F.samp = F.samp || []; F.err = 'Couldn’t read your core samples: ' + ((e && e.message) || e); })
       .finally(() => { F.loading = null; });
     return F.loading;
+  }
+
+  // 🚢 SHIPSCAN (Mark, 27 Dec 2026 – ?beta=1 only): ships finished in a shipyard, and finished surface / resource scans. Checked against real
+  // transactions and asked the game: any crew of the owner is accepted, wherever it is. A finished ship has to be put somewhere – it goes
+  // to the player's own spaceport on that rock with the fewest ships (50 at most); with none, it's left for the game (F.noPort).
+  const isBeta = () => !!window.__YICBETA || /[?&]beta=1/.test(location.search);
+  function ready2(add, t) {
+    const k = K(), d = k.D() || {}, crew = ((d.crewList || []).find((c) => (c.roster || []).length) || {}).id || 0, mine = (id) => (d.crewList || []).some((c) => c.id === id && (c.roster || []).length);
+    const into = {}; F.noPort = [];
+    k.allB().forEach((b) => (b.DryDocks || []).forEach((x) => {
+      if (x.status !== 1 || !x.finishTime || x.finishTime > t) return;
+      const sh = (d.ships || []).find((s) => s.id === (x.outputShip || {}).id), what = '🚢 ' + (sh ? sh.type + (sh.name && sh.name !== sh.type ? ' “' + sh.name + '”' : '') : 'New ship') + ' built', rock = k.rockOf(b);
+      const n = (p) => ((p.Dock || {}).dockedShips || 0) + (into[p.id] || 0);
+      const port = k.allB().filter((p) => p.Building.buildingType === 7 && k.rockOf(p) === rock && n(p) < 50).sort((p, q) => n(p) - n(q))[0];
+      if (!port) { F.noPort.push(what + ' in ' + k.nm(b) + ' on ' + rock); return; }
+      into[port.id] = (into[port.id] || 0) + 1;
+      const c = mine(ctrl(b)) ? ctrl(b) : crew;
+      add({ key: 'y' + b.id + '_' + x.slot + jobKey(x), crew: c, sys: 'AssembleShipFinish', data: [5, b.id, x.slot, 5, port.id, 1, c], what, where: rock + ' · ' + k.nm(b) + ' → ' + k.nm(port) });
+    }));
+    (d.owned || []).forEach((a) => {
+      const C = a.Celestial || {}, surf = C.scanStatus === 1;
+      if ((!surf && C.scanStatus !== 3) || !C.scanFinishTime || C.scanFinishTime > t) return;
+      const own = ((a.Control || {}).controller || {}).id, c = mine(own) ? own : crew;
+      add({ key: 'r' + a.id + jobKey({ finishTime: C.scanFinishTime }), crew: c, sys: surf ? 'ScanSurfaceFinish' : 'ScanResourcesFinish', data: [3, a.id, 1, c], what: surf ? '🔭 Surface scan' : '🔭 Resource scan', where: k.astName(a.id) });
+    });
   }
 
   // every ready item: { key, crew, sys, data, what, where }
@@ -70,6 +97,7 @@
         add({ key: 'e' + b.id + '_' + x.slot + jobKey(x), crew: c, sys: 'ExtractResourceFinish', data: [5, b.id, x.slot, 1, c], what: '⛏ ' + (x.outputProduct ? k.pname(x.outputProduct) : 'Extraction') + (x.yield ? ' ' + k.amt(x.outputProduct, x.yield) : ''), where: where(b) });
       });
     });
+    F.noPort = []; if (isBeta()) ready2(add, t);
     // deliveries: [id, status, finishTime, [label, id, ast, mine], [label, id, ast, mine], contents]
     const byB = (id) => k.allB().find((b) => b.id === id);
     const shipCrew = (id) => ((d.ships || []).find((s) => s.id === id) || {}).crewId || 0;
@@ -123,7 +151,8 @@
     const ids = Object.keys(by).map(Number).sort((a, b) => (hasArr(b) - hasArr(a)) || crewNm(a).localeCompare(crewNm(b)));
     const picked = all.filter((o) => F.pick[o.key]);
     let h = `<div class="card"><h2><span class="n">✅</span>Finish all ready items – every crew</h2>` +
-      '<div class="src">The same as the game’s <b>Finish All Ready Items</b>, but for all your crews at once, in one approval: processes, extractions, construction, deliveries, core samples and arrivals.</div>' +
+      '<div class="src">The same as the game’s <b>Finish All Ready Items</b>, but for all your crews at once, in one approval: processes, extractions, construction, deliveries, core samples' + (isBeta() ? ', arrivals, new ships and asteroid scans' : ' and arrivals') + '.</div>' +
+      (F.noPort || []).map((x) => `<div class="src" style="color:var(--amber);margin-top:8px">⚠ ${esc(x)} – finish it in the game: you have no spaceport with room there, so you’ll need to pick where it goes.</div>`).join('') +
       (F.err ? `<div class="src" style="color:var(--red);margin-top:8px">${esc(F.err)}</div>` : '') + '</div>';
     if (!all.length) h += '<div class="card"><div class="src"><span class="ok">✓ Nothing ready to finish.</span> Press ↻ Check the game again if you think there should be.</div></div>';
     else {

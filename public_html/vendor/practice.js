@@ -32,6 +32,8 @@
       case 'ResupplyFood': return '🍽 Feed ' + crw(a[5]) + ' ' + amt(129, a[3]) + ' from ' + bld(a[1]);
       case 'ExtractResourceFinish': return '✓ Collect from ' + bld(a[1]) + by(a[4]);
       case 'ConstructionFinish': return '🏗 Finish building ' + bld(a[1]) + by(a[3]);
+      case 'AssembleShipFinish': return '🚢 Collect the new ship from ' + bld(a[1]) + ' into ' + bld(a[4]) + by(a[6]);
+      case 'ScanSurfaceFinish': case 'ScanResourcesFinish': return '🔭 Finish the ' + (sys === 'ScanSurfaceFinish' ? 'surface' : 'resource') + ' scan of ' + ast(a[1]) + by(a[3]);
       case 'SampleDepositStart': return '🧪 Core sample for ' + k.pname(a[2]) + ' on lot ' + Math.floor(a[1] / 4294967296) + ', drill from ' + at(a[3], a[4], a[5]) + by(a[7]);
       case 'SampleDepositFinish': return '🧪 Finish core sample #' + a[1] + by(a[3]);
       case 'TransitBetweenFinish': return '🚀 Arrive' + by(a[1]);
