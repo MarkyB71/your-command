@@ -104,8 +104,8 @@
     const endCrew = (e) => (e[0] === 5 ? ctrl(byB(e[1])) : e[0] === 6 ? shipCrew(e[1]) : 0);
     const endNm = (e) => (e[0] === 5 && byB(e[1]) ? k.nm(byB(e[1])) : e[0] === 6 ? (((d.ships || []).find((s) => s.id === e[1]) || {}).name || 'a ship') : 'elsewhere');
     // SHIPDEL (Mark, 27 Dec 2026 – LIVE, tested on ?beta=1): deliveries to a ship (propellant for its tank, cargo for its hold) were never listed here.
-    // The ship's own crew finishes it when it's on that rock, else the best of your crews there (as the game does for the crew that sent it)
-    const shipEnd = (r) => { const own = endCrew(r[4]), b = byB(r[3][1]), l = b ? k.crews(k.rockOf(b)) : []; return (l.find((x) => x.id === own) || l[0] || { id: own }).id; };
+    // Ship to ship too, also when the receiving ship has no crew (27 Dec). The ship's own crew finishes it when it's on that rock, else the best of your crews there (as the game does for the crew that sent it)
+    const shipEnd = (r) => { const own = endCrew(r[4]), rock = r[4][2] || r[3][2], l = rock ? k.crews(k.astName(rock)) : []; return (l.find((x) => x.id === own) || l[0] || { id: own }).id; };
     (k.S.incList || []).concat(k.S.shipInc || []).forEach((r) => {
       if (r[1] !== 4 || !r[2] || r[2] > t) return;
       const c = r[4][0] === 6 ? shipEnd(r) : (r[4][3] && endCrew(r[4])) || (r[3][3] && endCrew(r[3])) || 0;

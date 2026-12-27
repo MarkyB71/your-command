@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 27 Dec 2026 – ✅ Finish all now lists goods moved from one ship to another when the receiving ship has no crew.
+
 ## 27 Dec 2026 – 🧪 Core samples: the first time you open it no longer freezes the page for several seconds while it works out what each lot holds.
 
 ## 27 Dec 2026 – 🗄 Picking a store now works the same in every Hub tool: each one shows how full it is, how full it would be afterwards where that's known, and says if the goods won't all fit. ⛏ Mining's table now fits the screen, and "All go into" lists the stores under their asteroids.
