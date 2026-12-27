@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 27 Dec 2026 – 🔁 Use every refinery now gives each job to the crew that gets it done soonest, and its times count each crew's skills, habitat, food and queue. Also fixed across Production: a crew without the right skills works at half speed, so the game allows it a shorter job – a very long job is now cut to what that crew can take, instead of the whole approval being refused.
+
 ## 27 Dec 2026 – 🔁 Use every refinery (Hub › Production › Make on this rock): save the processes you always run on a rock, then start them in every free building with one approval – as much as your stock, the store's room and the game allow. What your production plans still need is left alone.
 
 ## 27 Dec 2026 – 🚀 Launch a fleet, Send a fleet, Fuel a ship and Load a ship now send the same way as the other Hub tools: the same thing can't be sent twice in 15 minutes, even after a reload. Fuel a ship also counts propellant already on its way to the ship.

@@ -480,6 +480,7 @@
     const pick = (x) => { const v = P.noStart[plan.id + ':' + x.i]; return v === undefined ? !x.part && !x.keep : !v; }; // a part start (PARTRUN) is unticked until chosen
     const ready = ss.filter((x) => x.start && pick(x)).map((x) => Object.assign(x.start, { crew: P.runner }));
     S.rock = plan.rock; S.calls = []; S.feedCalls = []; S.feed = false; S.mover = P.runner; S.moverObj = runner;
+    ready.forEach((x) => k.capRuns(x, k.crewRate(runner, k.FBT[x.r.type]))); // CREWRATE: no more than the game lets this crew run
     S.startList = ready;
     S.finList = ss.fin || []; const nFin = S.finList.length; // FINSTART
     S.accList = (ss.acc || []).filter((a) => a.on); const nAcc = S.accList.length; S.accMsg = true; // ACCEPT
@@ -833,12 +834,10 @@
     // TWO CREWS (Mark, 9 Nov): the best crew on the rock for the moves (free transport distance, then speed), and the
     // best for running the processes (the plan's main building type: Refinery = refining time, Factory / Shipyard =
     // manufacturing time, Bioreactor = reaction time – SDK Crewmate ability 8 / 9 / 10). Ready crews first; both can change.
-    const cl = k.crews(), y = window.YIC || {}, cm = (k.D() && k.D().crewmates) || {};
-    const roster = (c) => (((k.D() && k.D().crewList) || []).find((x) => x.id === c.id) || {}).roster || [];
-    const ABIL = { 3: 8, 4: 10, 5: 9, 6: 9 };
+    const cl = k.crews();
     const tByType = {}; W.steps.forEach((st) => { const bt = k.FBT[st.r.type]; tByType[bt] = (tByType[bt] || 0) + (k.procSecs(st.r.name, st.runs) || 1); });
     const mainBt = +(Object.keys(tByType).sort((a, b) => tByType[b] - tByType[a])[0] || 3);
-    const pBonus = (c) => { let m = 1; try { m = y.crewMult(ABIL[mainBt], roster(c).map((id) => cm[id]).filter(Boolean)); } catch (e) {} return m * c.fm; };
+    const pBonus = (c) => k.crewRate(c, mainBt);
     const { moves, short } = calcMoves(W, ST, mat);
     // moves crew (Mark, 9 Nov): ranked by the real trip times of THIS plan's moves – free distance and speed
     // (Logistician +5% surface transport speed is in the speed bonus) both count; ready crews first
@@ -867,7 +866,7 @@
       if (!st.to) { wait.push([i, st, 'no storage for its outputs']); return; }
       if (!k.PID[st.r.name]) { wait.push([i, st, 'can’t be started from here']); return; }
       const one = { r: st.r, runs: st.runs }; // game's max process time (dock.js capRuns, Mark 13 Nov)
-      if (k.capRuns && !k.capRuns(one)) { wait.push([i, st, 'one run takes longer than the game allows']); return; }
+      if (!k.capRuns(one, k.crewRate(runner, bt))) { wait.push([i, st, 'one run takes longer than the game allows']); return; }
       used.add(b.id);
       Object.keys(st.r.inp).forEach((ip) => { pool[ip] -= st.r.inp[ip] * one.runs; });
       ready.push({ i, b, slot: k.freeSlot(b), r: st.r, p: st.p, runs: one.runs, capTxt: one.capTxt, from: org, to: st.to, crew: P.runner || S.mover });
@@ -900,7 +899,7 @@
     // a process starts once the earlier processes that make its inputs have finished (moves taken as quick) and a
     // building of its type is free (busy ones counted from when they finish). Real time = game time ÷ 24.
     const now = Date.now() / 1000;
-    const bonusFor = (bt) => { let m = 1; try { m = y.crewMult(ABIL[bt], roster(runner || {}).map((id) => cm[id]).filter(Boolean)); } catch (e) {} return Math.max(0.1, m * ((runner && runner.fm) || 1)); };
+    const bonusFor = (bt) => k.crewRate(runner, bt);
     const bFree = {}; k.onRock().filter((b) => k.BTN[b.Building.buildingType]).forEach((b) => {
       const fin = (b.Processors || []).filter((x) => x.status === 1).map((x) => x.finishTime || now);
       bFree[b.id] = k.freeSlot(b) ? now : Math.max(now, fin.length ? Math.min(...fin) : now);

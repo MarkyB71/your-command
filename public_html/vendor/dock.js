@@ -316,8 +316,14 @@ ${R.map(route).join('')}
   // whose processing time is over SDK Process.MAX_PROCESS_TIME (63,072,000 in-game s). Counted without crew bonuses, so
   // the cap is on the safe side. Bigger jobs start this many runs now and the rest when it finishes.
   const MAXPT = 63072000;
-  const maxRuns = (name) => { const t = PT[name]; return t && t[1] > 0 ? Math.floor((MAXPT - (t[0] || 0)) / t[1]) : Infinity; }; // setup time counts too (Mark, 15 Nov: 2 Natural Flavorings runs + setup failed E6049)
-  const capRuns = (c) => { const mx = maxRuns(c.r.name); if (mx < 1) return false; if (c.runs > mx) { c.capTxt = 'game limit: ' + mx.toLocaleString('en-GB') + ' of ' + Math.ceil(c.runs).toLocaleString('en-GB') + ' runs now – start the rest when it finishes'; c.runs = mx; } return true; };
+  // CREWRATE (Mark's 12 refineries, 27 Dec 2026): the limit is on the REAL time with that crew – asked the game itself: a crew with nobody of
+  // the right class works at half speed, so it gets half the runs, hungry ones less still (E6049 otherwise). Food drops as we go, so 0.5% is left spare.
+  const ABIL = { 3: 8, 4: 10, 5: 9, 6: 9 }; // Refinery, Bioreactor, Factory, Shipyard → SDK Crewmate ability
+  const crewRate = (c, bt) => { const d = D() || {}, cm = d.crewmates || {}, z = c && (d.crewList || []).find((x) => x.id === c.id); if (!z) return 1;
+    let m = 1; try { m = Y().crewMult(ABIL[bt], (z.roster || []).map((id) => cm[id]).filter(Boolean)); } catch (e) {} return Math.max(0.1, m * Y().habEff(z) * (c.fm || 1)); }; // habEff: up to +20% living in a habitat (CBNF has no 8, 9 or 10)
+  const maxRuns = (name, rate) => { const t = PT[name]; return t && t[1] > 0 ? Math.floor((MAXPT * (rate || 1) * (rate ? 0.995 : 1) - (t[0] || 0)) / t[1]) : Infinity; }; // setup time counts too (Mark, 15 Nov: 2 Natural Flavorings runs + setup failed E6049)
+  // rate = crewRate(crew, building type); left out = a crew at normal speed
+  const capRuns = (c, rate) => { const mx = maxRuns(c.r.name, rate); if (mx < 1) return false; if (c.runs > mx) { c.capTxt = 'game limit' + (rate && rate < 0.995 ? ' with this crew' : '') + ': ' + mx.toLocaleString('en-GB') + ' of ' + Math.ceil(c.runs).toLocaleString('en-GB') + ' runs now – start the rest when it finishes'; c.runs = mx; } return true; };
   // the best building of a type on the rock: free first, then nearest to a ready crew
   function pickBld(bt) {
     const cl = crews(), rd = cl.filter((c) => !c.busy), use = rd.length ? rd : cl;
@@ -896,7 +902,7 @@ ${`<details class="dkp-fold"${window.YICplanOpen ? ' open' : ''} ontoggle="windo
         cand.forEach((c) => {
           if (!c.full) return;
           if (!c.now) { after.push(c); return; }
-          if (!capRuns(c)) { c.why = 'one run takes longer than the game allows for a single process'; wait.push(c); return; }
+          if (!capRuns(c, crewRate(S.moverObj, FBT[c.r.type]))) { c.why = 'one run takes longer than the game allows for a single process'; wait.push(c); return; }
           // Mark (9 Nov): processes that make a solid (Magnesium, Boric Acid, Ammonium Chloride, Nitric Acid…) were stuck
           // because their output was going to the tank farm where the next step's inputs wait. One output storage takes ALL
           // of a process's outputs, so pick the nearest storage that can take them all and has room (LIVE 9 Nov 2026)
@@ -1031,7 +1037,7 @@ ${`<details class="dkp-fold"${window.YICplanOpen ? ' open' : ''} ontoggle="windo
   // for vendor/shipload.js (test only) – the hub's own helpers, so both work the same way
   window.YICDOCK = { S, D, esc, nm, inv, isStore, rockOf, allB, pname, amt, grams, bulk, tonnes, astId, lotOf, kmBetween, tripSecs, tripTxt, kmTxt, crews, crewReady,
     holds: (b, p) => holds(b, p), recipes: () => R || [], mv: () => MV, render: () => render(), loadDeliveries: () => loadDeliveries(), wallets, account, sameAddr, isOwner, hex, short, DISPATCHER, SLOT, TANK, BTN, FBT,
-    canMine, onRock, procB, freeSlot, busyTxt, rocks, procSecs, capRuns, incoming, GLk, TANKOK, CAP,
+    canMine, onRock, procB, freeSlot, busyTxt, rocks, procSecs, crewRate, capRuns, incoming, GLk, TANKOK, CAP,
     approve: () => approve(), PID, BATCHES };
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();

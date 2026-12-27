@@ -154,7 +154,7 @@
     // runs: fill the tank (never more than fits), no more than the inputs on the rock allow, and the game's max process time
     const wantRuns = Math.floor(units / r.out[PROP]), avail = canDo(r);
     const one = { r, runs: Math.min(wantRuns, avail) };
-    if (k.capRuns && one.runs > 0 && !k.capRuns(one)) one.runs = 0;
+    if (k.capRuns && one.runs > 0 && !k.capRuns(one, k.crewRate(k.crews(rock).find((q) => q.id === SF.crew), bt))) one.runs = 0;
     const runs = one.runs;
     // moves into the inputs store, nearest first
     const mv = {}, rows = [];

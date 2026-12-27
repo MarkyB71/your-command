@@ -7,12 +7,12 @@
    - the LAST process first (it uses up what's already made), then the one before it with the buildings left over;
    - a building takes its inputs from ONE store, so each start draws on the store that holds them (no moves);
    - what unfinished production plans still need stays where it is (YICPROD.planStock) unless the player unticks it;
-   - a crew takes a job only while its queue is under 24 hours; a job keeps it busy for an eighth of its time.
+   - each job goes to the crew that finishes it soonest (skills, food and queue counted); a crew takes a job only while its queue is under 24 hours.
    Sends through the Hub's own approve (dock.js S.startList). Works for any building type, not only refineries. */
 (function () {
   'use strict';
   if (!/[?&]dock=1\b/.test(location.search)) return;
-  const K = () => window.YICDOCK, JKEY = 'sk_busy_jobs', ABIL = { 3: 8, 4: 10, 5: 9, 6: 9 };
+  const K = () => window.YICDOCK, JKEY = 'sk_busy_jobs';
   const KB = { rock: '', procs: null, off: {}, crew: {}, all: false, find: '', setNm: '', setMsg: '', setTyped: '' };
   let host = null, _ss = null;
   const SS = () => (_ss = _ss || window.YICSETS.make({ key: 'yicBusySets', id: 'kb', st: KB, save: '💾 Save these processes', eg: 'Hydrogen on TRCS CMS', hint: 'Saves the rock, the processes, their order and where the goods go.' }));
@@ -44,13 +44,14 @@
   function work() {
     const k = K(), on = k.onRock(), stores = on.filter(k.isStore), ast = on[0] && on[0].Location ? k.astId(k.S.rock) : 0;
     const need = !KB.all && window.YICPROD.planStock ? window.YICPROD.planStock(KB.rock) : {}, keep = {};
+    const now = Date.now() / 1000, cl = k.crews(KB.rock), q = {}, rate = (c, bt) => k.crewRate(c, bt);
     const pool = {}, room = {};
     stores.forEach((s) => { const q = pool[s.id] = {}; room[s.id] = roomOf(s); ((k.inv(s) || { contents: [] }).contents).forEach((c) => { q[c.product] = (q[c.product] || 0) + c.amount; }); });
     // ---- how many runs each process could do, last one first, and out of which stores
     const L = KB.procs.map((x, i) => ({ x, i, r: recipe(x.name) })).filter((o) => o.r).reverse();
     L.forEach((o) => {
       const { r } = o, inp = Object.keys(r.inp); o.bt = k.FBT[r.type]; o.time = (n) => secs(r, n); o.one = perRun(r);
-      const cap = { r, runs: 1e15 }; o.max = k.capRuns(cap) ? cap.runs : 0;
+      const cap = { r, runs: 1e15 }, best = Math.max(0, ...cl.filter((c) => k.crewReady(c) - now <= 86400).map((c) => rate(c, o.bt))); o.max = k.capRuns(cap, best) ? cap.runs : 0;
       o.src = stores.map((s) => {
         const q = pool[s.id], free = (p) => Math.max(0, (q[p] || 0) - ((need[s.id] || {})[p] || 0));
         inp.forEach((p) => { const h = Math.min(q[p] || 0, (need[s.id] || {})[p] || 0); if (h > 0) (keep[s.id] = keep[s.id] || {})[p] = h; });
@@ -83,19 +84,21 @@
         for (let i = 0; i < z.n; i++) {
           const runs = Math.min(Math.floor(z.runs / z.n) + (i < z.runs % z.n ? 1 : 0), o.max, can); if (runs < 1) continue; can -= runs;
           const b = use.filter((y) => y.Building.buildingType === o.bt && !taken.has(y.id)).sort((y, w) => (k.kmBetween(k.lotOf(y), k.lotOf(z.s), ast) ?? 1e9) - (k.kmBetween(k.lotOf(w), k.lotOf(z.s), ast) ?? 1e9))[0]; if (!b) return;
-          taken.add(b.id); rows.push({ o, b, slot: k.freeSlot(b), r: o.r, p: o.x.p, runs, from: z.s, to: o.to, t: o.time(runs), capped: runs === o.max });
+          taken.add(b.id); rows.push({ o, b, slot: k.freeSlot(b), r: o.r, p: o.x.p, runs, from: z.s, to: o.to });
         }
       });
-      o.done = rows.filter((w) => w.o === o).reduce((t, w) => t + w.runs, 0);
     });
-    // ---- a crew each: free ones first, best at that kind of building; a crew can take another job while its queue is under 24 h
-    const now = Date.now() / 1000, cl = k.crews(KB.rock), Y = window.YIC || {}, d = k.D() || {}, q = {};
+    // ---- a crew for each: whoever gets it done soonest, counting the jobs already in their queue. A crew takes a job while its queue is
+    // under 24 h, works at its own speed (crewRate) and can only be given as many runs as the game allows at that speed
     cl.forEach((c) => { q[c.id] = Math.max(now, k.crewReady(c)); });
-    const good = (c, bt) => { let m = 1; try { m = Y.crewMult(ABIL[bt], ((d.crewList || []).find((z) => z.id === c.id) || { roster: [] }).roster.map((id) => d.crewmates[id]).filter(Boolean)); } catch (e) { } return m * c.fm; };
-    rows.slice().sort((a, b) => !KB.crew[a.b.id] - !KB.crew[b.b.id] || b.t - a.t).forEach((w) => {
-      const okc = cl.filter((c) => q[c.id] - now <= 86400), c = okc.find((z) => z.id === KB.crew[w.b.id]) || okc.sort((a, b) => q[a.id] - q[b.id] || good(b, w.o.bt) - good(a, w.o.bt))[0];
-      if (!c) return; w.c = c; q[c.id] += Math.ceil(w.t / 8); w.till = q[c.id];
+    rows.slice().sort((a, b) => !KB.crew[a.b.id] - !KB.crew[b.b.id] || b.runs - a.runs).forEach((w) => {
+      const okc = cl.filter((c) => q[c.id] - now <= 86400), trip = (c) => k.tripSecs(k.kmBetween(c.lot, k.lotOf(w.b), ast), c) || 0, end = (c) => q[c.id] + trip(c) + w.o.time(w.runs) / rate(c, w.o.bt);
+      const c = okc.find((z) => z.id === KB.crew[w.b.id]) || okc.sort((a, b) => end(a) - end(b))[0]; if (!c) return;
+      const r = rate(c, w.o.bt), one = { r: w.r, runs: w.runs }; if (!k.capRuns(one, r)) return;
+      w.runs = one.runs; w.capped = !!one.capTxt || w.runs === w.o.max; w.c = c; w.t = w.o.time(w.runs) / r; w.fin = q[c.id] + trip(c) + w.t; q[c.id] += Math.ceil(w.t / 8) + 2 * trip(c); // there and back
+      w.till = q[c.id];
     });
+    L.forEach((o) => { o.done = rows.filter((w) => w.o === o).reduce((t, w) => t + w.runs, 0); });
     return { L: L.slice().reverse(), rows, free, use, keep, cl };
   }
 
@@ -118,21 +121,22 @@
     if (W) {
       const kinds = [...new Set(W.L.map((o) => k.BTN[o.bt].toLowerCase()))], kind = kinds.length === 1 ? kinds[0] : 'building', many = (n) => n + ' ' + (n === 1 ? kind : kind.replace(/y$/, 'ie') + 's');
       const crewed = W.rows.filter((w) => w.c), noCrew = W.rows.length - crewed.length, go = crewed.slice(0, 25), kept = Object.keys(W.keep);
+      const fedAt = {}; W.free.forEach((b) => { const w = go.find((z) => z.b === b); if (w && !fedAt[w.c.id]) fedAt[w.c.id] = b.id; }); // one feed box per crew
       h += `<div class="card"><h2><span class="n">3</span>Use every free ${esc(kind)}</h2><div class="src">${many(W.free.length)} free on ${esc(KB.rock)}.</div>`;
       if (kept.length || KB.all) h += `<label style="display:flex;gap:8px;align-items:center;margin:8px 0;cursor:pointer"><input type="checkbox" id="kb-keep"${KB.all ? '' : ' checked'}><span>🤝 Leave what my production plans still need${kept.length ? ': ' + kept.map((id) => Object.keys(W.keep[id]).map((p) => esc(k.pname(+p)) + ' ' + k.amt(+p, W.keep[id][p])).join(', ') + ' in <b>' + esc(k.nm(k.onRock().find((b) => b.id === +id))) + '</b>').join('; ') : ''}</span></label>`;
       if (W.free.length) h += `<table><thead><tr><th></th><th>Building</th><th>Uses</th><th>Makes</th><th>Crew</th></tr></thead><tbody>${W.free.map((b) => { const w = W.rows.find((z) => z.b === b), tick = `<input type="checkbox" data-kbb="${b.id}"${KB.off[b.id] ? '' : ' checked'} title="Untick to leave this one out">`;
         if (!w) return `<tr><td>${justSent(b.id) ? '⏳' : tick}</td><td>${esc(k.nm(b))}</td><td colspan="3" class="src">${justSent(b.id) ? 'just started – waiting for the game to show it' : KB.off[b.id] ? 'left out' : 'nothing left for it to do'}</td></tr>`;
-        return `<tr><td>${tick}</td><td>${esc(k.nm(b))}<br><span class="src">about ${span(w.t)}</span>${w.capped ? '<br><span class="src" title="The game won’t start a job longer than about 30 days">the game’s limit</span>' : ''}</td><td class="src">${inTxt(w.r, w.runs)}<br>from ${esc(k.nm(w.from))}</td><td><b>${esc(k.pname(w.p))} ${k.amt(w.p, w.r.out[w.p] * w.runs)}</b><br><span class="src">into ${esc(k.nm(w.to))}</span></td><td>${w.c ? window.YICPICK.crew({ id: 'kb-c' + b.id, list: W.cl, sel: w.c.id, feed: { rock: KB.rock } }) + `<div class="src">busy ${span(w.till - Date.now() / 1000)}</div>` : '<span style="color:var(--amber)">no crew free</span>'}</td></tr>`; }).join('')}</tbody></table><div class="hint">Times are without crew bonuses, so most finish sooner.</div>`;
+        return `<tr><td>${tick}</td><td>${esc(k.nm(b))}<br><span class="src">${w.c ? 'done in about ' + span(w.fin - Date.now() / 1000) : ''}</span>${w.capped ? '<br><span class="src" title="The game won’t start a job that takes this crew longer than about 30 days">the game’s limit</span>' : ''}</td><td class="src">${inTxt(w.r, w.runs).replace(/ \+ /g, '<br>')}<br>from ${esc(k.nm(w.from))}</td><td><b>${esc(k.pname(w.p))} ${k.amt(w.p, w.r.out[w.p] * w.runs)}</b><br><span class="src">into ${esc(k.nm(w.to))}</span></td><td>${w.c ? window.YICPICK.crew({ id: 'kb-c' + b.id, list: W.cl, sel: w.c.id }) + (fedAt[w.c.id] === b.id ? window.YICPICK.feed({ id: 'kb-f' + w.c.id, c: w.c, rock: KB.rock }) : '') + `<div class="src">busy ${span(w.till - Date.now() / 1000)}</div>` : '<span style="color:var(--amber)">no crew free</span>'}</td></tr>`; }).join('')}</tbody></table><div class="hint">Each job goes to the crew that gets it done soonest. Times count each crew’s skills and the jobs already in its queue.</div>`;
       W.L.forEach((o) => { const left = o.runs - o.done; if (!(left > 0)) return;
         h += `<div class="hint">${inTxt(o.r, left)} stays where it is – ${!o.to ? 'no store has room for what it makes' : o.full && o.done >= o.fit ? esc(k.nm(o.to)) + ' has no room for more. Pick another store above' : 'press this again when more are free'}.</div>`; });
       if (noCrew) h += `<div class="hint" style="color:var(--amber)">${many(noCrew)} left out: every crew on this rock has over 24 hours of jobs queued.</div>`;
       S.startList = go.map((w) => ({ b: w.b, slot: w.slot, r: w.r, p: w.p, runs: w.runs, from: w.from, to: w.to, crew: w.c.id }));
       if (crewed.length > go.length) h += `<div class="hint">One approval starts 25 at most – the other ${crewed.length - go.length} can go in the next one.</div>`;
-      const seen = new Set(); S.feedCalls = [].concat(...go.map((w) => window.YICPICK.feedCalls('kb-c' + w.b.id))).filter((x) => !seen.has(x.crew) && seen.add(x.crew));
+      S.feedCalls = [].concat(...[...new Set(go.map((w) => w.c.id))].map((id) => window.YICPICK.feedCalls('kb-f' + id)));
       S.mover = go.length ? go[0].c.id : 0; S.moverObj = go.length ? go[0].c : null; S.startMsg = true;
       h += '<div style="margin-top:12px">' + window.YICAPPROVE.html({ id: 'kb-go', label: go.length ? '🔁 APPROVE – ' + (S.feedCalls.length ? 'FEED ' + S.feedCalls.length + ' + ' : '') + 'START ' + many(go.length).toUpperCase() : 'NOTHING TO START RIGHT NOW', can: k.isOwner() && go.length, busy: S.busy, msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr }) + '</div></div>';
     }
-    el.innerHTML = '<style>#kb-pg td{vertical-align:top}#kb-pg td select{width:230px;max-width:100%;min-width:0}#kb-pg [data-kbto]{width:320px}</style>' + h; wire(el);
+    el.innerHTML = '<style>#kb-pg td{vertical-align:top;white-space:normal}#kb-pg td select{width:230px;max-width:100%;min-width:0}#kb-pg [data-kbto]{width:320px}</style>' + h; wire(el);
   }
 
   function wire(el) {
@@ -150,6 +154,7 @@
     each('[data-kbto]', (s) => s.addEventListener('change', () => { KB.procs[+s.dataset.kbto].to = +s.value || 0; edit(); }));
     each('[data-kbb]', (c) => c.addEventListener('change', () => { KB.off[c.dataset.kbb] = !c.checked; edit(); }));
     each('select[id^="kb-c"]', (s) => s.addEventListener('change', () => { KB.crew[s.id.slice(4)] = +s.value; edit(); }));
+    each('[data-pickfeed]', (c) => c.addEventListener('change', () => setTimeout(edit))); // after pickers.js has noted the tick
     if (q('#kb-keep')) q('#kb-keep').addEventListener('change', (e) => { KB.all = !e.target.checked; edit(); });
     if (q('#kb-go')) q('#kb-go').addEventListener('click', async () => {
       if (S.busy) return; const was = S.sentAt; await k.approve(); if (S.sentAt === was) return;
