@@ -68,14 +68,13 @@
       (o.off || []).map(([r, why]) => `<option value="" disabled>${esc(r)}${why ? ' – ' + esc(why) : ''}</option>`).join('') + '</select>';
   }
 
-  /* 🗄 Store picker – ONE shared drop-down for warehouses and tank farms (Mark, 25 Dec 2026). LIVE: Production › Where things go, Use every
-     refinery. ?beta=1 since 27 Dec 2026: Simple Make, Mining, Unload a fleet, Storage Management, Empty a storage, Fuel a ship.
+  /* 🗄 Store picker – ONE shared drop-down for warehouses and tank farms (Mark, 25 Dec 2026). LIVE 27 Dec 2026 in every Hub tool that
+     picks a store: Production (Simple, Advanced, Use every refinery), Mining, Unload a fleet, Storage Management, Empty a storage, Fuel a ship.
      Every line reads the same: name · full now → full afterwards. A store the goods won't fit in is greyed out
      (the picked one never is, so the page can say what's wrong).
      YICPICK.store({ attr: 'data-st="mat"', list, sel, none: '— don’t use one —', after: (b) => % or null, info: (b) => '2.1 km', big: '290px' (at least this wide), max: '230px' (at most) })
      o.fits = (b) => true / false: for goods that may go in part – such a store says "not all fits" but can still be picked. o.tail = text after it.
      o.under = true: a narrow box shows just the picked store's name, with the rest on a line under it. o.group = (b) => heading to list it under.
-     o.was = the tool's old drop-down, shown until the new one goes live for it (then take `was` out of the call)
      YICPICK.storePct(b, g, v) → how full, %, with g grams and v volume added (weight or space, whichever is fuller) */
   function storePct(b, g, v) {
     const k = window.YICDOCK, c = k.capOf(b);
@@ -86,7 +85,6 @@
   const pctTxt = (n) => (n > 100 ? Math.max(101, Math.round(n)) : Math.round(n)) + '%';
   function store(o) {
     const k = window.YICDOCK;
-    if (o.was && !(window.__YICBETA || /[?&]beta=1/.test(location.search))) return o.was;
     let under = '';
     const line = (b) => { const a = o.after ? o.after(b) : null, no = o.fits ? !o.fits(b) : a != null && a > 100, on = b.id === o.sel, now = pctTxt(storePct(b)), then = a == null ? now : pctTxt(o.fits ? Math.max(Math.min(100, a), storePct(b)) : a), i = o.info && o.info(b);
       const more = `${now} full${then === now ? '' : ' → ' + then}${i ? ' · ' + esc(i) : ''}${no ? (o.fits ? ' – not all fits' : ' – won’t fit') : ''}`;

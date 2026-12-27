@@ -933,19 +933,16 @@
   // ⚡ SIMPLE MAKE (TEST): card 3 Where to put it (+ the rock's 🏭 Make stores, folded), card 4 the plan in a few lines, card 5 Approve
   function simpleHTML(W, ST, byId, qty, fin, after, pk, roundsTxt, TWO) {
     const k = K(), esc = k.esc, S = k.S, sm = P.sum || {}, mat = byId(ST.mat);
-    const pc = (n) => `<b style="color:${n > 100 ? '#ff4d4d' : n >= 90 ? '#ff6b6b' : n >= 75 ? '#ffb03b' : '#3fd68a'}">${n}%</b>`;
-    const fullTxt = (b) => { if (!b || b.ship) return ''; const a = after(b); return `<span class="src" style="white-space:nowrap">${ST.full(b)}% → </span>${pc(a)}${a > 100 ? ' <span style="color:#ff4d4d">won’t fit</span>' : ''}`; };
-    const opt = (L, sel) => L.map((b) => `<option value="${b.id}"${b.id === sel ? ' selected' : ''}>${esc(k.nm(b))} · ${ST.full(b)}% full</option>`).join('');
     const PK = window.YICPICK, aft = (c) => (b) => (b === c ? after(b) : null), bad = (b) => (b && !b.ship && after(b) > 100 ? '<b style="color:#ff4d4d">✗ won’t fit</b>' : ''); // 🗄 shared store drop-down
     const dest = fin.to, isShip = dest && dest.ship;
     const mkw = byId(ST.mkwh), mkt = byId(ST.mktf), set = mkw || mkt;
     let h = `<div class="card"><h2><span class="n">3</span>Where to put it</h2>` +
       (isShip ? `<div class="src">⛽ Straight into ${esc(dest.Name.name)}.</div>`
-        : `<div class="row">${PK.store({ attr: 'data-st="sdest"', big: '260px', list: ST.sdl || [], sel: dest && dest.id, after: TWO.after, tail: bad(dest), was: `<select data-st="sdest" style="min-width:260px">${opt(ST.sdl || [], dest && dest.id)}</select>${fullTxt(dest)}` })}</div>` +
+        : `<div class="row">${PK.store({ attr: 'data-st="sdest"', big: '260px', list: ST.sdl || [], sel: dest && dest.id, after: TWO.after, tail: bad(dest) })}</div>` +
           `<div class="hint">Only the finished ${esc(k.pname(P.p))} goes here.${fluidOnly(fin) ? ' Tank farms are listed because it’s a fluid.' : ''}</div>`) +
       `<details class="dkp-fold" id="pp-mkst"${set && !P.mkOpen ? '' : ' open'} style="margin-top:10px"><summary>🏭 Make stores on ${esc(S.rock)}: ${set ? [mkw, mkt].filter(Boolean).map((b) => esc(k.nm(b))).join(' + ') : '<span style="color:var(--amber)">not set yet</span>'}</summary>` +
-      `<div class="row" style="margin-top:6px"><span class="src" style="min-width:150px">📦 Make warehouse</span>${PK.store({ attr: 'data-st="mkwh"', none: '— not set –' + (mat && !mkw && mat.Building.buildingType === 1 ? ' using ' + k.nm(mat) : '') + ' —', list: ST.wh, sel: ST.mkwh, after: aft(mkw), tail: bad(mkw), was: `<select data-st="mkwh"><option value="">— not set –${mat && !mkw && mat.Building.buildingType === 1 ? ' using ' + esc(k.nm(mat)) : ''} —</option>${opt(ST.wh, ST.mkwh)}</select>${mkw ? fullTxt(mkw) : ''}` })}</div>` +
-      `<div class="row" style="margin-top:6px"><span class="src" style="min-width:150px">🛢 Make tank farm</span>${ST.tf.length ? PK.store({ attr: 'data-st="mktf"', none: '— none —', list: ST.tf, sel: ST.mktf, after: aft(mkt), tail: bad(mkt), was: `<select data-st="mktf"><option value="">— none —</option>${opt(ST.tf, ST.mktf)}</select>${mkt ? fullTxt(mkt) : ''}` }) : '<span class="src">no tank farm on this rock</span>'}</div>` +
+      `<div class="row" style="margin-top:6px"><span class="src" style="min-width:150px">📦 Make warehouse</span>${PK.store({ attr: 'data-st="mkwh"', none: '— not set –' + (mat && !mkw && mat.Building.buildingType === 1 ? ' using ' + k.nm(mat) : '') + ' —', list: ST.wh, sel: ST.mkwh, after: aft(mkw), tail: bad(mkw) })}</div>` +
+      `<div class="row" style="margin-top:6px"><span class="src" style="min-width:150px">🛢 Make tank farm</span>${ST.tf.length ? PK.store({ attr: 'data-st="mktf"', none: '— none —', list: ST.tf, sel: ST.mktf, after: aft(mkt), tail: bad(mkt) }) : '<span class="src">no tank farm on this rock</span>'}</div>` +
       `<div class="hint">Set these once for each rock. Inputs, in-between products and leftovers (by-products) all stay in your make stores – your other stores only get the finished goods. Fluids like Hydrogen go in the make tank farm when they can. Not set: the page picks storage the same way as Advanced Make.</div></details></div>`;
     const stepsTxt = W.steps.length + ' process' + (W.steps.length === 1 ? '' : 'es');
     const crewTxt = sm.crew ? esc(sm.crew.name) + (sm.runner && sm.runner.id !== sm.crew.id ? ' moves, ' + esc(sm.runner.name) + ' runs the processes' : '') : '<span style="color:var(--red)">none of your crews is on this rock</span>';
@@ -1725,7 +1722,7 @@
     let h = '';
     h += `<div class="card"><h2><span class="n">1</span>Rock</h2><div class="src" style="margin-bottom:8px">The rock whose storage you’re sorting out. Everything stays on this rock.</div>${window.YICPICK.rock({ id: 'pp-mr', list: rl, sel: r })}</div>`;
     h += `<div class="card"><h2><span class="n">2</span>Send it to</h2><div class="src" style="margin-bottom:8px">The warehouse or tank farm on ${esc(r)} to move things into.</div>` +
-      (stores.length ? window.YICPICK.store({ id: 'pp-md', list: stores, sel: P.mdest, info: (b) => (b.Building.buildingType === TANK ? 'tank farm' : ''), was: `<select id="pp-md">${stores.map((b) => `<option value="${b.id}"${b.id === P.mdest ? ' selected' : ''}>${esc(k.nm(b))} · ${b.Building.buildingType === TANK ? 'tank farm' : 'warehouse'} · ${Math.round(full(b) * 100)}% full</option>`).join('')}</select>` }) +
+      (stores.length ? window.YICPICK.store({ id: 'pp-md', list: stores, sel: P.mdest, info: (b) => (b.Building.buildingType === TANK ? 'tank farm' : '') }) +
         (tank ? '<div class="src" style="margin-top:6px">A tank farm only takes fluids – anything else is left out.</div>' : '')
         : `<div class="src" style="color:var(--amber)">No warehouse or tank farm on ${esc(r)}.</div>`) + '</div>';
     // 🧪 Gather to make (Mark, 19 Nov – now live): "select what I want to make, it all moves into the same
@@ -1923,7 +1920,7 @@
     const src = withStuff.find((b) => b.id === P.esrc);
     let h = `<div class="card"><h2><span class="n">1</span>Rock</h2>${window.YICPICK.rock({ id: 'pp-er', list: rl, sel: r })}</div>`;
     h += `<div class="card"><h2><span class="n">2</span>Storage to empty</h2><div class="src" style="margin-bottom:8px">Everything in it goes to the other storage on ${esc(r)} that already holds the same resource – or, if none does, the nearest storage with room.</div>` +
-      (withStuff.length ? window.YICPICK.store({ id: 'pp-es', none: '— pick one —', list: withStuff, sel: P.esrc, info: (b) => (b.Building.buildingType === TANK ? 'tank farm' : ''), was: `<select id="pp-es"><option value="">— pick one —</option>${withStuff.map((b) => `<option value="${b.id}"${b.id === P.esrc ? ' selected' : ''}>${esc(k.nm(b))} · ${b.Building.buildingType === TANK ? 'tank farm' : 'warehouse'} · ${Math.round(full(b) * 100)}% full</option>`).join('')}</select>` })
+      (withStuff.length ? window.YICPICK.store({ id: 'pp-es', none: '— pick one —', list: withStuff, sel: P.esrc, info: (b) => (b.Building.buildingType === TANK ? 'tank farm' : '') })
         : `<div class="src">Nothing stored on ${esc(r)}.</div>`) + '</div>';
     S.calls = []; S.startList = []; S.feed = false; S.feedCalls = []; S.srcRock = r;
     if (src) {

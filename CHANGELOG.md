@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 27 Dec 2026 – 🗄 Picking a store now works the same in every Hub tool: each one shows how full it is, how full it would be afterwards where that's known, and says if the goods won't all fit. ⛏ Mining's table now fits the screen, and "All go into" lists the stores under their asteroids.
+
 ## 27 Dec 2026 – Fixed: a production plan with a delivery waiting to be finished could stop its page from opening. ⟳ Refresh Game Data on the decks redraws the page you're on again. Behind the scenes, every Hub tool now builds its moves and feeding with the same shared code, and the original Hub page (no longer reachable) was removed.
 
 ## 27 Dec 2026 – 🔁 Use every refinery now gives each job to the crew that gets it done soonest, and its times count each crew's skills, habitat, food and queue. Also fixed across Production: a crew without the right skills works at half speed, so the game allows it a shorter job – a very long job is now cut to what that crew can take, instead of the whole approval being refused. When there's nothing to start, a box now says why, and when the next building is free.
