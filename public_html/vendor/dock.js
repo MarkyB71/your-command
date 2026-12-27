@@ -650,7 +650,7 @@ ${R.map(route).join('')}
   }
   // 📤 Production, Storage and Cargo bay's one Approve, through the shared vendor/send.js (Mark, 25 Dec 2026 – LIVE 25 Dec,
   // tested on ?beta=1): wallet, right account, fresh data, not the same thing twice, then checks() below, then the wallet.
-  const sentTxt = (h) => '✓ Sent to the game. ' + window.YICSEND.txLink(h) + (S.accMsg ? (S.batchDel || []).length ? 'When the moves land, press ↻ Check the game again and accept them here.' : 'Press ↻ Check the game again in a minute or two.' : 'Finish the deliveries in the game with Finish All Ready Items, then press ↻ Check the game again.') + (S.accMsg ? '' : crewLink(S.moverObj, esc));
+  const sentTxt = (h) => '✓ Sent to the game. ' + window.YICSEND.txLink(h) + (S.startMsg ? 'The game takes a few minutes to show them running.' : S.accMsg ? (S.batchDel || []).length ? 'When the moves land, press ↻ Check the game again and accept them here.' : 'Press ↻ Check the game again in a minute or two.' : 'Finish the deliveries in the game with Finish All Ready Items, then press ↻ Check the game again.') + (S.accMsg || S.startMsg ? '' : crewLink(S.moverObj, esc));
   async function approve() {
     const r = await window.YICSEND.send({
       say,
@@ -695,7 +695,7 @@ ${R.map(route).join('')}
     if (!m || !S.ok) return;
     if (!S.ready) { m.innerHTML = '<div class="card"><div class="src">Loading your command…</div></div>'; return; }
     // Logistics Bridge (Mark, 9 Nov – LIVE 9 Nov, vendor/hubbridge.js): consoles + viewscreen; the tool is drawn ON the viewscreen
-    S.feedCalls = null; S.srcRock = null; S.finList = null; S.accList = null; S.accMsg = false; // only Production / Cargo bay (prodplan.js) set these, each time they draw
+    S.feedCalls = null; S.srcRock = null; S.finList = null; S.accList = null; S.accMsg = false; S.startMsg = false; // only Production / Cargo bay (prodplan.js) set these, each time they draw
     const LB = window.YICHUBBRIDGE;
     if (LB) { m = (window.YICTIME || ((n, f) => f()))('hub screen', () => LB.screen(m, S, render)); if (!m) return; }
     // new Production screen (Mark, 9 Nov – now live, vendor/prodplan.js): rock → what to make + amount → what you need → processes

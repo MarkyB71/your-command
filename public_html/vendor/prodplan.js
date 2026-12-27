@@ -39,9 +39,12 @@
   const isBeta = () => !!window.__YICBETA || /[?&]beta=1/.test(location.search);
   const MODEKEY = 'sk_prod_mode';
   const SIMPLE = () => { try { return localStorage.getItem(MODEKEY) !== 'adv'; } catch (e) { return true; } };
+  // 🔁 Use every refinery (Mark, 27 Dec 2026 – ?beta=1 only): vendor/keepbusy.js; a job it started is never counted as a plan's
+  const BUSY = () => { try { return isBeta() && !!window.YICBUSY && localStorage.getItem(MODEKEY) === 'busy'; } catch (e) { return false; } };
+  const busyJob = (b, pid, runs) => !!window.YICBUSY && window.YICBUSY.isMine(b, pid, runs);
   function modeBarHTML() {
-    const sm = SIMPLE(), b = (v, t, on) => `<button type="button" class="dk-shipbtn${on ? ' on' : ''}" data-ppmode="${v}" style="cursor:pointer">${t}</button>`;
-    return `<div class="card"><div class="row" style="gap:8px">${b('simple', '⚡ Simple Make', sm)}${b('adv', '🔧 Advanced Make', !sm)}<span class="src">${sm ? 'Pick the rock, what to make and where to put it – the rest is done for you.' : 'Every step: recipes, stores, moves, crews.'}</span></div></div>`;
+    const sm = SIMPLE() && !BUSY(), b = (v, t, on) => `<button type="button" class="dk-shipbtn${on ? ' on' : ''}" data-ppmode="${v}" style="cursor:pointer">${t}</button>`;
+    return `<div class="card"><div class="row" style="gap:8px">${b('simple', '⚡ Simple Make', sm)}${b('adv', '🔧 Advanced Make', !SIMPLE())}${isBeta() ? b('busy', '🔁 Use every refinery', BUSY()) : ''}<span class="src">${BUSY() ? 'Pick your usual processes and start them in every free refinery at once.' : sm ? 'Pick the rock, what to make and where to put it – the rest is done for you.' : 'Every step: recipes, stores, moves, crews.'}</span></div></div>`;
   }
   function recGet() { try { return JSON.parse(localStorage.getItem(RKEY) || '{}'); } catch (e) { return {}; } }
   function recPut(o) { try { localStorage.setItem(RKEY, JSON.stringify(o)); } catch (e) {} }
@@ -206,13 +209,13 @@
         // game counted as ALL the runs left (a 25-run leaching job hid 2,031 runs). Counts already saved are put right
         // while the job is still in its building. Only jobs found in the game (g: 1) – the plan's own starts are right.
         // OWNJOB: a job another plan started is not this plan's – leave out any counted that way before
-        for (let z = mine.length - 1; z >= 0; z--) if (mine[z].g && theirs(st, mine[z].b, mine[z].runs, mine[z].f)) { mine.splice(z, 1); fixed = true; }
+        for (let z = mine.length - 1; z >= 0; z--) if (mine[z].g && (theirs(st, mine[z].b, mine[z].runs, mine[z].f) || busyJob(mine[z].b, pid, mine[z].runs))) { mine.splice(z, 1); fixed = true; }
         mine.forEach((x) => { if (!x.g) return; const b = byId(x.b), q = b && (b.Processors || []).find((y) => y.status === 1 && y.runningProcess === pid && y.finishTime === x.f), n = q ? jobRuns(q) : 0; if (n && n < x.runs) { x.runs = n; fixed = true; } });
         if (fixed) had = mine.reduce((t, x) => t + x.runs, 0);
         on.forEach((b) => (b.Processors || []).forEach((q) => {
           if (q.status !== 1 || q.runningProcess !== pid || !(q.finishTime > plan.made / 1000)) return;
           if (mine.some((x) => x.b === b.id && (!x.g || x.f === q.finishTime))) return; // one of the plan's own starts, or seen already
-          if (theirs(st, b.id, jobRuns(q), q.finishTime)) return;
+          if (theirs(st, b.id, jobRuns(q), q.finishTime) || busyJob(b.id, pid, jobRuns(q))) return;
           const runs = Math.max(1, Math.min(jobRuns(q) || Infinity, st.runs - had - add));
           if (!(had + add < st.runs)) return;
           mine.push({ b: b.id, runs, at: Math.floor(now), g: 1, f: q.finishTime }); add += runs;
@@ -1199,6 +1202,7 @@
     const go = window.YICPRODGO;
     if (go && !cargo) {
       window.YICPRODGO = null;
+      if (BUSY()) localStorage.setItem(MODEKEY, 'simple');
       if (go.rock && rl.includes(go.rock)) S.rock = go.rock;
       P.p = go.p; P.use = ''; P.find = ''; P.track = ''; P.maxTxt = '';
       if (go.ship) { P.for = 'ship'; P.fship = go.ship; } // ⛽ from Fuel a ship: straight into its tank
@@ -1254,6 +1258,7 @@
     P.snap = null;
     if (!cargo && window.YICPRODTRACK) { P.track = window.YICPRODTRACK; window.YICPRODTRACK = null; }
     if (!cargo && P.track) { const pl = myPlans().find((x) => x.id === P.track); if (pl) return finish(m, tm('plan tracker', () => trackHTML(pl))); P.track = ''; }
+    if (!cargo && BUSY()) { finish(m, plansListHTML() + modeBarHTML() + '<div id="kb-pg"></div>'); window.YICBUSY.render(m.querySelector('#kb-pg')); return; }
     const types = new Set(k.onRock().map((b) => b.Building.buildingType));
     const canHere = (p) => k.recipes().some((r) => r.out[p] && !/Unbundling/.test(r.name) && types.has(k.FBT[r.type]));
     const prods = tm('product list', products);
