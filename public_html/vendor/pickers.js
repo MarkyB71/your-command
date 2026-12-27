@@ -74,6 +74,7 @@
      (the picked one never is, so the page can say what's wrong).
      YICPICK.store({ attr: 'data-st="mat"', list, sel, none: '— don’t use one —', after: (b) => % or null, info: (b) => '2.1 km', big: '290px' (at least this wide), max: '230px' (at most) })
      o.fits = (b) => true / false: for goods that may go in part – such a store says "not all fits" but can still be picked. o.tail = text after it.
+     o.under = true: a narrow box shows just the picked store's name, with the rest on a line under it. o.group = (b) => heading to list it under.
      o.was = the tool's old drop-down, shown until the new one goes live for it (then take `was` out of the call)
      YICPICK.storePct(b, g, v) → how full, %, with g grams and v volume added (weight or space, whichever is fuller) */
   function storePct(b, g, v) {
@@ -86,9 +87,14 @@
   function store(o) {
     const k = window.YICDOCK;
     if (o.was && !(window.__YICBETA || /[?&]beta=1/.test(location.search))) return o.was;
-    return `<select${o.id ? ` id="${o.id}"` : ''}${o.attr ? ' ' + o.attr : ''} style="${o.big ? 'min-width:' + o.big + ';' : ''}max-width:${o.max || '100%'}">` + (o.none ? `<option value="">${esc(o.none)}</option>` : '') +
-      (o.list || []).map((b) => { const a = o.after ? o.after(b) : null, no = o.fits ? !o.fits(b) : a != null && a > 100, on = b.id === o.sel, now = pctTxt(storePct(b)), then = a == null ? now : pctTxt(o.fits ? Math.max(Math.min(100, a), storePct(b)) : a), i = o.info && o.info(b);
-        return `<option value="${b.id}"${on ? ' selected' : ''}${no && !on && !o.fits ? ' disabled' : ''}>${esc(k.nm(b))} · ${now} full${then === now ? '' : ' → ' + then}${i ? ' · ' + esc(i) : ''}${no ? (o.fits ? ' – not all fits' : ' – won’t fit') : ''}</option>`; }).join('') + '</select>' + (o.tail || '');
+    let under = '';
+    const line = (b) => { const a = o.after ? o.after(b) : null, no = o.fits ? !o.fits(b) : a != null && a > 100, on = b.id === o.sel, now = pctTxt(storePct(b)), then = a == null ? now : pctTxt(o.fits ? Math.max(Math.min(100, a), storePct(b)) : a), i = o.info && o.info(b);
+      const more = `${now} full${then === now ? '' : ' → ' + then}${i ? ' · ' + esc(i) : ''}${no ? (o.fits ? ' – not all fits' : ' – won’t fit') : ''}`;
+      if (o.under && on) under = `<div class="src">${more}</div>`;
+      return `<option value="${b.id}"${on ? ' selected' : ''}${no && !on && !o.fits ? ' disabled' : ''}>${esc(k.nm(b))}${o.under && on ? '' : ' · ' + more}</option>`; };
+    const L = o.list || [], G = o.group ? [...new Set(L.map(o.group))].sort((a, b) => a.localeCompare(b)) : [];
+    const opts = G.length > 1 ? G.map((g) => `<optgroup label="${esc(g)}">${L.filter((b) => o.group(b) === g).map(line).join('')}</optgroup>`).join('') : L.map(line).join('');
+    return `<select${o.id ? ` id="${o.id}"` : ''}${o.attr ? ' ' + o.attr : ''} style="${o.big ? 'min-width:' + o.big + ';' : ''}max-width:${o.max || '100%'}">` + (o.none ? `<option value="">${esc(o.none)}</option>` : '') + opts + '</select>' + under + (o.tail || '');
   }
 
   /* ⛽ propellant on its way to a ship's tank (ONITSWAY, Mark 27 Dec 2026 – "does not seem right that it shows fuel 2 ships when it then gives the
