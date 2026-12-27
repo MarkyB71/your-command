@@ -35,6 +35,7 @@
   const FBT = { 1: 3, 2: 5, 3: 4, 4: 6, 5: 6 }; // recipe type -> building type (chain.js)
   const TANKOK = new Set([1, 2, 3, 4, 5, 6, 7, 8, 23, 24, 27, 33, 50, 66, 73, 76, 116, 169, 170, 180, 184, 185, 220]);
   const CAP = { 1: [1.5e12, 75e9], 10: [75e9, 997.5e9] }; // grams, volume
+  const capOf = (b) => CAP[b.Building.buildingType] || CAP[1]; // what a warehouse / tank farm holds – the one place for every Hub tool
   // the game's process ids by name (@influenceth/sdk 2.8.1 Process.TYPES[].i) – chain.js lists recipes in a different order
   // process setup and per-run time in game seconds (@influenceth/sdk Process.TYPES[].setupTime / recipeTime)
   const PT = {"Water Electrolysis":[7200,56.16],"Water Vacuum-evaporation Desalination":[57600,4.536],"Sabatier Process":[86400,3.744],"Olivine Enhanced Weathering":[1209600,464.4],"Bitumen Hydro-cracking":[43200,37.44],"Taenite Electrolytic Refining":[86400,27],"Calcite Calcination":[7200,7.2],"Huels Process":[28800,109.44],"Ammonia Carbonation":[14400,17.28],"Salt Sulfidization and Phosphorization":[7200,0.144],"Basic Food Cooking and Packaging":[144000,86.4],"Troilite Centrifugal Froth Flotation":[43200,14.544],"Silica Fusing":[43200,0.479],"Silica Pultrusion":[108000,0.45],"Copper Wire Drawing":[86400,0.225],"Salty Cement Mixing":[21600,0.297],"Salt Selective Crystallization":[259200,36],"Naphtha Steam-cracking":[36000,0.72],"Steel Alloying":[86400,162],"Silica Carbothermic Reduction":[43200,110.88],"Ostwald Process":[54000,10.8],"Wet Sulfuric Acid Process":[28800,7.2],"Fungal Soilbuilding":[108000,10368000],"Iron Oxide and Silica Carbothermic Reduction":[72000,802.8],"Methane Steam Reforming and Water-gas Shift":[86400,22.032],"Acetylene Oxalic Acid Production":[57600,29.7],"Lead Sulfide Smelting":[64800,1224],"Tin Sulfide Smelting":[79200,59.4],"Iron Sulfide Roasting":[72000,38.16],"Haber-Bosch Process":[50400,78.48],"Molybdenum Disulfide Roasting":[86400,58.68],"Silica Gas Atomization":[28800,0.288],"Solder Manufacturing":[72000,108],"Quartz Filament Drawing and Wrapping":[144000,360],"Steel Beam Rolling":[90000,0.083],"Steel Sheet Rolling":[79200,0.09],"Steel Pipe Rolling":[97200,0.103],"Steel Wire Drawing":[86400,0.36],"Propylene Ammoxidation":[100800,327.24],"Propylene Polymerization":[108000,0.072],"Magnesium Chloride Molten Salt Electrolysis":[172800,378],"Solvay Process":[86400,242.28],"Boria Hydration":[36000,44.64],"Pyroxene Acid Leaching, Digestion, and Ion Exchange":[216000,182.52],"Apatite Acid Extraction":[208800,240.84],"Hydrogen Combustion":[21600,0.324],"Carbon Monoxide Combustion":[28800,2.114],"Borax Acid Extraction":[172800,21.852],"Nitrogen Cryocooling and Fractional Distillation":[18000,216.36],"Olivine Acid Leaching and Calcining":[230400,2041.2],"Anorthite Feldspar Acid Leaching and Carbonation":[302400,125.568],"Sodium Chloralkali Process":[72000,64.8],"Potassium Chloralkali Process":[72000,90.72],"Apatite Acid Re-extraction":[187200,230.04],"Ammonium Carbonate Oxalation":[28800,44.64],"Xenotime Hot Acid Leaching":[93600,446.4],"Merrillite Hot Acid Leaching":[100800,1674],"Ammonia Catalytic Cracking":[79200,97.56],"Uraninite Acid Leaching, Solvent Extraction, and Precipitation":[288000,453.6],"Coffinite Acid Leaching, Solvent Extraction, and Precipitation":[273600,1054.8],"Alumina Forming and Sintering":[64800,0.8],"Austenitic Nichrome Alloying":[50400,2.16],"Copper Wire Insulating":[72000,14.4],"Silicon Czochralski Process and Wafer Slicing":[288000,6480000],"Steel Cable Laying":[72000,0.3],"Acrylonitrile Polymerization":[86400,9.18],"Soybean Growing":[115200,6480000],"Boric Acid Thermal Decomposition":[21600,0.206],"Lithium Carbonate Chlorination":[25200,66.24],"Lithium Sulfate Carbonation":[18000,77.76],"Iron Oxide Direct Reduction":[28800,40.32],"Zinc Oxide Direct Reduction":[43200,11.772],"Nickel Oxide Direct Reduction":[57600,12.24],"Pidgeon Process":[28800,345.6],"Polypropylene Chlorination and Basification":[54000,0.76],"Potato Growing":[129600,7776000],"Rare Earth Sulfates Oxalation and Calcination":[21600,392.4],"Ammonia Chlorination":[28800,0.458],"Hall–Heroult Process":[79200,97.2],"Calcium Chloride Molten Salt Electrolysis":[72000,319.68],"Cement Mixing":[14400,0.36],"Natural Flavorings Growing":[288000,31464000],"Yellowcake Digestion, Solvent Extraction, and Precipitation":[194400,177.48],"Hydrofluoric Acid Cold Electrolysis":[172800,182.52],"Rhabdite Roasting and Acid Extraction":[43200,3506.4],"Ferrite Sintering":[79200,1285.2],"Diode Doping and Assembly":[172800,37800],"Ball Valve Machining":[100800,1.8],"Aluminium Beam Rolling":[108000,0.144],"Aluminium Sheet Rolling":[100800,0.164],"Aluminium Pipe Rolling":[111600,18],"Polyacrylonitrile Weaving":[72000,1.8],"Cold Gas Thruster Printing":[57600,14.4],"Polyacrylonitrile Oxidation and Carbonization":[57600,4.716],"Aluminium Small Propellant Tank Assembly":[64800,7.2],"Borosilicate Glassmaking":[86400,6.624],"Ball Bearing Machining and Assembly":[129600,658.8],"Large Thrust Bearing Machining and Assembly":[144000,450],"Boria Magnesiothermic Reduction":[57600,39.6],"Lithium Chloride Molten Salt Electrolysis":[144000,277.92],"Diepoxy Step Growth Polymerization":[108000,323.64],"Rare Earth Oxides Ion Exchange":[172800,20.124],"Calcium Oxide Aluminothermic Reduction":[50400,57.24],"Sodium Chromate Acidification and Crystallization":[180000,194.4],"Sulfuric Acid Hot Catalytic Reduction":[72000,2.117],"Molybdenum Trioxide Aluminothermic Reduction and Alloying":[54000,3672],"Uranyl Nitrate Redox and Precipitation":[100800,3513.6],"Sodium Tungstate Ion Exchange, Precipitation, and Crystallization":[172800,70.56],"Stainless Steel Alloying":[86400,34.56],"Board Printing":[216000,1198.8],"Ferrite-bead Inductor Winding":[194400,119.88],"Core Drill Bit Milling":[57600,90],"Core Drill Thruster Assembly":[43200,299.88],"Parabolic Dish Assembly":[115200,360],"Photovoltaic Panel Amorphization and Assembly":[115200,180],"LiPo Battery Assembly":[129600,450],"Neodymium Oxide Chlorination":[43200,4.716],"Sodium Dichromate Hot Sulfur Reduction":[108000,36],"Photoresist Epoxy Stoichiometry and Packaging":[57600,3.6],"Ammonium Diuranate Calcination and Hydrogen Reduction":[100800,63.36],"Ammonium Paratungstate Calcination and Hydrogen Reduction":[57600,317.16],"Engine Bell Additive Manufacturing":[345600,61200],"Steel Truss Construction":[151200,43200],"Aluminium Hull Plate Construction":[172800,28800],"Aluminium Truss Construction":[180000,39600],"Cargo Module Construction":[288000,50400],"Aluminium Pressure Vessel Construction":[576000,79200],"Aluminium Propellant Tank Construction":[302400,57600],"Shuttle Hull Construction":[518400,518400],"Light Transport Hull Construction":[691200,691200],"Cargo Ring Construction":[576000,158400],"Heavy Transport Hull Construction":[1728000,1728000],"Tungsten Gas Atomization":[57600,4.5],"Hydrogen Cryocooling and Reactor Consumables Stoichiometry":[28800,72],"Stainless Steel Sheet Rolling":[115200,0.18],"Stainless Steel Pipe Rolling":[115200,0.18],"Silicon Wafer CPU Photolithography, Ball Bonding, and Encapsulation":[302400,3672000],"Core Drill Assembly":[21600,119.88],"Neodymium Trichloride Vacuum Calciothermic Reduction":[64800,248.4],"Neodymium Trichloride Molten Salt Electrolysis":[79200,1112.4],"Chromia Aluminothermic Reduction":[50400,61.92],"Uranium Dioxide Oxidation":[57600,5.04],"Leached Coffinite Froth Flotation, Solvent Extraction, and Precipitation":[129600,84960],"Nd:YAG Czochralski Process":[288000,1947600],"Nichrome Alloying":[93600,0.72],"Magnet Sintering and Magnetization":[86400,119.88],"Uranium Tetrafluoride Oxidation":[129600,1.52],"Uranium Hexafluoride Centrifuge Cascade Enrichment":[432000,6480000],"Nd:YAG Laser Assembly":[180000,2055.6],"Thin-film Resistor Sputtering and Laser-trimming":[158400,299880],"HEUF6 Magnesiothermic Reduction and Fine Division":[180000,759.6],"Spirulina and Chlorella Algae Growing":[86400,306000],"PEDOT Bacteria Culturing":[86400,54000],"BPA Bacteria Culturing":[79200,93600],"Potassium Hydroxide Carbonation":[28800,0.843],"Novolak Bacteria Culturing":[115200,108000],"Ferrochromium Alloying":[86400,0.339],"Potassium Carbonate Oxidation":[36000,0.641],"Rhabdite Slag Acid Leaching":[129600,435.6],"Tantalate-Niobate Liquid-Liquid Extraction and Redox":[86400,698.4],"Carbon Dioxide Ferrocatalysis":[21600,15.84],"Potassium Heptafluorotantalate Sodiothermic Reduction":[108000,493.2],"Rhabdite Carbothermic Reduction":[72000,1368],"Polymer Tantalum Capacitor Assembly":[259200,225000],"Surface Mount Device Reel Assembly":[172800,4.5],"Pick-and-place Board Population":[288000,47.88],"Motor Stator Assembly":[144000,180],"Motor Rotor Assembly":[108000,45],"Brushless Motor Assembly":[86400,7.2],"Landing Leg Assembly":[288000,28800],"Landing Auger Assembly":[108000,7200],"Pump Assembly":[72000,119.88],"Antenna Assembly":[129600,2401.2],"Fiber Optic Gyroscope Assembly":[216000,2998.8],"Star Tracker Assembly":[144000,18000],"Computer Assembly":[72000,7200],"Control Moment Gyroscope Assembly":[259200,18000],"Robotic Arm Assembly":[172800,299.88],"Feldspar Aluminium Hydroxide Calcination":[14400,11.232],"Ferrochromium Roasting and Hot Base Leaching":[72000,5436],"Beryllium Carbonate Calcination":[43200,2.736],"Beryllia Forming and Sintering":[216000,2.002],"Silicon Wafer CCD Photolithography, Ball Bonding, and Packaging":[345600,2250000],"Heat Exchanger Assembly":[252000,25200],"Turbopump Assembly":[576000,720000],"Laser Diode Doping, Amorphization, and Assembly":[216000,5868000],"Separator Centrifuge Assembly":[410400,57600],"Fuel Make-up Tank Assembly":[288000,43200],"Neon Make-up Tank Assembly":[144000,21600],"Lightbulb End Moderators Assembly":[360000,57600],"Cold Gas Torque Thruster Printing":[57600,14.4],"Fused Quartz Lightbulb Additive/Subtractive Assembly":[432000,57600],"Reactor Plumbing Assembly Squared":[900000,201600],"Flow Divider Moderator Assembly":[864000,172800],"Nuclear Lightbulb Assembly":[316800,46800],"Reactor Shell Assembly":[648000,194400],"Closed-cycle Gas Core Nuclear Reactor Engine Assembly":[1296000,432000],"Habitation Module Assembly":[360000,75600],"Mobility Module Assembly":[396000,54000],"Fluids Automation Module Assembly":[518400,36000],"Solids Automation Module Assembly":[576000,43200],"Terrain Interface Module Assembly":[360000,28800],"Avionics Module Assembly":[648000,43200],"Escape Module Assembly":[864000,259200],"Attitude Control Module Assembly":[417600,86400],"Power Module Assembly":[345600,36000],"Thermal Module Assembly":[345600,32400],"Propulsion Module Assembly":[720000,345600],"Sulfur Dioxide Plasma Catalysis":[57600,171.36],"Parkes Process":[79200,1180.8],"Bicarbonate Solvay Process":[93600,321.48],"Solvay-Hou Process":[93600,245.52],"Bicarbonate Solvay-Hou Process":[100800,326.88],"Sodium Bicarbonate Calcination":[10800,9.072],"Epoxy Stoichiometry and Packaging":[43200,1.44],"PEDOT Algae Growing":[93600,378000],"BPA Algae Growing":[79200,414000],"Novolak Algae Growing":[86400,450000],"Hydrochloric Redox":[28800,3.6],"Hydrofluoric Redox":[115200,3.6],"Methane Combustion":[14400,1.8],"Carbon Monoxide Arc Decomposition":[93600,428.4],"Hydrogen Propellant Unbundling":[7200,144],"Sulfur Combustion":[36000,0.36],"Triple Superphosphate Acid Extraction":[259200,7.2],"Shuttle Integration":[1658880,414720],"Light Transport Integration":[2211840,552960],"Heavy Transport Integration":[5529600,1382400],"Warehouse Construction":[1728000,0],"Extractor Construction":[2073600,0],"Refinery Construction":[4147200,0],"Bioreactor Construction":[3456000,0],"Factory Construction":[5184000,0],"Shipyard Construction":[9331200,0],"Spaceport Construction":[9331200,0],"Marketplace Construction":[10368000,0],"Habitat Construction":[14515200,0],"Tank Farm Construction":[3110400,0]};
@@ -54,10 +55,9 @@
   const tonnes = (kg) => window.YICwt(kg); // ⚖ the site's one weight rule – kt / t / kg (vendor/numfmt.js)
   const amt = (p, u) => (bulk(p) ? tonnes(u) : (Math.ceil(u).toLocaleString('en-GB') + (Math.ceil(u) === 1 ? ' unit' : ' units'))); // 1 unit of a bulk product = 1 kg
 
-  // Load a ship (Mark, 9 Nov 2026) – LIVE 9 Nov 2026: vendor/shipload.js fills #dk-ship under "Short on this rock"
   // 🐞 Report a problem inside the hub (Mark, 10 Nov 2026). Opens the site's report box (vendor/report.js).
   // Hub top bar like the main deck's tab bar (Mark, 10 Nov 2026)
-  const S = { bs: 30, calls: [], msg: '', msgErr: false, busy: false, by: 'out', ok: false, rock: '', dest: 0, bld: 0, proc: -1, runs: 1000, crew: 0, feed: false, ready: false };
+  const S = { bs: 30, calls: [], msg: '', msgErr: false, busy: false, ok: false, rock: '', feed: false, ready: false };
 
   // ---------- overlay + airlock ----------
   function build() {
@@ -172,7 +172,7 @@
       g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(0.13, a + 0.05); g.gain.setValueAtTime(0.13, a + 0.65); g.gain.linearRampToValueAtTime(0, a + 0.75);
       o.connect(g); g.connect(out); o.start(a); o.stop(a + 0.8); }
     // spoken warning (the browser's own voice)
-    try { const v = new SpeechSynthesisUtterance('Warning. Airlock cycling. Entering the Logistics Hub.') /* Mark, 13 Nov – LIVE 13 Nov 2026 */; v.rate = 1.1; v.pitch = 0.8; v.volume = 0.9; speechSynthesis.cancel(); if (!window.YICvoice || YICvoice.apply(v)) setTimeout(() => speechSynthesis.speak(v), 60); } catch (e) {} // starts (almost) at once and is short enough to finish before the doors open (2.8 s)
+    try { const v = new SpeechSynthesisUtterance('Warning. Airlock cycling. Entering the Logistics Hub.') /* Mark, 13 Nov – LIVE 13 Nov 2026 */; v.rate = 1.1; v.pitch = 0.8; v.volume = 0.9; speechSynthesis.cancel(); if (!window.YICvoice || window.YICvoice.apply(v)) setTimeout(() => speechSynthesis.speak(v), 60); } catch (e) {} // starts (almost) at once and is short enough to finish before the doors open (2.8 s)
     // pressure hum rising while it cycles
     const h = A.createOscillator(), hg = A.createGain(); h.type = 'sawtooth'; h.frequency.setValueAtTime(55, t0); h.frequency.linearRampToValueAtTime(110, t0 + 2.7);
     const lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 300;
@@ -230,7 +230,7 @@ ${R.map(route).join('')}
     try {
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance('Welcome to the centre where all the moves come together.') /* LIVE 13 Nov 2026 */ /* the airlock now says 'Entering the Logistics Hub' (Mark, 13 Nov – now live) */; u.rate = 0.95; u.pitch = 0.8; u.volume = 0.9;
-      if (window.YICvoice && !YICvoice.apply(u)) throw 0; // player chose no voice (Deck controls, test)
+      if (window.YICvoice && !window.YICvoice.apply(u)) throw 0; // player chose no voice (Deck controls, test)
       u.onstart = () => { spoke = true; }; u.onend = () => setTimeout(() => { said = true; maybe(); }, 400); u.onerror = () => { said = true; maybe(); };
       setTimeout(() => speechSynthesis.speak(u), 350); // Chrome/Brave drop a speak() made straight after cancel()
     } catch (e) { said = true; }
@@ -255,17 +255,8 @@ ${R.map(route).join('')}
   const allB = () => ((D() && D().allB) || []).filter((b) => b.Building && b.Building.status === 3);
   const rocks = () => [...new Set(allB().filter(isStore).map(rockOf).filter(Boolean))].sort();
   const onRock = () => allB().filter((b) => rockOf(b) === S.rock);
-  const procB = () => onRock().filter((b) => BTN[b.Building.buildingType]).sort((a, b) => a.Building.buildingType - b.Building.buildingType || nm(a).localeCompare(nm(b)));
   // a processor is free only when its status is 0 – a finished one (status 1, time passed) must be collected first
   const freeSlot = (b) => { const x = (b.Processors || []).find((q) => q.status === 0); return x ? (x.slot || 1) : 0; };
-  const busyTxt = (b) => {
-    const now = Date.now() / 1000;
-    if (freeSlot(b)) return 'idle';
-    const fin = (b.Processors || []).filter((x) => x.status === 1 && x.finishTime > now).map((x) => x.finishTime);
-    if (!fin.length) return 'finished – collect it first';
-    const s = Math.min(...fin) - now, h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
-    return 'busy ' + (h ? h + 'h ' + m + 'm' : Math.max(1, m) + 'm');
-  };
   // ---------- distances (Mark, 8 Nov – "distance … will play a big part on huge rocks") ----------
   // Same maths as @influenceth/sdk 2.8.1 Asteroid.getLotDistance / getLotTravelTime (rules: project doc
   // claude/game-rules-logistics-2026-11-08.md): lots sit on a golden-angle spiral; radius = 375.142 ÷ id^0.475 km;
@@ -292,7 +283,6 @@ ${R.map(route).join('')}
   }
   const tripTxt = (sec) => sec == null ? '' : sec === 0 ? 'instant' : sec < 3600 ? '~' + Math.max(1, Math.round(sec / 60)) + ' min' : '~' + Math.floor(sec / 3600) + 'h ' + Math.round((sec % 3600) / 60) + 'm';
   const kmTxt = (k) => k == null ? '' : (k < 10 ? k.toFixed(1) : Math.round(k)) + ' km';
-  const lotKm = (e1, e2) => kmBetween(lotOf(e1), lotOf(e2));
   const crewLot = (c) => { const r = ((D() && D().crewsRaw) || []).find((x) => x.id === c.id); return r ? lotOf(r) : 0; };
 
   function crews(rock) {
@@ -311,7 +301,6 @@ ${R.map(route).join('')}
   // Time.getCrewLaborDuration) plus the trip to the building. Counted without bonuses – a safe over-estimate.
   const crewReady = (c) => { const r = ((D() && D().crewsRaw) || []).find((x) => x.id === (c && c.id)); return (r && r.Crew && r.Crew.readyAt) || 0; };
   const procSecs = (name, runs) => { const t = PT[name]; return t ? Math.ceil((t[0] + runs * t[1]) / 24) : 0; };
-  const laborSecs = (name, runs) => Math.ceil(procSecs(name, runs) / 8);
   // MAX PROCESS TIME (Mark, 13 Nov – Natural Flavorings failed with 'E6049: max process time'): the game refuses a start
   // whose processing time is over SDK Process.MAX_PROCESS_TIME (63,072,000 in-game s). Counted without crew bonuses, so
   // the cap is on the safe side. Bigger jobs start this many runs now and the rest when it finishes.
@@ -324,176 +313,18 @@ ${R.map(route).join('')}
   const maxRuns = (name, rate) => { const t = PT[name]; return t && t[1] > 0 ? Math.floor((MAXPT * (rate || 1) * (rate ? 0.995 : 1) - (t[0] || 0)) / t[1]) : Infinity; }; // setup time counts too (Mark, 15 Nov: 2 Natural Flavorings runs + setup failed E6049)
   // rate = crewRate(crew, building type); left out = a crew at normal speed
   const capRuns = (c, rate) => { const mx = maxRuns(c.r.name, rate); if (mx < 1) return false; if (c.runs > mx) { c.capTxt = 'game limit' + (rate && rate < 0.995 ? ' with this crew' : '') + ': ' + mx.toLocaleString('en-GB') + ' of ' + Math.ceil(c.runs).toLocaleString('en-GB') + ' runs now – start the rest when it finishes'; c.runs = mx; } return true; };
-  // the best building of a type on the rock: free first, then nearest to a ready crew
-  function pickBld(bt) {
-    const cl = crews(), rd = cl.filter((c) => !c.busy), use = rd.length ? rd : cl;
-    const ck = (b) => { const ks = use.map((c) => kmBetween(c.lot, lotOf(b))).filter((k) => k != null); return ks.length ? Math.min(...ks) : 1e9; };
-    return onRock().filter((b) => b.Building.buildingType === bt).sort((a, b) => (!freeSlot(a) - !freeSlot(b)) || (ck(a) - ck(b)))[0] || null;
-  }
+  const astName = (id) => { if (id === 1) return 'Adalia Prime'; const a = (Y().asts || []).find((x) => x.id === id) || ((D() || {}).owned || []).find((x) => x.id === id); return a ? (a.name || (a.Name && a.Name.name)) : ('Asteroid #' + id); };
   const astId = (name) => ((Y().asts || []).find((a) => a.name === name) || {}).id;
 
-  // Can the picked rock mine or make it itself? (Mark, 8 Nov – checked before suggesting a fly-in)
-  // Mine: a raw (id <= 22) the rock has (same test as vendor/sources.js). Make: a recipe for it whose building is on
-  // the rock – and its own inputs checked one step back: in storage on the rock, or mineable here (Mark, 8 Nov).
-  const GLk = (path, t) => (window.GL ? window.GL(path, t) : '');
   function canMine(p) {
     if (p > 22) return false;
     const y = Y(), d = D() || {}, a = (d.owned || []).find((x) => x.id === astId(S.rock)), c = (a && a.Celestial) || {};
     try { return (c.scanStatus || 0) >= 4 && c.abundances && y.astAbund ? (y.astAbund(c.abundances)[p] || 0) > 0 : !!((y.SPEC || {})[c.celestialType] && y.SPEC[c.celestialType][1].includes(p)); } catch (e) { return false; }
   }
-  const rockStock = (p) => onRock().filter(isStore).reduce((t, b) => t + holds(b, p), 0);
-  function hereTxt(p, q) {
-    const on = onRock();
-    if (canMine(p)) {
-      const ex = on.find((b) => b.Building.buildingType === 2);
-      return ex ? '⛏ mine it here' + GLk('/building/' + ex.id, 'Open an extractor in the game') : '⛏ can be mined here (no extractor yet)';
-    }
-    const types = new Set(on.map((b) => b.Building.buildingType));
-    const opts = R.filter((x) => x.out[p] && !/Unbundling/.test(x.name) && types.has(FBT[x.type])).map((r) => {
-      const runs = Math.ceil(q / r.out[p]), miss = [], mine = [];
-      Object.keys(r.inp).forEach((ip) => {
-        ip = +ip; const need = r.inp[ip] * runs, have = rockStock(ip);
-        if (have >= need) return;
-        if (canMine(ip)) mine.push(pname(ip)); else miss.push(pname(ip) + ' ' + amt(ip, need - have));
-      });
-      return { r, miss, mine };
-    }).sort((x, z) => x.miss.length - z.miss.length || x.mine.length - z.mine.length);
-    const o = opts[0];
-    if (!o) return '';
-    const bt = FBT[o.r.type], bl = on.filter((b) => b.Building.buildingType === bt).sort((x, z) => (busyTxt(x) !== 'idle') - (busyTxt(z) !== 'idle'))[0];
-    let t = '🏭 make it here – ' + esc(o.r.name) + ' (' + BTN[bt].toLowerCase() + ')' + (bl ? GLk('/building/' + bl.id, 'Open ' + nm(bl) + ' in the game') : '');
-    if (!o.miss.length && !o.mine.length) t += '<br><span class="ok">✓ its inputs are on this rock</span>';
-    else {
-      if (o.mine.length) t += '<br><span style="color:var(--amber)">mine first: ' + o.mine.map(esc).join(', ') + '</span>';
-      if (o.miss.length) t += '<br><span style="color:var(--red)">✗ short of: ' + o.miss.map(esc).join(', ') + '</span>';
-    }
-    return { txt: t, ok: !o.miss.length };
-  }
 
-  // Full production plan on the rock (Mark, 8 Nov): every short input is broken down into the processes
-  // needed to make it here, all the way back – using stock on the rock first, mining what the rock has,
-  // and listing only what's left to fly in. Steps come out in the order to do them (deepest first).
-  function chainPlan(P) {
-    const on = onRock(), types = new Set(on.map((b) => b.Building.buildingType));
-    const pool = {};
-    on.filter(isStore).forEach((b) => { ((inv(b) || { contents: [] }).contents).forEach((c) => { if (c.amount > 0) pool[c.product] = (pool[c.product] || 0) + c.amount; }); ((S.inc && S.inc[b.id]) || []).forEach((x) => { pool[x[0]] = (pool[x[0]] || 0) + x[1]; }); });
-    P.rows.forEach((r) => { pool[r.p] = Math.max(0, (pool[r.p] || 0) - Math.min(r.need, r.there + r.moved)); });
-    const steps = [], key = {}, fly = {}, mine = {}, made = {}, byUsed = {}; // made = by-products / surplus of earlier steps (Mark, 8 Nov)
-    const recipes = (p) => R.filter((x) => x.out[p] && !/Unbundling/.test(x.name) && types.has(FBT[x.type]));
-    function need(p, q, path, depth, to) {
-      if (q <= 0) return;
-      // BY-PRODUCTS (go-live item 3): use what an earlier step already makes on the side before making or mining more
-      if (made[p] > 0) { const u = Math.min(made[p], q); made[p] -= u; q -= u; byUsed[p] = (byUsed[p] || 0) + u; if (q <= 0) return; }
-      if (canMine(p)) { (mine[p] = mine[p] || { q: 0, to: new Set() }).q += q; mine[p].to.add(to); return; }
-      const rs = recipes(p).filter((r) => !Object.keys(r.inp).some((ip) => path.includes(+ip)));
-      if (!rs.length || depth > 8) { fly[p] = (fly[p] || 0) + q; return; }
-      // best recipe: p must be a main output (not a small by-product), then fewest inputs that can't be had here,
-      // then the least input weight per tonne made
-      const share = (r) => { const tot = Object.keys(r.out).reduce((t, o) => t + r.out[o] * grams(+o), 0); return tot ? r.out[p] * grams(p) / tot : 0; };
-      const main = rs.filter((r) => share(r) >= 0.25);
-      const miss = (r) => Object.keys(r.inp).filter((ip) => !(pool[ip] > 0) && !canMine(+ip) && !recipes(+ip).length).length;
-      const cost = (r) => Object.keys(r.inp).reduce((t, ip) => t + r.inp[ip] * grams(+ip), 0) / (r.out[p] * grams(p));
-      const r = (main.length ? main : rs).sort((a, b) => miss(a) - miss(b) || cost(a) - cost(b))[0];
-      const runs = Math.ceil(q / r.out[p]);
-      let st = key[r.i], fresh = false;
-      if (!st) { st = key[r.i] = { r, p, runs: 0, use: {}, to: new Set() }; fresh = true; }
-      st.runs += runs; st.to.add(to);
-      Object.keys(r.inp).forEach((ip) => {
-        ip = +ip; const n = r.inp[ip] * runs, take = Math.min(pool[ip] || 0, n);
-        pool[ip] = (pool[ip] || 0) - take;
-        if (take > 0) st.use[ip] = (st.use[ip] || 0) + take;
-        need(ip, n - take, path.concat(p), depth + 1, r.i);
-      });
-      // the other outputs (and any surplus of p) become available to later needs. Secondary outputs counted at 62.5%
-      // (SDK getOutputs: 1 − 0.375 ÷ secondary bonus, bonus 1) – a safe under-estimate.
-      Object.keys(r.out).forEach((o) => { const amt2 = +o === p ? r.out[o] * runs - q : Math.floor(r.out[o] * runs * 0.625); if (amt2 > 0) made[o] = (made[o] || 0) + amt2; });
-      if (fresh) steps.push(st);
-    }
-    P.fly.forEach((f) => need(f.p, f.q, [], 0, 'final'));
-    return { steps, fly, mine, byUsed };
-  }
 
-  // Move everything for the WHOLE chain (Mark, 8 Nov): each step gets its own storage (★ = holds most of that
-  // step's stock inputs; the player can change it), stock is shared out once across all steps, and every
-  // delivery goes in one list. Things made or mined along the way can't be moved yet – each step says where
-  // to send its output so it lands where the next step needs it.
-  function chainMoves(P, C) {
-    const store = onRock().filter(isStore), byId = (id) => store.find((b) => b.id === id);
-    const avail = {}; store.forEach((b) => { avail[b.id] = {}; ((inv(b) || { contents: [] }).contents).forEach((c) => { if (c.amount > 0) avail[b.id][c.product] = (avail[b.id][c.product] || 0) + c.amount; }); });
-    // the final step's stock is already spoken for
-    P.rows.forEach((r) => { const a = avail[P.dest.id]; if (a) a[r.p] = Math.max(0, (a[r.p] || 0) - Math.max(0, Math.min(r.there, r.need) - r.onway)); r.from.forEach(([b, q]) => { avail[b.id][r.p] -= q; }); });
-    const okIn = (b, ip) => b.Building.buildingType !== TANK || TANKOK.has(ip);
-    const add = {}, dl = {}, incA = {};
-    const put = (from, to, ip, q, why) => { const k = from.id + '>' + to.id; (dl[k] = dl[k] || { b: from, to, items: [], why: new Set() }).items.push({ p: ip, a: q }); dl[k].why.add(why);
-      add[to.id] = add[to.id] || [0, 0]; add[to.id][0] += q * grams(ip); add[to.id][1] += q * (MV[ip] || [1000, 1000])[1]; };
-    C.steps.forEach((st) => {
-      // this step's building: free first, then nearest to a ready crew (distance, Mark 8 Nov)
-      st.bld = pickBld(FBT[st.r.type]);
-      // best storage for this step: an instant trip to its building first, then holds the most of its stock inputs
-      const mv = S.moverObj;
-      const takesAll = (b) => Object.keys(st.use).every((ip) => okIn(b, +ip));
-      const cand = store.map((b) => ({ b, kg: Object.keys(st.use).reduce((t, ip) => okIn(b, +ip) ? t + Math.min(avail[b.id][ip] || 0, st.use[ip]) * grams(+ip) : t, 0), t: st.bld ? (tripSecs(lotKm(b, st.bld), mv) ?? 0) : 0, k: st.bld ? (lotKm(b, st.bld) ?? 0) : 0 }))
-        .filter((x) => x.kg > 0 && (takesAll(x.b))).sort((x, y) => (x.t > 0) - (y.t > 0) || y.kg - x.kg || x.k - y.k);
-      // Mark (9 Nov): a tank farm was picked for Boric Acid although it can't take Hydrochloric Acid – only storage
-      // that can take ALL of the step's inputs is picked; if none holds any, the nearest one that can (LIVE 9 Nov 2026)
-      const fit = !cand[0] ? store.filter(takesAll).sort((x, y) => (st.bld ? (lotKm(x, st.bld) ?? 1e9) - (lotKm(y, st.bld) ?? 1e9) : 0))[0] : null;
-      st.star = cand[0] ? cand[0].b.id : fit ? fit.id : P.dest.id;
-      const d = byId((S.stepDest || {})[st.r.i]) || byId(st.star);
-      st.dest = d;
-      Object.keys(st.use).forEach((ip) => {
-        ip = +ip; let left = st.use[ip];
-        if (!okIn(d, ip)) { st.bad = "a tank farm can't take " + pname(ip); return; }
-        incA[d.id] = incA[d.id] || {}; if (incA[d.id][ip] == null) incA[d.id][ip] = incoming(d, ip);
-        const oi = Math.min(incA[d.id][ip], left); incA[d.id][ip] -= oi; left -= oi;
-        const own = Math.min(avail[d.id][ip] || 0, left); avail[d.id][ip] = (avail[d.id][ip] || 0) - own; left -= own;
-        st.here = st.here || {}; st.here[ip] = (st.here[ip] || 0) + own;
-        store.filter((b) => b.id !== d.id && (avail[b.id][ip] || 0) > 0).sort((a, b) => ((lotKm(a, d) ?? 1e9) - (lotKm(b, d) ?? 1e9)) || (avail[b.id][ip] || 0) - (avail[a.id][ip] || 0)).forEach((b) => {
-          if (left <= 0) return; const q = Math.min(avail[b.id][ip] || 0, left); if (q <= 0) return;
-          avail[b.id][ip] -= q; left -= q; put(b, d, ip, q, st.r.name);
-        });
-      });
-    });
-    // where each step's output (and each mined raw) should be sent
-    const keyed = {}; C.steps.forEach((st) => { keyed[st.r.i] = st; });
-    const sendTo = (set) => [...set].map((t) => (t === 'final' ? P.dest : (keyed[t] && keyed[t].dest))).filter(Boolean).filter((b, i, a) => a.indexOf(b) === i);
-    C.steps.forEach((st) => { st.sendTo = sendTo(st.to); });
-    Object.keys(C.mine).forEach((p) => { C.mine[p].sendTo = sendTo(C.mine[p].to); });
-    return { deliveries: Object.values(dl), add, byId };
-  }
 
   // ---------- the plan ----------
-  function plan() {
-    const store = onRock().filter(isStore);
-    const dest = store.find((b) => b.id === S.dest);
-    const bl = procB().find((b) => b.id === S.bld);
-    const rec = R && R[S.proc];
-    if (!dest || !bl || !rec) return null;
-    const tankDest = dest.Building.buildingType === TANK;
-    const di = inv(dest) || { contents: [], mass: 0, volume: 0 };
-    const have = (b, p) => ((inv(b) || { contents: [] }).contents.filter((c) => c.product === +p).reduce((s, c) => s + c.amount, 0));
-    const rows = [], fly = [], moves = {};
-    let addG = 0, addV = 0;
-    Object.keys(rec.inp).forEach((p) => {
-      p = +p;
-      const onway = incoming(dest, p), need = rec.inp[p] * S.runs, there = have(dest, p) + onway, want = Math.max(0, need - there);
-      const row = { p, need, there, onway, moved: 0, from: [], short: 0, bad: '' };
-      if (want > 0 && tankDest && !TANKOK.has(p)) { row.bad = "can't go in a tank farm"; row.short = want; rows.push(row); return; }
-      let left = want;
-      store.filter((b) => b.id !== dest.id).map((b) => [b, have(b, p), lotKm(b, dest) ?? 1e9]).filter((x) => x[1] > 0).sort((a, b) => a[2] - b[2] || b[1] - a[1]).forEach(([b, h]) => {
-        if (left <= 0) return;
-        const q = Math.min(left, h); left -= q; row.from.push([b, q]);
-        (moves[b.id] = moves[b.id] || { b, items: [] }).items.push({ p, a: q });
-        addG += q * grams(p); addV += q * (MV[p] || [1000, 1000])[1];
-      });
-      row.moved = want - left; row.short = left;
-      if (left > 0) fly.push({ p, q: left, here: hereTxt(p, left), where: (window.YICSRCTXT && window.YICSRCTXT(p, left, astId(S.rock))) || '' });
-      rows.push(row);
-    });
-    const cap = CAP[dest.Building.buildingType];
-    const nowG = di.mass + (di.reservedMass || 0), nowV = di.volume + (di.reservedVolume || 0);
-    const pctNow = Math.max(nowG / cap[0], nowV / cap[1]) * 100, pctAfter = Math.max((nowG + addG) / cap[0], (nowV + addV) / cap[1]) * 100;
-    return { dest, bl, rec, rows, fly, moves: Object.values(moves), pctNow, pctAfter };
-  }
 
   // Deliveries already on their way (Mark, 8 Nov: the page re-suggested moves he had just sent). From the site's
   // deliveries.php (sent = status 2, in transit or ready but not yet finished). Goods heading INTO a building count
@@ -517,45 +348,9 @@ ${R.map(route).join('')}
       S.inc = inc; S.incList = list; S.incErr = j.err || null;
     } catch (e) { S.incErr = 'Deliveries on their way could not be loaded.'; }
   }
-  // how full a storage building is (the bigger of weight and space, reserved space included)
-  const fullPct = (b) => { const i = inv(b) || { mass: 0, volume: 0 }, c = CAP[b.Building.buildingType]; return Math.round(Math.max((i.mass + (i.reservedMass || 0)) / c[0], (i.volume + (i.reservedVolume || 0)) / c[1]) * 100); };
 
-  // process list two ways (Mark, 8 Nov): by what it makes ("Neodymium Magnet – Magnet Sintering and Magnetization")
-  // or by the game's process name ("Magnet Sintering and Magnetization → Neodymium Magnet")
-  const outsOf = (r) => Object.keys(r.out).map((p) => pname(p));
-  function procList(procs) {
-    if (S.by === 'proc') return procs.slice().sort((a, b) => a.name.localeCompare(b.name)).map((r) => [r.i, r.name + ' → ' + outsOf(r).join(', ') + ' (' + BTN[FBT[r.type]].toLowerCase() + ')']);
-    const rows = [];
-    procs.forEach((r) => outsOf(r).forEach((o) => rows.push([r.i, o, r.name + ' (' + BTN[FBT[r.type]].toLowerCase() + ')'])));
-    const many = {}; rows.forEach((x) => { many[x[1]] = (many[x[1]] || 0) + 1; });
-    return rows.sort((a, b) => a[1].localeCompare(b[1]) || a[2].localeCompare(b[2])).map((x) => [x[0], x[1] + ' – ' + x[2]]);
-  }
 
   // ---------- saved plans (Mark, 8 Nov) ----------
-  // Long chains take many visits, so each plan is saved in THIS browser (localStorage, may be missing – try/catch).
-  // Coming back through the airlock shows "Continue: <product> on <rock>"; the page always works from the game's
-  // current data, so it shows what's finished and what's ready to start now.
-  const PKEY = 'sk_dock_plans';
-  const plansGet = () => { try { const a = JSON.parse(localStorage.getItem(PKEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
-  const plansPut = (a) => { try { localStorage.setItem(PKEY, JSON.stringify(a.slice(0, 8))); } catch (e) {} };
-  function planSave() {
-    if (!(S.proc >= 0) || !S.rock || !R || !R[S.proc]) return;
-    const k = S.rock + '|' + S.proc, a = plansGet().filter((x) => x.k !== k);
-    a.unshift({ k, rock: S.rock, proc: S.proc, what: Object.keys(R[S.proc].out).map((q) => pname(q)).join(' + '), runs: S.runs, dest: S.dest, destSet: !!S.destSet, stepDest: S.stepDest || {}, by: S.by, start: !!S.start, when: Date.now() });
-    plansPut(a);
-  }
-  function planLoad(k) {
-    const x = plansGet().find((y) => y.k === k); if (!x) return;
-    Object.assign(S, { rock: x.rock, proc: x.proc, runs: x.runs || 1, dest: x.dest, destSet: x.destSet, stepDest: x.stepDest || {}, by: x.by || 'out', start: !!x.start, bld: 0, crew: 0, feed: false, q: '' });
-  }
-  function planBar() {
-    const a = plansGet(); if (!a.length) return '';
-    const cur = S.rock + '|' + S.proc;
-    const when = (t) => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    return `<div class="card dkp-saved"><h2><span class="n">↺</span>Your saved plans</h2><div class="hint" style="margin:0 0 8px">Saved in this browser. Pick one to carry on – it's checked against the game as it is now.</div><div class="dkp-sv">` +
-      a.map((x) => `<div class="dkp-svi${x.k === cur ? ' on' : ''}"><a href="#" data-plan="${esc(x.k)}"><b>${esc(x.what)}</b> on ${esc(x.rock)}<span>× ${(+x.runs).toLocaleString('en-GB')} runs · saved ${when(x.when)}</span></a><button data-unplan="${esc(x.k)}" title="Forget this plan">✕</button></div>`).join('') +
-      `</div><button id="dk-recheck" class="dkp-rc">↻ Check the game again</button></div>`;
-  }
 
   // ---------- sending (deliveries + feeding only; same path as vendor/tidy.js) ----------
   // Calls checked against @influenceth/sdk 2.8.1 System.getRunSystemCall (as tidy.js, used for real on 6 Nov):
@@ -587,21 +382,16 @@ ${R.map(route).join('')}
     if (!a && w.selectedAddress) a = w.selectedAddress;
     return a;
   }
-  // in-game link to a building – through the Game Links extension when it's there, otherwise a plain link
-  const bLink = (id, t) => (window.GL && window.GL.on() ? window.GL('/building/' + id, t) : ' <a href="https://game.influenceth.io/building/' + id + '" target="influencegame" rel="noopener" style="color:var(--cyan)" title="' + t + '">in game ↗</a>');
   const crewLink = (c, esc) => c ? ' Finish them with <b>' + esc(c.name) + '</b>' + (window.GL && window.GL.on() ? window.GL('/crew/' + c.id, 'Open this crew in the game') : ' <a href="https://game.influenceth.io/crew/' + c.id + '" target="influencegame" rel="noopener" style="color:var(--cyan)" title="Open this crew in the game">in game ↗</a>') + '.' : '';
-  const say = (html, err) => { S.msg = html; S.msgErr = !!err; const e = document.getElementById('dk-msg'); if (e) { e.style.display = 'block'; e.innerHTML = html; e.style.color = err ? '#ffb3ae' : 'var(--ink)'; e.style.borderColor = err ? '#ff4d4d88' : '#8fe3ff55'; } };
+  const say = window.YICSEND.sayer(S, 'dk-msg');
   // ProcessProductsStart (@influenceth/sdk 2.8.1, checked with System.getRunSystemCall 8 Nov):
   //   [processor(5,id), processor_slot, process, target_output, recipes (Fixed: mag = n·2^32, sign 0),
   //    origin(5,id), origin_slot, destination(5,id), destination_slot, caller_crew(1,id)]  → 15 values
   function startCall(c) {
     const mag = BigInt(Math.round(c.runs)) * 4294967296n;
     const data = [5, c.b.id, c.slot || 1, PID[c.r.name], c.p, mag, 0, 5, c.from.id, SLOT, ...(c.to.ship ? [6, c.to.id, c.to.slot || 1] : [5, c.to.id, SLOT]), 1, c.crew || S.mover]; // c.to.ship: output straight into a ship's propellant slot (Mark, 26 Nov – now live) // c.crew: Production's process crew (Mark, 9 Nov – LIVE 9 Nov)
-    return { contract_address: DISPATCHER, entry_point: 'run_system', calldata: [short('ProcessProductsStart'), hex(data.length), ...data.map(hex)] };
+    return window.YICSEND.act('ProcessProductsStart', data);
   }
-  // APPROVAL SIZE (go-live item 1, Mark 8 Nov): one failing action cancels the whole approval, so actions go in
-  // batches (15 / 30 / 50 / All, like storage tidy) and are checked against the game data just before sending.
-  const BATCHES = [15, 30, 50, 'All'];
   function checks(calls) {
     const errs = [], now = Date.now();
     const c = S.moverObj;
@@ -637,18 +427,17 @@ ${R.map(route).join('')}
   function buildCalls() {
     const calls = [], n = S.bs === 'All' ? Infinity : (S.bs || 30);
     // S.feedCalls: Production can feed both its crews (Mark, 9 Nov – LIVE 9 Nov); otherwise the one S.feedCall
-    (S.feedCalls || (S.feed && S.feedCall ? [S.feedCall] : [])).forEach((f) => calls.push({ contract_address: DISPATCHER, entry_point: 'run_system', calldata: [short('ResupplyFood'), '0x6', '0x5', hex(f.src), hex(SLOT), hex(f.give), '0x1', hex(f.crew)] }));
+    (S.feedCalls || (S.feed && S.feedCall ? [S.feedCall] : [])).forEach((f) => calls.push(window.YICSEND.feed(f)));
     S.batchDel = []; S.batchStart = [];
     // FINSTART (Mark 20 Dec – LIVE): plan tracker finishes collected steps first, so the next step can start in the same approval
-    (S.finList || []).forEach((f) => { const data = [5, f.b.id, f.slot || 1, 1, f.crew]; calls.push({ contract_address: DISPATCHER, entry_point: 'run_system', calldata: [short('ProcessProductsFinish'), hex(data.length), ...data.map(hex)] }); });
+    (S.finList || []).forEach((f) => { const data = [5, f.b.id, f.slot || 1, 1, f.crew]; calls.push(window.YICSEND.act('ProcessProductsFinish', data)); });
     // ✔ ACCEPT (Mark 22 Dec 2026 – LIVE 23 Dec, set by the plan tracker): arrived deliveries accepted before the moves and starts
-    (S.accList || []).forEach((a) => { const data = [9, a.id, 1, a.crew]; calls.push({ contract_address: DISPATCHER, entry_point: 'run_system', calldata: [short('ReceiveDelivery'), hex(data.length), ...data.map(hex)] }); });
+    (S.accList || []).forEach((a) => { const data = [9, a.id, 1, a.crew]; calls.push(window.YICSEND.act('ReceiveDelivery', data)); });
     S.calls.forEach((x) => {
       if (calls.length >= n) return;
-      // x.ship: into a ship's cargo hold (Cargo bay, Mark 9 Nov – LIVE 9 Nov): [6, shipId, cargo slot] (SDK 2.8.1, as shipload.js)
+      // x.ship: into a ship's cargo hold (Cargo bay, Mark 9 Nov – LIVE 9 Nov): [6, shipId, cargo slot] (SDK 2.8.1)
       // x.fromShip: out of a ship's hold (slot 2) or propellant tank (slot 1) – SendDelivery origin is any Entity (SDK 2.8.1, checked 9 Dec)
-      const data = [...(x.fromShip ? [6, x.from, x.fromSlot || 2] : [5, x.from, SLOT]), x.items.length, ...x.items.flat(), ...(x.ship ? [6, x.to, x.slot || 2] : [5, x.to, SLOT]), 1, S.mover];
-      calls.push({ contract_address: DISPATCHER, entry_point: 'run_system', calldata: [short('SendDelivery'), hex(data.length), ...data.map(hex)] });
+      calls.push(window.YICSEND.move(Object.assign({}, x, { crew: S.mover })));
       S.batchDel.push(x);
     });
     (S.startList || []).forEach((c) => { if (calls.length >= n || !PID[c.r.name]) return; calls.push(startCall(c)); S.batchStart.push(c); });
@@ -675,15 +464,6 @@ ${R.map(route).join('')}
   }
 
   // ---------- page ----------
-  const opt = (v, t, cur) => `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(t)}</option>`;
-  // Mode buttons at the top. 🍽 Feed crews (Mark, 9 Nov – LIVE 9 Nov, vendor/crewfeed.js) – game actions stay in the hub
-  function modeBar(mode) {
-    const b = (k, t) => `<button class="dk-shipbtn${mode === k ? ' on' : ''}" data-mode="${k}">${t}</button>`;
-    const hint = mode === 'ship' ? 'Pick the rock to make it on and what to make – then load a ship on one of your other rocks with what it needs.'
-      : mode === 'feed' ? 'Feed your crews from the Food stored on their own rocks – untick any that don’t need it.'
-        : 'Move stock around this rock and start the processes.';
-    return `<div class="card"><div class="row" style="gap:8px">${b('make', '🏭 Make on this rock')}${b('ship', '🚀 Load a ship')}${window.YICFEED ? b('feed', '🍽 Feed crews') : ''}</div><div class="hint" style="margin:8px 0 0">${hint}</div></div>`;
-  }
   // KEEPY (Mark 9 Dec – LIVE 10 Dec): a redraw (e.g. after the 📡 Sent watcher's quiet game check) jumped the viewscreen back
   // to the top. Keep the viewscreen's and the Hub's scroll place across every redraw. A click that means to go to the
   // top (console buttons) still sets scrollTop = 0 after this.
@@ -713,293 +493,11 @@ ${R.map(route).join('')}
     if (LB && S.mode === 'mine' && window.YICMINE) { (window.YICTIME || ((n, f) => f()))('Mining page', () => window.YICMINE.render(m)); return; } // ⛏ Mining (Mark, 26 Nov – LIVE 27 Nov)
     if (LB && window.YICPROD && S.mode !== 'feed') { (window.YICTIME || ((n, f) => f()))('Production page', () => window.YICPROD.render(m, S.mode === 'ship' ? 'ship' : 'make')); return; } // Cargo bay uses it too (Mark, 9 Nov)
     if (S.mode === 'feed' && window.YICFEED) {
-      m.innerHTML = (LB ? '' : modeBar('feed')) + '<div id="dk-feedpg"></div>';
+      m.innerHTML = '<div id="dk-feedpg"></div>';
       m.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { S.mode = b.dataset.mode; S.ship = null; render(); }));
       window.YICFEED.render(document.getElementById('dk-feedpg'));
       return;
     }
-    const rl = rocks();
-    if (!rl.length) { m.innerHTML = '<div class="card"><div class="src">No warehouses or tank farms found for this wallet. Load your wallet on the Command Deck first.</div></div>'; return; }
-    if (!rl.includes(S.rock)) { S.rock = rl[0]; S.dest = 0; S.bld = 0; S.proc = -1; S.crew = 0; }
-    const store = onRock().filter(isStore).sort((a, b) => nm(a).localeCompare(nm(b)));
-    // Mark (8 Nov): pick WHAT to make first; the building list then fills with the buildings that can do it (idle first)
-    const pb = procB();
-    const procs = R.filter((r) => FBT[r.type]);
-    if (!procs.find((r) => r.i === S.proc)) S.proc = -1;
-    const sel0 = R[S.proc];
-    // DISTANCE (Mark, 8 Nov): building = free first, then nearest to a ready crew; crew = ready first, then
-    // quickest trip to the building; storage ★ = an instant trip to the building first, then holds the most.
-    const cl0 = crews(), ready = cl0.filter((c) => !c.busy);
-    const crewKm = (b) => { const ks = (ready.length ? ready : cl0).map((c) => kmBetween(c.lot, lotOf(b))).filter((k) => k != null); return ks.length ? Math.min(...ks) : 1e9; };
-    const able = sel0 ? pb.filter((b) => b.Building.buildingType === FBT[sel0.type]).sort((a, b) => (!freeSlot(a) - !freeSlot(b)) || (crewKm(a) - crewKm(b))) : [];
-    if (!able.find((b) => b.id === S.bld)) S.bld = able[0] ? able[0].id : 0;
-    const bld0 = able.find((b) => b.id === S.bld);
-    const cl = cl0.slice().sort((a, b) => (!!a.busy - !!b.busy) || ((bld0 ? tripSecs(kmBetween(a.lot, lotOf(bld0)), a) : 0) - (bld0 ? tripSecs(kmBetween(b.lot, lotOf(bld0)), b) : 0)) || (b.free - a.free));
-    if (!cl.find((c) => c.id === S.crew)) S.crew = (cl.find((c) => !c.busy) || cl[0] || {}).id || 0;
-    const mover = cl.find((c) => c.id === S.crew);
-    S.moverObj = mover;
-    const toBld = (b) => (bld0 ? tripSecs(lotKm(b, bld0), mover) : null);
-    let best = null, bestKg = 0, needKg = 0;
-    if (sel0) {
-      Object.keys(sel0.inp).forEach((p) => { needKg += sel0.inp[p] * S.runs * grams(+p) / 1000; });
-      const scored = store.map((b) => {
-        const tank = b.Building.buildingType === TANK;
-        const kg = Object.keys(sel0.inp).reduce((t, p) => (tank && !TANKOK.has(+p)) ? t : t + Math.min(holds(b, +p), sel0.inp[p] * S.runs) * grams(+p) / 1000, 0);
-        const ok = !tank || Object.keys(sel0.inp).every((p) => TANKOK.has(+p));
-        // room (Mark, 8 Nov: ★ went to a 95%-full warehouse): what still has to come in + the output (inputs leave first)
-        const i = inv(b) || { mass: 0, volume: 0 }, cp = CAP[b.Building.buildingType];
-        const inG = Object.keys(sel0.inp).reduce((t, p) => t + sel0.inp[p] * S.runs * grams(+p), 0), outG = Object.keys(sel0.out).reduce((t, o) => t + sel0.out[o] * S.runs * grams(+o), 0);
-        // weight AND space – Skippys Oxides was only 9% full by weight but 95% full by space
-        const vol = (o, n) => n * (MV[o] || [1000, 1000])[1];
-        const inV = Object.keys(sel0.inp).reduce((t, p) => t + vol(+p, sel0.inp[p] * S.runs), 0), outV = Object.keys(sel0.out).reduce((t, o) => t + vol(+o, sel0.out[o] * S.runs), 0);
-        const missV = Object.keys(sel0.inp).reduce((t, p) => t + vol(+p, Math.max(0, sel0.inp[p] * S.runs - holds(b, +p))), 0);
-        const after = Math.max((i.mass + (i.reservedMass || 0) + (needKg - kg) * 1000 + Math.max(0, outG - inG)) / cp[0],
-          (i.volume + (i.reservedVolume || 0) + missV + Math.max(0, outV - inV)) / cp[1]);
-        return { b, kg, ok: ok && after <= 0.9 && fullPct(b) < 90, after, t: toBld(b) ?? 0, k: bld0 ? lotKm(b, bld0) ?? 0 : 0 };
-      }).filter((x) => x.ok && x.kg > 0).sort((x, y) => (x.t > 0) - (y.t > 0) || y.kg - x.kg || x.k - y.k);
-      if (scored[0]) { best = scored[0].b; bestKg = scored[0].kg; }
-    }
-    if (!S.destSet && best) S.dest = best.id;
-    if (!store.find((b) => b.id === S.dest)) S.dest = store[0] ? store[0].id : 0;
-    const P = plan();
-    const rec = R[S.proc];
-    let CM = null, PC = null;
-
-    // Two modes at the top (Mark, 9 Nov – LIVE 9 Nov): make on this rock (as before) or load a ship on another rock for it
-    const shipMode = S.mode === 'ship';
-    let h = planBar();
-    if (!LB) h += modeBar(shipMode ? 'ship' : 'make');
-    h += `<div class="card"><h2><span class="n">1</span>${shipMode ? 'Rock to make it on' : 'Rock'}</h2>${window.YICPICK.rock({ id: 'dk-rock', list: rl, sel: S.rock })}</div>`;
-    h += `<div class="card"><h2><span class="n">2</span>What to make</h2><div class="row">
-<select id="dk-by">${opt('out', 'Pick by what it makes', S.by)}${opt('proc', 'Pick by process name', S.by)}</select>
-<input type="search" id="dk-q" placeholder="🔍 Search…" value="${esc(S.q || '')}" style="min-width:200px">
-<select id="dk-proc">${opt(-1, S.by === 'out' ? '— pick what to make —' : '— pick a process —', S.proc)}${procList(procs).map(([i, t]) => opt(i, t, S.proc)).join('')}</select></div>`;
-    if (sel0) {
-      const bt = FBT[sel0.type];
-      h += able.length ? `<div class="row" style="margin-top:10px"><span class="src">Made in:</span><select id="dk-bld">${able.map((b) => opt(b.id, nm(b) + ' – ' + BTN[bt].toLowerCase() + ' (' + busyTxt(b) + ')' + (crewKm(b) < 1e9 ? ' · ' + kmTxt(crewKm(b)) + ' from your nearest ready crew' : ''), S.bld)).join('')}</select>${GLk('/building/' + S.bld, 'Open this building in the game')}</div>`
-        : `<div class="hint" style="color:var(--red)">✗ This is made in a ${BTN[bt].toLowerCase()}${sel0.type === 5 ? ' (dry dock)' : ''} – you don't have one on ${esc(S.rock)}.</div>`;
-    }
-    h += '</div>';
-    if (sel0 && !shipMode) {
-      h += `<div class="card"><h2><span class="n">3</span>Stage into</h2><div class="row"><select id="dk-dest">${store.map((b) => opt(b.id, nm(b) + ' – ' + (b.Building.buildingType === TANK ? 'tank farm' : 'warehouse') + ' – ' + fullPct(b) + '% full' + (bld0 && lotKm(b, bld0) != null ? ' · ' + kmTxt(lotKm(b, bld0)) + ' to ' + nm(bld0) + ' (' + tripTxt(toBld(b)) + ')' : ''), S.dest)).join('')}</select>`;
-      if (P) h += `<div class="cap"><span class="src">${esc(nm(P.dest))}: ${P.pctNow.toFixed(0)}% full now</span><div class="capbar"><i style="width:${Math.min(100, P.pctNow)}%"></i><b style="left:${Math.min(100, P.pctNow)}%;width:${Math.max(0.6, Math.min(100 - P.pctNow, P.pctAfter - P.pctNow))}%"></b></div></div>`;
-      h += '</div>';
-      // what the picked storage already holds of each input (Mark, 8 Nov) – one per line, updates when the pick changes
-      { const d = store.find((b) => b.id === S.dest);
-        if (d) h += `<div style="margin-top:10px"><div class="src" style="font-weight:600">Already in ${esc(nm(d))}:${GLk('/building/' + d.id, 'Open ' + nm(d) + ' in the game')}</div><ul style="margin:4px 0 6px;padding-left:20px">` +
-          Object.keys(sel0.inp).map((p) => { const need = sel0.inp[p] * S.runs, got = holds(d, +p);
-            return `<li>${esc(pname(p))} ${got > 0 ? amt(+p, Math.min(got, need)) + ' of ' + amt(+p, need) + (got >= need ? ' <span class="ok">✓</span>' : '') : '<span style="color:var(--dim)">none</span>'}</li>`; }).join('') + '</ul></div>'; }
-      h += best ? `<div class="hint"><span style="color:var(--amber)">Suggested: ${esc(nm(best))}${bld0 && toBld(best) === 0 ? ' is an instant trip to ' + esc(nm(bld0)) + ' and' : bld0 ? ' is ' + kmTxt(lotKm(best, bld0)) + ' from ' + esc(nm(bld0)) + ' and' : ''} holds ${tonnes(bestKg)} of the ${tonnes(needKg)} needed.</span>${S.destSet && S.dest !== best.id ? ' You picked a different one.' : ' Picked for you – you can change it.'}</div>`
-        : '<div class="hint">None of your storage on this rock holds any of these inputs yet.</div>';
-      h += `<div class="hint">${P && P.dest.Building.buildingType === TANK ? '<span style="color:var(--amber)">Tank farms only take gases and liquids.</span>' : 'Blue = in there now · amber = what this will add.'}</div></div>`;
-    }
-    if (rec) {
-      const outs = Object.keys(rec.out).map((p) => amt(+p, rec.out[p] * S.runs) + ' ' + esc(pname(p))).join(' + ');
-      h += `<div class="card"><h2><span class="n">${shipMode ? 3 : 4}</span>How many runs</h2><div class="row"><input type="number" id="dk-runs" min="1" step="1" value="${S.runs}"> <span class="src">× runs</span></div><div class="hint">Makes ${outs}</div></div>`;
-    }
-    if (P && !shipMode) {
-      h += `<div class="card"><h2><span class="n">5</span>Inputs needed</h2><table><thead><tr><th>Input</th><th class="num">Needed</th><th class="num">Already there</th><th class="num">To move</th><th>From</th></tr></thead><tbody>` +
-        P.rows.map((r) => `<tr><td>${esc(pname(r.p))}</td><td class="num">${amt(r.p, r.need)}</td><td class="num">${amt(r.p, r.there)}${r.onway > 0 ? '<br><span class="src" style="font-size:.85em">🚚 ' + amt(r.p, r.onway) + ' on its way</span>' : ''}</td><td class="num">${amt(r.p, r.moved)}</td><td class="src">` +
-          (r.need - r.there <= 0 ? '<span class="ok">✓ already there</span>' : '') +
-          r.from.map(([b, q]) => esc(nm(b)) + ' (' + amt(r.p, q) + ')').join('<br>') +
-          (r.bad ? '<span style="color:var(--red)">✗ ' + r.bad + '</span>' : r.short > 0 ? (r.from.length ? '<br>' : '') + '<span class="short">' + amt(r.p, r.short) + ' short – ' + (((P.fly.find((f) => f.p === r.p) || {}).here) ? 'make or mine here' : 'fly in') + '</span>' : '') +
-          '</td></tr>').join('') + '</tbody></table></div>';
-      // 🚚 already on its way on this rock (Mark, 8 Nov: "can it show already in transit?")
-      { const ids = new Set(onRock().filter(isStore).map((b) => b.id)), bn = (id) => nm(onRock().find((b) => b.id === id)) || 'Building #' + id, now = Date.now() / 1000;
-        const ow = (S.incList || []).filter((r) => ids.has(r[4][1]));
-        // Mark (9 Nov): any crew can receive a delivery – an in-game link to where it's going is all that's needed (LIVE 9 Nov 2026, tested on ?beta=1 – Mark)
-        if (ow.length) h += `<div class="card"><h2><span class="n">🚚</span>Already on its way on ${esc(S.rock)}</h2><div class="hint" style="margin:0 0 8px">Deliveries you've sent that haven't been finished yet. They count as already there, so they aren't sent again.</div><table><thead><tr><th>From</th><th>Goods</th><th>To</th><th>Status</th></tr></thead><tbody>` +
-          ow.map((r) => `<tr><td class="src">${esc(r[3][0] === 5 ? bn(r[3][1]) : 'elsewhere')}</td><td>${r[5].map((x) => esc(pname(x[0])) + ' ' + amt(x[0], x[1])).join('<br>')}</td><td class="src">${esc(bn(r[4][1]))}${bLink(r[4][1], 'Open ' + bn(r[4][1]) + ' in the game – any crew can finish the delivery there')}</td><td class="src">${r[2] <= now ? '<span class="ok">ready – Finish All Ready Items</span>' : 'arrives in ' + Math.max(1, Math.round((r[2] - now) / 60)) + ' min'}</td></tr>`).join('') +
-          `</tbody></table>${S.incErr ? '<div class="hint" style="color:var(--amber)">' + esc(S.incErr) + '</div>' : ''}</div>`; }
-      if (P.fly.length) h += `<div class="card fly"><h2><span class="n">✈</span>Short on this rock</h2><div class="hint" style="margin:0 0 8px">Not enough in your storage here. First see if this rock can mine or make it – otherwise fly it in. This page does not fly ships or start processes.</div>
-<table><thead><tr><th>Input</th><th class="num">Short by</th><th>Here on ${esc(S.rock)}</th><th>Or fly in from</th>${'<th></th>'}</tr></thead><tbody>${P.fly.map((f) => `<tr><td>${esc(pname(f.p))}</td><td class="num short">${amt(f.p, f.q)}</td><td class="src">${f.here ? '<span' + (typeof f.here === 'string' || f.here.ok ? ' class="ok"' : '') + '>' + (f.here.txt || f.here) + '</span>' : '<span style="color:var(--dim)">can\'t mine or make it here</span>'}</td><td class="src">${f.where || 'not on your other rocks – try the market'}</td>${`<td><button class="dk-shipbtn${S.ship && S.ship.p === f.p ? ' on' : ''}" data-ship="${f.p}" data-shipq="${f.q}">🚀 Load a ship</button></td>`}</tr>`).join('')}</tbody></table></div>` + ('<div id="dk-ship"></div>');
-      // full production plan on this rock (Mark, 8 Nov)
-      if (P.fly.length) {
-        const C = chainPlan(P), on = onRock();
-        CM = chainMoves(P, C); PC = C;
-        const bIn = (bt) => pickBld(bt);
-        const ex = on.find((b) => b.Building.buildingType === 2);
-        // Laid out as stages (Mark, 8 Nov: "a lot to take in – make it more appetising"): a summary strip, then
-        // stage 1 = mining, each later stage only needs things from the stages before it (so steps in one stage
-        // can run side by side). Each step is a small tile; the storage picker hides behind "change".
-        const icon = (p) => `<img src="rimg.php?p=${p}" alt="" loading="lazy" class="dkp-ic">`;
-        const maker = {}; C.steps.forEach((x) => { maker[x.p] = x; });
-        const lvl = (x, seen) => { if (x.lv) return x.lv; seen = seen || new Set(); if (seen.has(x)) return 1; seen.add(x);
-          let m = 1; Object.keys(x.r.inp).forEach((ip) => { const y = maker[ip]; if (y && y !== x) m = Math.max(m, lvl(y, seen) + 1); }); return (x.lv = m); };
-        C.steps.forEach((x) => lvl(x));
-        const mined = Object.keys(C.mine), fl = Object.keys(C.fly);
-        const stages = []; if (mined.length) stages.push({ t: 'Mine', items: mined.map((p) => ({ mine: +p })) });
-        for (let l = 1; l <= Math.max(0, ...C.steps.map((x) => x.lv)); l++) { const it = C.steps.filter((x) => x.lv === l); if (it.length) stages.push({ t: 'Make', items: it }); }
-        stages.push({ t: 'Final', items: [{ fin: true }] });
-        const bset = new Set(C.steps.map((x) => FBT[x.r.type]));
-        const sendTo = (list) => list.length ? `<div class="dkp-to">→ output to <b>${list.map((b) => esc(nm(b))).join(', ')}</b></div>` : '';
-        const tile = (x) => {
-          if (x.mine) { const m = C.mine[x.mine];
-            return `<div class="dkp-t mine">${icon(x.mine)}<div><div class="dkp-n">${amt(x.mine, m.q)} ${esc(pname(x.mine))}</div><div class="dkp-s">⛏ mine it${ex ? GLk('/building/' + ex.id, 'Open an extractor in the game') : ' – <span style="color:var(--amber)">no extractor yet</span>'}</div>${sendTo(m.sendTo)}</div></div>`; }
-          if (x.fin) return `<div class="dkp-t fin">${icon(Object.keys(rec.out)[0])}<div><div class="dkp-n">${esc(Object.keys(rec.out).map((q) => pname(q)).join(' + '))}</div><div class="dkp-s">🎯 ${esc(rec.name)}</div><div class="dkp-chips"><span>× ${S.runs.toLocaleString('en-GB')} runs</span><span>${esc(nm(P.bl))}${GLk('/building/' + P.bl.id, 'Open ' + nm(P.bl) + ' in the game')}</span><span>📦 ${esc(nm(P.dest))}</span></div></div></div>`;
-          const bt = FBT[x.r.type], b = x.bld || bIn(bt), uses = Object.keys(x.use);
-          return `<div class="dkp-t">${icon(x.p)}<div><div class="dkp-n">${amt(x.p, x.runs * x.r.out[x.p])} ${esc(pname(x.p))}</div><div class="dkp-s">${esc(x.r.name)}</div>
-<div class="dkp-chips"><span>× ${x.runs.toLocaleString('en-GB')} runs</span><span>${b ? esc(nm(b)) + GLk('/building/' + b.id, 'Open ' + nm(b) + ' in the game') : 'a ' + BTN[bt].toLowerCase()}</span>` +
-            (uses.length ? `<span title="${esc(uses.map((ip) => pname(ip) + ' ' + amt(+ip, x.use[ip]).replace(/<[^>]*>/g, '')).join(', '))} from stock">📦 ${esc(nm(x.dest))}${b && lotKm(x.dest, b) != null ? ' · ' + kmTxt(lotKm(x.dest, b)) : ''}</span></div>
-<details class="dkp-ch"><summary>stock: ${uses.map((ip) => esc(pname(ip)) + ' ' + amt(+ip, x.use[ip])).join(', ')} · change</summary><select data-sd="${x.r.i}">${onRock().filter(isStore).sort((a2, c2) => nm(a2).localeCompare(nm(c2))).map((sb) => opt(sb.id, nm(sb) + ' – ' + fullPct(sb) + '% full', x.dest.id)).join('')}</select></details>${x.bad ? '<div style="color:var(--red)">✗ ' + esc(x.bad) + '</div>' : ''}` : '</div>') +
-            sendTo(x.sendTo) + '</div></div>';
-        };
-        const nDel = CM ? CM.deliveries.length + P.moves.length : P.moves.length;
-        // Mark (9 Nov): the full plan takes a lot of room – stages folded away behind an arrow (LIVE 9 Nov 2026)
-        const nBad = C.steps.filter((x) => x.bad).length;
-        h += `<div class="card"><h2><span class="n">🧭</span>Full production plan on ${esc(S.rock)}</h2>
-<div class="dkp-sum"><div><b>${C.steps.length + 1}</b>processes</div>${mined.length ? `<div><b>${mined.length}</b>to mine</div>` : ''}<div><b>${bset.size || 1}</b>building type${(bset.size || 1) === 1 ? '' : 's'}</div><div><b>${nDel}</b>deliveries</div><div class="${fl.length ? 'bad' : 'good'}"><b>${fl.length || '✓'}</b>${fl.length ? 'to fly in' : 'all made here'}</div></div>
-${Object.keys(C.byUsed || {}).length ? `<div class="hint" style="margin:6px 0 0"><span class="ok">♻ Uses by-products made along the way: ${Object.keys(C.byUsed).map((q) => esc(pname(q)) + ' ' + amt(+q, C.byUsed[q])).join(', ')}</span></div>` : ''}<div class="hint" style="margin:6px 0 10px">Work down the stages. Everything in a stage only needs things from the stages above it. Stock on the rock is moved for you (step 7); things you make or mine – send the output where the tile says.</div>
-${`<details class="dkp-fold"${window.YICplanOpen ? ' open' : ''} ontoggle="window.YICplanOpen=this.open"><summary>Show the stages${nBad ? ' <span style="color:var(--red)">· ✗ ' + nBad + ' to fix</span>' : ''}</summary>`}${stages.map((st, i) => `<div class="dkp-st"><div class="dkp-sh"><span>Stage ${i + 1}</span>${st.t === 'Mine' ? 'Mine raw materials' : st.t === 'Final' ? 'The final product' : st.items.length + ' process' + (st.items.length === 1 ? '' : 'es')}</div><div class="dkp-g">${st.items.map(tile).join('')}</div></div>`).join('')}` +
-          ('</details>') + (fl.length ? `<div class="dkp-st fly"><div class="dkp-sh"><span>✈</span>Still to fly in – can't mine or make it here</div><div class="dkp-g">${fl.map((p) => { const w = window.YICSRCTXT && window.YICSRCTXT(+p, C.fly[p], astId(S.rock)); return `<div class="dkp-t">${icon(p)}<div><div class="dkp-n">${amt(+p, C.fly[p])} ${esc(pname(p))}</div><div class="dkp-s">${w || 'not on your other rocks – try the market'}</div></div></div>`; }).join('')}</div></div>` : '') + '</div>';
-      }
-      // crew + feeding
-      const c = cl.find((x) => x.id === S.crew);
-      h += `<div class="card"><h2><span class="n">6</span>Crew to do the moving</h2>`;
-      if (!cl.length) h += '<div class="src" style="color:var(--red)">None of your crews is on this rock – a crew must be on the rock to move goods.</div>';
-      else {
-        h += `${window.YICPICK.crew({ id: 'dk-crew', list: cl, sel: S.crew, info: (x) => 'free distance ×' + x.free.toFixed(2) + (bld0 && kmBetween(x.lot, lotOf(bld0)) != null ? ' · ' + kmTxt(kmBetween(x.lot, lotOf(bld0))) + ' to ' + nm(bld0) + ' (' + tripTxt(tripSecs(kmBetween(x.lot, lotOf(bld0)), x)) + ')' : '') })}${GLk('/crew/' + S.crew, 'Open this crew in the game')}
-<div class="hint">Must be on this rock. Best fed crew with the best transport bonus is picked for you.</div>`;
-        S.feedCall = null;
-        const FB = window.YICFEEDBOX; // 🍽 shared feed section
-        {
-          S.feedSt = S.feedSt || {};
-          const r = FB.row({ c, rock: S.rock, food: FB.pool(), state: S.feedSt, key: 'd', attr: 'data-dfeed' });
-          S.feedCall = r.call; S.feed = !!r.call;
-          if (r.html) h += r.html + '<div class="hint">Feeding goes in the same wallet approval, before the moves. A box is ticked for you only when the crew is 60% fed or less.</div>';
-        }
-      }
-      h += '</div>';
-      const all = P.moves.map((x) => ({ b: x.b, to: P.dest, items: x.items, why: rec.name + ' (final)' })).concat(CM ? CM.deliveries.map((x) => ({ b: x.b, to: x.to, items: x.items, why: [...x.why].join(', ') })) : []);
-      const nmv = all.length;
-      S.calls = all.map((x) => ({ from: x.b.id, to: x.to.id, items: x.items.map((it) => [it.p, Math.floor(it.a)]).filter((it) => it[1] > 0) })).filter((x) => x.items.length);
-      S.mover = c ? c.id : 0;
-      // room in every storage that receives goods
-      const addTo = {}; all.forEach((x) => { const a = addTo[x.to.id] = addTo[x.to.id] || { b: x.to, g: 0, v: 0 }; x.items.forEach((it) => { a.g += it.a * grams(it.p); a.v += it.a * (MV[it.p] || [1000, 1000])[1]; }); });
-      const room = Object.values(addTo).map((a) => { const i = inv(a.b) || { mass: 0, volume: 0 }, c = CAP[a.b.Building.buildingType];
-        const pc = Math.max((i.mass + (i.reservedMass || 0) + a.g) / c[0], (i.volume + (i.reservedVolume || 0) + a.v) / c[1]) * 100;
-        return pc > 95 ? '<span style="color:var(--red)">✗ Not enough room – ' + esc(nm(a.b)) + ' would be ' + pc.toFixed(0) + '% full.</span>' : '<span class="ok">✓ ' + esc(nm(a.b)) + ' will be ' + pc.toFixed(0) + '% full.</span>'; });
-      h += `<div class="card"><h2><span class="n">7</span>Moves to send</h2><table class="mv"><thead><tr><th></th><th>From</th><th>Goods</th><th>To</th><th>Trip</th><th>For</th></tr></thead><tbody>` +
-        (all.map((x) => `<tr><td><input type="checkbox" checked disabled></td><td class="src">${esc(nm(x.b))}${GLk('/building/' + x.b.id, 'Open ' + nm(x.b) + ' in the game')}</td><td>${x.items.map((it) => esc(pname(it.p)) + ' ' + amt(it.p, it.a)).join('<br>')}</td><td class="src">${esc(nm(x.to))}</td><td class="src" style="white-space:nowrap">${kmTxt(lotKm(x.b, x.to))}<br><span class="${tripSecs(lotKm(x.b, x.to), mover) === 0 ? 'ok' : ''}">${tripTxt(tripSecs(lotKm(x.b, x.to), mover))}</span></td><td class="src" style="color:var(--dim)">${esc(x.why)}</td></tr>`).join('') || '<tr><td></td><td colspan="5" class="src">Nothing to move.</td></tr>') +
-        `</tbody></table><div class="fee">${room.join('<br>') || '<span class="ok">✓ Room OK</span>'}</div>
-<div class="fee">${CM ? 'Covers every step of the full production plan. ' : ''}One delivery per building pair. Game fee: about 1 cent per delivery.</div></div>`;
-      // Optional: start the processes that are ready, in the same approval (Mark, 8 Nov – a tick box, off by default,
-      // so he can see how it works in beta). Ready = every input comes from stock on the rock (moved by step 7),
-      // nothing it needs is still to be made or mined. Each needs its own idle building of the right kind.
-      // WIRED (8 Nov) for Mark's wallet only – see startCall().
-      {
-        const on = onRock(), used = new Set(), ready = [], wait = [], outAdd = {};
-        let qEnd = crewReady(S.moverObj);
-        const idle = (bt) => on.filter((b) => b.Building.buildingType === bt && freeSlot(b) && !used.has(b.id));
-        const cand = [];
-        // can start NOW = every input is already in its input storage (not being moved now, not on its way) and a
-        // processor is free. Steps that only need this approval's moves start next time, after the moves arrive.
-        if (PC) PC.steps.forEach((x) => { const full = Object.keys(x.r.inp).every((ip) => (x.use[ip] || 0) >= x.r.inp[ip] * x.runs);
-          const now = full && Object.keys(x.r.inp).every((ip) => ((x.here || {})[ip] || 0) >= x.r.inp[ip] * x.runs);
-          cand.push({ r: x.r, runs: x.runs, p: x.p, from: x.dest, to: (x.sendTo || [])[0] || P.dest, full, now, bld: x.bld }); });
-        cand.push({ r: rec, runs: S.runs, p: +Object.keys(rec.out)[0], from: P.dest, to: P.dest, full: !P.fly.length, now: !P.fly.length && P.rows.every((r) => r.there - r.onway >= r.need), fin: true, bl: P.bl });
-        const after = [];
-        cand.forEach((c) => {
-          if (!c.full) return;
-          if (!c.now) { after.push(c); return; }
-          if (!capRuns(c, crewRate(S.moverObj, FBT[c.r.type]))) { c.why = 'one run takes longer than the game allows for a single process'; wait.push(c); return; }
-          // Mark (9 Nov): processes that make a solid (Magnesium, Boric Acid, Ammonium Chloride, Nitric Acid…) were stuck
-          // because their output was going to the tank farm where the next step's inputs wait. One output storage takes ALL
-          // of a process's outputs, so pick the nearest storage that can take them all and has room (LIVE 9 Nov 2026)
-          if ((c.to.Building.buildingType === TANK) && Object.keys(c.r.out).some((o) => !TANKOK.has(+o))) {
-            const pb = c.fin ? c.bl : c.bld || c.from, tank = c.to;
-            const roomFor = (t) => { const i = inv(t) || { mass: 0, volume: 0 }, cp = CAP[t.Building.buildingType], a = addTo[t.id] || { g: 0, v: 0 }, o2 = outAdd[t.id] || [0, 0];
-              const og = Object.keys(c.r.out).reduce((x, o) => x + c.r.out[o] * c.runs * grams(+o), 0), ov = Object.keys(c.r.out).reduce((x, o) => x + c.r.out[o] * c.runs * (MV[o] || [1000, 1000])[1], 0);
-              return Math.max((i.mass + (i.reservedMass || 0) + a.g + o2[0] + og) / cp[0], (i.volume + (i.reservedVolume || 0) + a.v + o2[1] + ov) / cp[1]) <= 0.95; };
-            const alt = on.filter((b) => isStore(b) && Object.keys(c.r.out).every((o) => b.Building.buildingType !== TANK || TANKOK.has(+o)) && roomFor(b))
-              .sort((x, y) => (pb ? (lotKm(x, pb) ?? 1e9) - (lotKm(y, pb) ?? 1e9) : 0))[0];
-            if (alt) { c.to = alt; c.moved = 'output to ' + nm(alt) + ' – ' + nm(tank) + ' is a tank farm and can’t take ' + Object.keys(c.r.out).filter((o) => !TANKOK.has(+o)).map((o) => pname(+o)).join(', '); }
-          }
-          if (c.to.Building.buildingType === TANK && Object.keys(c.r.out).some((o) => !TANKOK.has(+o))) { c.why = 'its output can’t go in a tank farm (' + nm(c.to) + ')'; wait.push(c); return; }
-          // ROOM FOR OUTPUTS (go-live item 2, Mark 8 Nov): the output storage must have room for everything this process
-          // makes (counted in full – a safe over-estimate), on top of this approval's moves and other starts going there
-          { const t = c.to, i = inv(t) || { mass: 0, volume: 0 }, cp = CAP[t.Building.buildingType], a = addTo[t.id] || { g: 0, v: 0 };
-            const og = Object.keys(c.r.out).reduce((x, o) => x + c.r.out[o] * c.runs * grams(+o), 0), ov = Object.keys(c.r.out).reduce((x, o) => x + c.r.out[o] * c.runs * (MV[o] || [1000, 1000])[1], 0);
-            const ig = c.from.id === t.id ? Object.keys(c.r.inp).reduce((x, p2) => x + c.r.inp[p2] * c.runs * grams(+p2), 0) : 0, iv = c.from.id === t.id ? Object.keys(c.r.inp).reduce((x, p2) => x + c.r.inp[p2] * c.runs * (MV[p2] || [1000, 1000])[1], 0) : 0;
-            const og2 = (outAdd[t.id] || [0, 0]);
-            const pg = (i.mass + (i.reservedMass || 0) + a.g + og2[0] + og - ig) / cp[0], pv = (i.volume + (i.reservedVolume || 0) + a.v + og2[1] + ov - iv) / cp[1];
-            if (Math.max(pg, pv) > 0.95) { c.why = 'not enough room in ' + nm(t) + ' for its output (' + Math.round(Math.max(pg, pv) * 100) + '% full afterwards)'; wait.push(c); return; }
-            c.outG = og; c.outV = ov; c.inG = ig; c.inV = iv; }
-          const bt = FBT[c.r.type];
-          const b = c.fin && freeSlot(c.bl) && !used.has(c.bl.id) ? c.bl : c.bld && freeSlot(c.bld) && !used.has(c.bld.id) ? c.bld : idle(bt)[0];
-          if (b) {
-            const mv = S.moverObj, add = laborSecs(c.r.name, c.runs) + (mv ? (tripSecs(kmBetween(mv.lot, lotOf(b)), mv) || 0) : 0);
-            if (mv && Math.max(qEnd, Date.now() / 1000) + add - Date.now() / 1000 > 86400) { c.why = (mv.name || 'the crew') + "'s queue would go past the game's 24-hour limit"; wait.push(c); return; }
-            qEnd = Math.max(qEnd, Date.now() / 1000) + add;
-          }
-          if (b) { used.add(b.id); ready.push(Object.assign(c, { b, slot: freeSlot(b) })); const o2 = outAdd[c.to.id] = outAdd[c.to.id] || [0, 0]; o2[0] += c.outG - c.inG; o2[1] += c.outV - c.inV; } else {
-            // Mark (9 Nov): say WHY there's no building – none on the rock, all busy, or the free ones already used by this approval (LIVE 9 Nov 2026)
-            { const kind = BTN[bt] || 'building', all = on.filter((x) => x.Building.buildingType === bt && x.Building.status === 3);
-              c.why = !all.length ? 'no ' + kind + ' on ' + S.rock : all.some((x) => freeSlot(x)) ? 'the free ' + kind + ' is already taken by another process in this approval' : 'every ' + kind + ' on ' + S.rock + ' is busy'; }
-            wait.push(c); }
-        });
-        S.startList = S.start ? ready : [];
-        const later = (PC ? PC.steps.length + 1 : 1) - ready.length - wait.length - after.length;
-        h += `<div class="card"><h2><span class="n">7½</span>Start processes too? <span style="font-size:.6em;color:var(--amber);letter-spacing:.1em">OPTIONAL</span></h2>
-<label style="margin:0 0 8px"><input type="checkbox" id="dk-start"${S.start ? ' checked' : ''}> Also start the processes that are ready, in the same approval</label>
-<div class="hint" style="margin-bottom:8px">This ties up your buildings and uses up the stock. Only processes whose inputs are ALREADY in their storage can start now – the rest start on a later visit, once moves have arrived or earlier steps have finished.</div>` +
-          (S.start && ready.length && S.moverObj ? `<div class="hint" style="margin-bottom:8px">${esc(S.moverObj.name)} will be busy until about ${new Date(qEnd * 1000).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })} (the game allows up to 24 hours of queued jobs).</div>` : '') +
-          (S.start ? (ready.length ? `<div class="dkp-g">${ready.map((c) => `<div class="dkp-t${c.fin ? ' fin' : ''}"><img src="rimg.php?p=${c.p}" alt="" loading="lazy" class="dkp-ic"><div><div class="dkp-n">▶ ${esc(c.r.name)}</div><div class="dkp-chips"><span>× ${c.runs.toLocaleString('en-GB')} runs</span><span>${esc(nm(c.b))}${GLk('/building/' + c.b.id, 'Open ' + nm(c.b) + ' in the game')}</span></div><div class="dkp-to">inputs from <b>${esc(nm(c.from))}</b> · output to <b>${esc(nm(c.to))}</b></div>${c.moved ? `<div class="dkp-ch">${esc(c.moved)}</div>` : ''}${c.capTxt ? `<div class="dkp-ch">⏱ ${esc(c.capTxt)}</div>` : ''}</div></div>`).join('')}</div>`
-            : '<div class="src">Nothing can start right now – no process has all its inputs sitting in its storage yet.</div>') +
-            (wait.length ? `<div class="hint" style="color:var(--amber)">${wait.length} more ${wait.length === 1 ? 'is' : 'are'} ready but can't start yet:${'<br>' + wait.map((c) => '• ' + esc(c.r.name) + ' – ' + esc(c.why || 'no free building')).join('<br>')}</div>` : '') +
-            (after.length ? `<div class="hint">${after.length} can start next time, once this approval's moves have arrived:${'<br>' + after.map((c) => '• ' + esc(c.r.name)).join('<br>')}</div>` : '') +
-            (later > 0 ? `<div class="hint">${later} more can start once the steps before them finish.</div>` : '') : '') + '</div>';
-        S.nStart = S.start ? ready.length : 0;
-      }
-      // SENDING (Mark, 8 Nov): switched on for deliveries + feeding ONLY, and ONLY when the page shows Mark's own
-      // wallet (OWNER). Everyone else keeps a switched-off button. Process starts are sent too when ticked (8 Nov).
-      const mine = isOwner();
-      const wait = S.sentAt && Date.now() - S.sentAt < 180000;
-      const can = mine && !S.busy && !wait && (S.calls.length || (S.feed && S.feedCall) || (S.startList || []).length) && S.mover;
-      const tot = (S.feed && S.feedCall ? 1 : 0) + S.calls.length + (S.startList || []).length, per = S.bs === 'All' ? tot : Math.min(tot, S.bs || 30);
-      h += `<div class="card"><h2><span class="n">8</span>Approve</h2>${tot > 15 ? `<div class="row" style="margin-bottom:10px"><span class="src">Actions per approval</span><select id="dk-bs">${BATCHES.map((b) => opt(b, b === 'All' ? 'All (' + tot + ')' : b, S.bs || 30)).join('')}</select><span class="hint" style="margin:0">${tot > per ? 'This approval sends the first ' + per + ' of ' + tot + ' – the rest next time.' : ''} If one action fails, the game cancels the whole approval, so smaller is safer.</span></div>` : ''}${window.YICAPPROVE.html({ id: 'dk-appr', label: tot > per ? 'APPROVE IN WALLET (' + per + ' of ' + tot + ' actions)' : 'APPROVE IN WALLET (' + nmv + ' deliver' + (nmv === 1 ? 'y' : 'ies') + (S.feed ? ' + feed crew' : '') + ((S.startList || []).length ? ' + start ' + S.startList.length + ' process' + (S.startList.length === 1 ? '' : 'es') : '') + ')', can, busy: S.busy, wait, waitTxt: 'Just sent – give the game a few minutes to catch up, then press ↻ Check the game again before sending more.', pre: (S.dataAt && Date.now() - S.dataAt > 10 * 60000 ? '<span style="color:var(--amber)">Game data is over 10 minutes old – press ↻ Check the game again before approving.</span> ' : '') + (mine ? (S.mover ? '' : 'Pick a crew that is on this rock and ready. ') : 'Load your wallet on the Command Deck first. '), msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr })}</div>`;
-      h += `<div class="card"><h2><span class="n">9</span>Finish in the game</h2><div class="src">Each delivery shows up for the crew as a ready Surface Transfer. Use "Finish All Ready Items" in the game.</div></div>`;
-    }
-    // ship mode: what's short on the rock (all its storage, counting deliveries on their way) goes on the ship
-    let shipNeed = null;
-    if (shipMode && rec) {
-      shipNeed = {};
-      Object.keys(rec.inp).forEach((p) => { const need = rec.inp[p] * S.runs - rockStock(+p); if (need > 0) shipNeed[p] = Math.ceil(need); });
-      h += Object.keys(shipNeed).length ? '<div id="dk-ship"></div>' : `<div class="card"><div class="src"><span class="ok">✓ Everything it needs is already on ${esc(S.rock)}</span> – switch to 🏭 Make on this rock.</div></div>`;
-    }
-    m.innerHTML = h;
-    planSave();
-    m.querySelectorAll('[data-ship]').forEach((b) => b.addEventListener('click', () => { const p = +b.dataset.ship; S.ship = S.ship && S.ship.p === p ? null : { p, q: +b.dataset.shipq }; render(); if (S.ship) { const e = document.getElementById('dk-ship'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }));
-    m.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { S.mode = b.dataset.mode; S.ship = null; render(); }));
-    if (shipMode && window.YICSHIP) { const e = document.getElementById('dk-ship'); if (e) window.YICSHIP.render(e, { items: shipNeed, what: rec.name, runs: S.runs }); }
-    else if (window.YICSHIP) { const e = document.getElementById('dk-ship'); if (e) { if (S.ship && !(P && P.fly.find((f) => f.p === S.ship.p))) S.ship = null; window.YICSHIP.render(e, S.ship); } }
-    const on = (id, ev, f) => { const e = document.getElementById(id); if (e) e.addEventListener(ev, f); };
-    on('dk-rock', 'change', (e) => { S.rock = e.target.value; S.dest = 0; S.destSet = false; S.bld = 0; S.proc = -1; S.crew = 0; S.feed = false; if (S.feedSt) delete S.feedSt.d; render(); });
-    on('dk-dest', 'change', (e) => { S.dest = +e.target.value; S.destSet = true; render(); });
-    on('dk-bld', 'change', (e) => { S.bld = +e.target.value; render(); });
-    on('dk-proc', 'change', (e) => { S.proc = +e.target.value; S.destSet = false; S.stepDest = {}; S.msg = ''; render(); });
-    on('dk-by', 'change', (e) => { S.by = e.target.value; render(); });
-    document.querySelectorAll('#dk-main select[data-sd]').forEach((el) => el.addEventListener('change', () => { S.stepDest = S.stepDest || {}; S.stepDest[el.dataset.sd] = +el.value; render(); }));
-    // search box (Mark, 8 Nov): filters the What-to-make list as you type – no redraw, so typing isn't interrupted
-    const filt = () => {
-      const q = (S.q || '').toLowerCase().trim(), sel = document.getElementById('dk-proc'); if (!sel) return;
-      let n = 0, first = null;
-      [...sel.options].forEach((o) => { const hit = o.value === '-1' || !q || o.text.toLowerCase().includes(q); o.hidden = !hit; if (hit && o.value !== '-1') { n++; if (!first) first = o; } });
-      sel.options[0].text = q ? (n ? '— ' + n + ' match' + (n === 1 ? '' : 'es') + ' – pick one —' : '— nothing matches —') : (S.by === 'out' ? '— pick what to make —' : '— pick a process —');
-    };
-    on('dk-q', 'input', (e) => { S.q = e.target.value; filt(); });
-    filt();
-    on('dk-runs', 'change', (e) => { S.runs = Math.max(1, Math.floor(+e.target.value || 1)); render(); });
-    on('dk-crew', 'change', (e) => { S.crew = +e.target.value; S.feed = false; if (S.feedSt) delete S.feedSt.d; render(); });
-    document.querySelectorAll('[data-dfeed]').forEach((x) => x.addEventListener('change', () => { S.feedSt = S.feedSt || {}; S.feedSt.d = x.checked; render(); })); // 🍽 shared feed box (test)
-    on('dk-feed', 'change', (e) => { S.feed = e.target.checked; render(); });
-    on('dk-start', 'change', (e) => { S.start = e.target.checked; render(); });
-    on('dk-bs', 'change', (e) => { S.bs = e.target.value === 'All' ? 'All' : +e.target.value; render(); });
-    on('dk-appr', 'click', () => { if (!S.busy) approve(); });
-    m.querySelectorAll('[data-plan]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); planLoad(a.dataset.plan); render(); }));
-    m.querySelectorAll('[data-unplan]').forEach((b) => b.addEventListener('click', () => { plansPut(plansGet().filter((x) => x.k !== b.dataset.unplan)); if (S.rock + '|' + S.proc === b.dataset.unplan) S.proc = -1; render(); }));
-    // ask the site to fetch fresh game data (its own Refresh link), then redraw with it
-    on('dk-recheck', 'click', (e) => recheck(e.target));
   }
 
   // Check the game again – from the card, or the button in the pinned header (Mark, 9 Nov: no scrolling up to refresh)
@@ -1034,10 +532,10 @@ ${`<details class="dkp-fold"${window.YICplanOpen ? ' open' : ''} ontoggle="windo
       const wait = setInterval(() => { if (D() && R) { clearInterval(wait); loadDeliveries().then(() => { S.ready = true; S.dataAt = Date.now(); render(); }); } }, 400);
     });
   }
-  // for vendor/shipload.js (test only) – the hub's own helpers, so both work the same way
-  window.YICDOCK = { S, D, esc, nm, inv, isStore, rockOf, allB, pname, amt, grams, bulk, tonnes, astId, lotOf, kmBetween, tripSecs, tripTxt, kmTxt, crews, crewReady,
+  // the hub's own helpers, shared by every Hub tool
+  window.YICDOCK = { S, D, esc, nm, inv, isStore, rockOf, allB, pname, amt, grams, bulk, tonnes, astId, astName, lotOf, kmBetween, tripSecs, tripTxt, kmTxt, crews, crewReady,
     holds: (b, p) => holds(b, p), recipes: () => R || [], mv: () => MV, render: () => render(), loadDeliveries: () => loadDeliveries(), wallets, account, sameAddr, isOwner, hex, short, DISPATCHER, SLOT, TANK, BTN, FBT,
-    canMine, onRock, procB, freeSlot, busyTxt, rocks, procSecs, crewRate, capRuns, incoming, GLk, TANKOK, CAP,
-    approve: () => approve(), PID, BATCHES };
+    canMine, onRock, freeSlot, rocks, procSecs, crewRate, capRuns, incoming, TANKOK, capOf,
+    approve: () => approve(), PID };
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();

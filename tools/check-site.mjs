@@ -45,9 +45,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- No leftover code (Mark, 25 Dec 2026: "that check needs to be done every time just to keep everything neat") ----------
 // Anything written but never used, or that can never run, fails the check – so a tidy can't be forgotten.
+// Also a name that doesn't exist (27 Dec 2026: gl() left behind by a tidy would have crashed the plan tracker).
 { let ESLint; try { ({ ESLint } = require('eslint')); } catch (e) { bad('ESLint not installed – leftover code not checked (npm install --no-save eslint@8.57.1)'); }
   if (ESLint) {
-    const rules = { 'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }], 'no-unreachable': 'error', 'no-dupe-keys': 'error' };
+    const rules = { 'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }], 'no-unreachable': 'error', 'no-dupe-keys': 'error', 'no-undef': 'error' };
     const lint = t => new ESLint({ useEslintrc: false, allowInlineConfig: false, overrideConfig: { env: { browser: true, es2022: true, webextensions: true }, parserOptions: { ecmaVersion: 2022, sourceType: t }, rules } });
     const asScript = lint('script'), asModule = lint('module');
     // not our code: the game's / three.js bundles

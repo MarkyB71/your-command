@@ -60,7 +60,7 @@
     // [grams, volume] in a tank / hold / building now, plus its limits
     const base = (key) => {
       const e = ek(key), x = ent(key);
-      if (!e.ship) { const i = k.inv(x) || { mass: 0, volume: 0 }, c = k.CAP[x.Building.buildingType]; return { gm: i.mass + (i.reservedMass || 0), vv: i.volume + (i.reservedVolume || 0), cm: c[0], cv: c[1] }; }
+      if (!e.ship) { const i = k.inv(x) || { mass: 0, volume: 0 }, c = k.capOf(x); return { gm: i.mass + (i.reservedMass || 0), vv: i.volume + (i.reservedVolume || 0), cm: c[0], cv: c[1] }; }
       if (e.slot === TANKSLOT) return { gm: (x.prop || 0) * 1e6, vv: 0, cm: TANK[x.st], cv: Infinity };
       return { gm: x.useM, vv: x.useV, cm: x.capM, cv: x.capV };
     };

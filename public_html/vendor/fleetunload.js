@@ -51,17 +51,20 @@
 
     // 3 where to – one store on the rock
     const st = k.allB().filter((b) => k.isStore(b) && k.rockOf(b) === rock);
-    const free = (b) => { const i = k.inv(b) || { mass: 0, volume: 0 }, c = k.CAP[b.Building.buildingType]; return { gm: c[0] - i.mass - (i.reservedMass || 0), vv: c[1] - i.volume - (i.reservedVolume || 0), pc: Math.round(Math.max((i.mass + (i.reservedMass || 0)) / c[0], (i.volume + (i.reservedVolume || 0)) / c[1]) * 100) }; };
+    const free = (b) => { const i = k.inv(b) || { mass: 0, volume: 0 }, c = k.capOf(b); return { gm: c[0] - i.mass - (i.reservedMass || 0), vv: c[1] - i.volume - (i.reservedVolume || 0), pc: Math.round(Math.max((i.mass + (i.reservedMass || 0)) / c[0], (i.volume + (i.reservedVolume || 0)) / c[1]) * 100) }; };
     const ref = ships[0];
     const km = (b) => k.kmBetween(k.lotOf(b), ref.lot, ref.dId);
     st.sort((a, b) => (a.Building.buildingType === k.TANK) - (b.Building.buildingType === k.TANK) || (km(a) ?? 1e9) - (km(b) ?? 1e9));
     if (!st.length) { S.calls = []; el.innerHTML = h + `<div class="hint" style="color:var(--amber);margin-top:10px">No warehouse or tank farm on ${esc(rock)}.</div></div>`; wire(el); return; }
     if (!st.some((b) => b.id === FU.to)) FU.to = (st.slice().sort((a, b) => (a.Building.buildingType === k.TANK) - (b.Building.buildingType === k.TANK) || free(b).gm - free(a).gm)[0]).id; // the warehouse with most room
     const to = st.find((b) => b.id === FU.to), isTank = to.Building.buildingType === k.TANK;
-    h += `<div class="src" style="margin:12px 0 6px"><b>3 · Unload into</b></div><select id="fu-to">${st.map((b) => { const f = free(b), d = km(b); return `<option value="${b.id}"${b.id === FU.to ? ' selected' : ''}>${esc(k.nm(b))} – ${b.Building.buildingType === k.TANK ? 'tank farm' : 'warehouse'} – ${f.pc}% full${d != null ? ' · ' + k.kmTxt(d) : ''}</option>`; }).join('')}</select>`;
+    // how full each store would be with everything ticked in it (a tank farm only takes the fluids)
+    const load = [].concat(...ships.map((s) => items(s).filter((x) => !FU.off[s.id + ':' + x.slot + ':' + x.p])));
+    const aft = (b) => { const l = load.filter((x) => b.Building.buildingType !== k.TANK || k.TANKOK.has(x.p)); return window.YICPICK.storePct(b, l.reduce((t, x) => t + x.q * g(x.p), 0), l.reduce((t, x) => t + x.q * v(x.p), 0)); };
+    h += `<div class="src" style="margin:12px 0 6px"><b>3 · Unload into</b></div>${window.YICPICK.store({ id: 'fu-to', list: st, sel: FU.to, after: aft, fits: (b) => aft(b) <= 100 && (b.Building.buildingType !== k.TANK || load.every((x) => k.TANKOK.has(x.p))), info: (b) => [b.Building.buildingType === k.TANK ? 'tank farm' : '', km(b) != null ? k.kmTxt(km(b)) : ''].filter(Boolean).join(' · '), was: `<select id="fu-to">${st.map((b) => { const f = free(b), d = km(b); return `<option value="${b.id}"${b.id === FU.to ? ' selected' : ''}>${esc(k.nm(b))} – ${b.Building.buildingType === k.TANK ? 'tank farm' : 'warehouse'} – ${f.pc}% full${d != null ? ' · ' + k.kmTxt(d) : ''}</option>`; }).join('')}</select>` })}`;
 
     // plan: ships in tick order, everything that fits
-    const room = free(to), cap = k.CAP[to.Building.buildingType], rows = [], calls = [];
+    const room = free(to), cap = k.capOf(to), rows = [], calls = [];
     ships.forEach((s) => {
       const r = { s, kg: 0, stay: 0, why: '', its: [] }, bySlot = { 1: [], 2: [] };
       items(s).forEach((x) => {

@@ -543,7 +543,7 @@
           (mv ? `<span>Finish them with <b>${esc(mv.name)}</b>${wGL('/crew/' + mv.id, 'Open ' + mv.name + ' in the game')}</span>` : '') +
           (matB ? `<span class="src">or at <b>${esc(k.nm(matB))}</b>${wGL('/building/' + matB.id, 'Open ' + k.nm(matB) + ' in the game – any crew can finish the delivery there')}</span>` : '') + '</div>' +
           `<table style="margin-top:8px"><thead><tr><th>Goods</th><th>From</th><th>Status</th></tr></thead><tbody>` +
-          ow.map((r) => `<tr><td>${r[5].map((x) => esc(k.pname(x[0])) + ' ' + k.amt(x[0], x[1])).join('<br>')}</td><td class="src">${esc(r[3][0] === 5 ? (byId(r[3][1]) ? k.nm(byId(r[3][1])) : 'Building #' + r[3][1]) : 'elsewhere')}</td><td class="src">${accBy[r[0]] ? (accBy[r[0]].sent ? 'accepted – waiting for the game to catch up' : '<span class="ok" data-accpick="' + r[0] + '" style="cursor:pointer">' + (accBy[r[0]].on ? '☑ ' : '☐ ') + 'arrived – accept it in this approval</span>') : r[2] <= now ? '<span class="ok">ready – Finish All Ready Items</span>' + (mv ? gl('/crew/' + mv.id, 'Open ' + mv.name + ' in the game to finish it') : matB ? gl('/building/' + matB.id, 'Open ' + k.nm(matB) + ' in the game to finish it') : '') : 'arrives in ' + Math.max(1, Math.round((r[2] - now) / 60)) + ' min'}</td></tr>`).join('') +
+          ow.map((r) => `<tr><td>${r[5].map((x) => esc(k.pname(x[0])) + ' ' + k.amt(x[0], x[1])).join('<br>')}</td><td class="src">${esc(r[3][0] === 5 ? (byId(r[3][1]) ? k.nm(byId(r[3][1])) : 'Building #' + r[3][1]) : 'elsewhere')}</td><td class="src">${accBy[r[0]] ? (accBy[r[0]].sent ? 'accepted – waiting for the game to catch up' : '<span class="ok" data-accpick="' + r[0] + '" style="cursor:pointer">' + (accBy[r[0]].on ? '☑ ' : '☐ ') + 'arrived – accept it in this approval</span>') : r[2] <= now ? '<span class="ok">ready – Finish All Ready Items</span>' + (mv ? wGL('/crew/' + mv.id, 'Open ' + mv.name + ' in the game to finish it') : matB ? wGL('/building/' + matB.id, 'Open ' + k.nm(matB) + ' in the game to finish it') : '') : 'arrives in ' + Math.max(1, Math.round((r[2] - now) / 60)) + ' min'}</td></tr>`).join('') +
           `</tbody></table>${hid ? (ready < ow.length ? '<div class="hint">When one lands, press ↻ Check the game again and you can accept it right here.</div>' : '') : ready ? '<div class="hint">Once they’re finished in the game, press ↻ Check the game again.' + finBtn() + '</div>' : ''}</div>`;
       }
     }
@@ -693,7 +693,7 @@
     const k = K(), ST = stores(null), isF = k.TANKOK.has(+p), L = ST.wh.concat(isF ? ST.tf : []), sv = storesGet()[k.S.rock] || {};
     const d = L.find((b) => b.id === P.fillDest) || L.find((b) => b.id === sv.sdest) || (isF && ST.tf.find((b) => /fuel|propel/i.test(k.nm(b)) && b.id !== sv.mktf)) || L.slice().sort((a, b) => ST.full(a) - ST.full(b))[0];
     if (!d) return null;
-    const c = k.CAP[d.Building.buildingType], i = k.inv(d) || { mass: 0, volume: 0 }, vo = (x) => (k.mv()[x] || [1000, 1000])[1];
+    const c = k.capOf(d), i = k.inv(d) || { mass: 0, volume: 0 }, vo = (x) => (k.mv()[x] || [1000, 1000])[1];
     const fg = c[0] - i.mass - (i.reservedMass || 0), fv = c[1] - i.volume - (i.reservedVolume || 0);
     const fit = (G, V) => Math.max(0, Math.floor(Math.min(G / k.grams(+p), V / vo(+p))));
     let q = fit(fg, fv);
@@ -730,7 +730,7 @@
     const k = K(), rock = k.S.rock, on = k.onRock();
     const wh = on.filter((b) => b.Building.buildingType === 1).sort((a, b) => k.nm(a).localeCompare(k.nm(b)));
     const tf = on.filter((b) => b.Building.buildingType === k.TANK).sort((a, b) => k.nm(a).localeCompare(k.nm(b)));
-    const full = (b) => { const i = k.inv(b) || { mass: 0, volume: 0 }, c = b.Building.buildingType === k.TANK ? [75e9, 997.5e9] : [1.5e12, 75e9]; return Math.round(Math.max((i.mass + (i.reservedMass || 0)) / c[0], (i.volume + (i.reservedVolume || 0)) / c[1]) * 100); };
+    const full = (b) => { const i = k.inv(b) || { mass: 0, volume: 0 }, c = k.capOf(b); return Math.round(Math.max((i.mass + (i.reservedMass || 0)) / c[0], (i.volume + (i.reservedVolume || 0)) / c[1]) * 100); };
     const roomy = wh.slice().sort((a, b) => full(a) - full(b))[0];
     const saved = storesGet()[rock] || {};
     const ok = (id, list) => list.some((b) => b.id === id);
@@ -803,7 +803,7 @@
   // refuses a move that won't fit ('inventory volume exceeded'), and the whole approval fails with it (Mark, 26 Nov)
   function peakMat(W, ST, byId, b) {
     const k = K(), MV = k.mv(), mat = byId(ST.mat); b = b || mat; if (!mat || !b) return 0;
-    const i = k.inv(b) || { mass: 0, volume: 0 }, c = b.Building.buildingType === k.TANK ? [75e9, 997.5e9] : [1.5e12, 75e9];
+    const i = k.inv(b) || { mass: 0, volume: 0 }, c = k.capOf(b);
     let g = i.mass + (i.reservedMass || 0), v = i.volume + (i.reservedVolume || 0);
     calcMoves(W, ST, mat).moves.filter((mv) => (mv.tb || mat).id === b.id).forEach((mv) => mv.items.forEach(([p, a]) => { const x = MV[p] || [1000, 1000]; g += a * x[0]; v += a * x[1]; }));
     return Math.round(Math.max(g / c[0], v / c[1]) * 100);
@@ -823,7 +823,7 @@
     if (raw) return (b) => d[b.id] || [0, 0]; // grams, volume the plan adds to (or takes from) this store
     return (b) => {
       if (!b) return null;
-      const i = k.inv(b) || { mass: 0, volume: 0 }, c = b.Building.buildingType === k.TANK ? [75e9, 997.5e9] : [1.5e12, 75e9], x = d[b.id] || [0, 0];
+      const i = k.inv(b) || { mass: 0, volume: 0 }, c = k.capOf(b), x = d[b.id] || [0, 0];
       return Math.max(0, Math.round(Math.max((i.mass + (i.reservedMass || 0) + x[0]) / c[0], (i.volume + (i.reservedVolume || 0) + x[1]) / c[1]) * 100));
     };
   }
@@ -931,20 +931,21 @@
     return h;
   }
   // ⚡ SIMPLE MAKE (TEST): card 3 Where to put it (+ the rock's 🏭 Make stores, folded), card 4 the plan in a few lines, card 5 Approve
-  function simpleHTML(W, ST, byId, qty, fin, after, pk, roundsTxt) {
+  function simpleHTML(W, ST, byId, qty, fin, after, pk, roundsTxt, TWO) {
     const k = K(), esc = k.esc, S = k.S, sm = P.sum || {}, mat = byId(ST.mat);
     const pc = (n) => `<b style="color:${n > 100 ? '#ff4d4d' : n >= 90 ? '#ff6b6b' : n >= 75 ? '#ffb03b' : '#3fd68a'}">${n}%</b>`;
     const fullTxt = (b) => { if (!b || b.ship) return ''; const a = after(b); return `<span class="src" style="white-space:nowrap">${ST.full(b)}% → </span>${pc(a)}${a > 100 ? ' <span style="color:#ff4d4d">won’t fit</span>' : ''}`; };
     const opt = (L, sel) => L.map((b) => `<option value="${b.id}"${b.id === sel ? ' selected' : ''}>${esc(k.nm(b))} · ${ST.full(b)}% full</option>`).join('');
+    const PK = window.YICPICK, aft = (c) => (b) => (b === c ? after(b) : null), bad = (b) => (b && !b.ship && after(b) > 100 ? '<b style="color:#ff4d4d">✗ won’t fit</b>' : ''); // 🗄 shared store drop-down
     const dest = fin.to, isShip = dest && dest.ship;
     const mkw = byId(ST.mkwh), mkt = byId(ST.mktf), set = mkw || mkt;
     let h = `<div class="card"><h2><span class="n">3</span>Where to put it</h2>` +
       (isShip ? `<div class="src">⛽ Straight into ${esc(dest.Name.name)}.</div>`
-        : `<div class="row"><select data-st="sdest" style="min-width:260px">${opt(ST.sdl || [], dest && dest.id)}</select>${fullTxt(dest)}</div>` +
+        : `<div class="row">${PK.store({ attr: 'data-st="sdest"', big: '260px', list: ST.sdl || [], sel: dest && dest.id, after: TWO.after, tail: bad(dest), was: `<select data-st="sdest" style="min-width:260px">${opt(ST.sdl || [], dest && dest.id)}</select>${fullTxt(dest)}` })}</div>` +
           `<div class="hint">Only the finished ${esc(k.pname(P.p))} goes here.${fluidOnly(fin) ? ' Tank farms are listed because it’s a fluid.' : ''}</div>`) +
       `<details class="dkp-fold" id="pp-mkst"${set && !P.mkOpen ? '' : ' open'} style="margin-top:10px"><summary>🏭 Make stores on ${esc(S.rock)}: ${set ? [mkw, mkt].filter(Boolean).map((b) => esc(k.nm(b))).join(' + ') : '<span style="color:var(--amber)">not set yet</span>'}</summary>` +
-      `<div class="row" style="margin-top:6px"><span class="src" style="min-width:150px">📦 Make warehouse</span><select data-st="mkwh"><option value="">— not set –${mat && !mkw && mat.Building.buildingType === 1 ? ' using ' + esc(k.nm(mat)) : ''} —</option>${opt(ST.wh, ST.mkwh)}</select>${mkw ? fullTxt(mkw) : ''}</div>` +
-      `<div class="row" style="margin-top:6px"><span class="src" style="min-width:150px">🛢 Make tank farm</span>${ST.tf.length ? `<select data-st="mktf"><option value="">— none —</option>${opt(ST.tf, ST.mktf)}</select>${mkt ? fullTxt(mkt) : ''}` : '<span class="src">no tank farm on this rock</span>'}</div>` +
+      `<div class="row" style="margin-top:6px"><span class="src" style="min-width:150px">📦 Make warehouse</span>${PK.store({ attr: 'data-st="mkwh"', none: '— not set –' + (mat && !mkw && mat.Building.buildingType === 1 ? ' using ' + k.nm(mat) : '') + ' —', list: ST.wh, sel: ST.mkwh, after: aft(mkw), tail: bad(mkw), was: `<select data-st="mkwh"><option value="">— not set –${mat && !mkw && mat.Building.buildingType === 1 ? ' using ' + esc(k.nm(mat)) : ''} —</option>${opt(ST.wh, ST.mkwh)}</select>${mkw ? fullTxt(mkw) : ''}` })}</div>` +
+      `<div class="row" style="margin-top:6px"><span class="src" style="min-width:150px">🛢 Make tank farm</span>${ST.tf.length ? PK.store({ attr: 'data-st="mktf"', none: '— none —', list: ST.tf, sel: ST.mktf, after: aft(mkt), tail: bad(mkt), was: `<select data-st="mktf"><option value="">— none —</option>${opt(ST.tf, ST.mktf)}</select>${mkt ? fullTxt(mkt) : ''}` }) : '<span class="src">no tank farm on this rock</span>'}</div>` +
       `<div class="hint">Set these once for each rock. Inputs, in-between products and leftovers (by-products) all stay in your make stores – your other stores only get the finished goods. Fluids like Hydrogen go in the make tank farm when they can. Not set: the page picks storage the same way as Advanced Make.</div></details></div>`;
     const stepsTxt = W.steps.length + ' process' + (W.steps.length === 1 ? '' : 'es');
     const crewTxt = sm.crew ? esc(sm.crew.name) + (sm.runner && sm.runner.id !== sm.crew.id ? ' moves, ' + esc(sm.runner.name) + ' runs the processes' : '') : '<span style="color:var(--red)">none of your crews is on this rock</span>';
@@ -1417,7 +1418,7 @@
         }
         h += movesHTML(W, ST, byId);
         P.snap = snapPlan(W, ST, qty);
-        if (simple) h = hTop + leaveHTML(W) + simpleHTML(W, ST, byId, qty, fin, after, pk, roundsTxt);
+        if (simple) h = hTop + leaveHTML(W) + simpleHTML(W, ST, byId, qty, fin, after, pk, roundsTxt, TWO);
       }
     }
     P.shipItems = null;
@@ -1707,13 +1708,13 @@
   }
   // 🗄 Storage Management (Mark, 14 Nov – now live): "select resources on a rock and send them to a storage" – same rock, a surface move
   function storePage(m) {
-    const k = K(), esc = k.esc, S = k.S, rl = k.rocks(), TANK = k.TANK, CAP = k.CAP;
+    const k = K(), esc = k.esc, S = k.S, rl = k.rocks(), TANK = k.TANK;
     const g = (p) => k.grams(+p), v = (p) => (k.mv()[p] || [1000, 1000])[1];
     if (!rl.includes(S.rock)) S.rock = rl[0] || '';
     const r = S.rock, ast = k.astId(r);
     const stores = k.allB().filter((b) => k.isStore(b) && k.rockOf(b) === r).sort((a, b) => k.nm(a).localeCompare(k.nm(b)));
     const used = (b) => { const i = k.inv(b) || { mass: 0, volume: 0 }; return [i.mass + (i.reservedMass || 0), i.volume + (i.reservedVolume || 0)]; };
-    const full = (b) => { const u = used(b), c = CAP[b.Building.buildingType]; return Math.max(u[0] / c[0], u[1] / c[1]); };
+    const full = (b) => { const u = used(b), c = k.capOf(b); return Math.max(u[0] / c[0], u[1] / c[1]); };
     if (!stores.find((b) => b.id === P.mdest)) P.mdest = (stores.slice().sort((a, b) => full(a) - full(b))[0] || {}).id || 0;
     const dest = stores.find((b) => b.id === P.mdest), tank = dest && dest.Building.buildingType === TANK;
     const stock = {}; // product → [[building, amount]] – everything except what's already in the storage it goes to
@@ -1724,7 +1725,7 @@
     let h = '';
     h += `<div class="card"><h2><span class="n">1</span>Rock</h2><div class="src" style="margin-bottom:8px">The rock whose storage you’re sorting out. Everything stays on this rock.</div>${window.YICPICK.rock({ id: 'pp-mr', list: rl, sel: r })}</div>`;
     h += `<div class="card"><h2><span class="n">2</span>Send it to</h2><div class="src" style="margin-bottom:8px">The warehouse or tank farm on ${esc(r)} to move things into.</div>` +
-      (stores.length ? `<select id="pp-md">${stores.map((b) => `<option value="${b.id}"${b.id === P.mdest ? ' selected' : ''}>${esc(k.nm(b))} · ${b.Building.buildingType === TANK ? 'tank farm' : 'warehouse'} · ${Math.round(full(b) * 100)}% full</option>`).join('')}</select>` +
+      (stores.length ? window.YICPICK.store({ id: 'pp-md', list: stores, sel: P.mdest, info: (b) => (b.Building.buildingType === TANK ? 'tank farm' : ''), was: `<select id="pp-md">${stores.map((b) => `<option value="${b.id}"${b.id === P.mdest ? ' selected' : ''}>${esc(k.nm(b))} · ${b.Building.buildingType === TANK ? 'tank farm' : 'warehouse'} · ${Math.round(full(b) * 100)}% full</option>`).join('')}</select>` }) +
         (tank ? '<div class="src" style="margin-top:6px">A tank farm only takes fluids – anything else is left out.</div>' : '')
         : `<div class="src" style="color:var(--amber)">No warehouse or tank farm on ${esc(r)}.</div>`) + '</div>';
     // 🧪 Gather to make (Mark, 19 Nov – now live): "select what I want to make, it all moves into the same
@@ -1806,7 +1807,7 @@
       const cl = k.crews(r);
       if (!cl.find((c) => c.id === S.mover)) S.mover = (cl[0] || {}).id || 0; // best free crew first (hub's own order)
       S.moverObj = cl.find((c) => c.id === S.mover);
-      const cp = CAP[dest.Building.buildingType], u = used(dest);
+      const cp = k.capOf(dest), u = used(dest);
       const skip = (P.mskip = P.mskip || {});
       const alloc = (sk) => {
         let fg = cp[0] * 0.95 - u[0], fv = cp[1] * 0.95 - u[1], cut = false; const mv = {};
@@ -1908,26 +1909,26 @@
   // the other storage on the same rock that already holds that resource – the store holding the most of it first, then the
   // next, each filled to 95% at most. Anything no other store holds (or that won't fit) stays where it is and is listed.
   function emptyPage(m) {
-    const k = K(), esc = k.esc, S = k.S, rl = k.rocks(), TANK = k.TANK, CAP = k.CAP;
+    const k = K(), esc = k.esc, S = k.S, rl = k.rocks(), TANK = k.TANK;
     const g = (p) => k.grams(+p), v = (p) => (k.mv()[p] || [1000, 1000])[1];
     if (!rl.includes(S.rock)) S.rock = rl[0] || '';
     const r = S.rock, ast = k.astId(r);
     const stores = k.allB().filter((b) => k.isStore(b) && k.rockOf(b) === r).sort((a, b) => k.nm(a).localeCompare(k.nm(b)));
     const cont = (b) => ((k.inv(b) || { contents: [] }).contents || []).filter((c) => c.amount > 0);
     const used = (b) => { const i = k.inv(b) || { mass: 0, volume: 0 }; return [i.mass + (i.reservedMass || 0), i.volume + (i.reservedVolume || 0)]; };
-    const full = (b) => { const u = used(b), c = CAP[b.Building.buildingType]; return Math.max(u[0] / c[0], u[1] / c[1]); };
+    const full = (b) => { const u = used(b), c = k.capOf(b); return Math.max(u[0] / c[0], u[1] / c[1]); };
     const holds = (b, p) => cont(b).filter((c) => c.product === p).reduce((t, c) => t + c.amount, 0);
     const withStuff = stores.filter((b) => cont(b).length);
     if (!withStuff.find((b) => b.id === P.esrc)) P.esrc = 0;
     const src = withStuff.find((b) => b.id === P.esrc);
     let h = `<div class="card"><h2><span class="n">1</span>Rock</h2>${window.YICPICK.rock({ id: 'pp-er', list: rl, sel: r })}</div>`;
     h += `<div class="card"><h2><span class="n">2</span>Storage to empty</h2><div class="src" style="margin-bottom:8px">Everything in it goes to the other storage on ${esc(r)} that already holds the same resource – or, if none does, the nearest storage with room.</div>` +
-      (withStuff.length ? `<select id="pp-es"><option value="">— pick one —</option>${withStuff.map((b) => `<option value="${b.id}"${b.id === P.esrc ? ' selected' : ''}>${esc(k.nm(b))} · ${b.Building.buildingType === TANK ? 'tank farm' : 'warehouse'} · ${Math.round(full(b) * 100)}% full</option>`).join('')}</select>`
+      (withStuff.length ? window.YICPICK.store({ id: 'pp-es', none: '— pick one —', list: withStuff, sel: P.esrc, info: (b) => (b.Building.buildingType === TANK ? 'tank farm' : ''), was: `<select id="pp-es"><option value="">— pick one —</option>${withStuff.map((b) => `<option value="${b.id}"${b.id === P.esrc ? ' selected' : ''}>${esc(k.nm(b))} · ${b.Building.buildingType === TANK ? 'tank farm' : 'warehouse'} · ${Math.round(full(b) * 100)}% full</option>`).join('')}</select>` })
         : `<div class="src">Nothing stored on ${esc(r)}.</div>`) + '</div>';
     S.calls = []; S.startList = []; S.feed = false; S.feedCalls = []; S.srcRock = r;
     if (src) {
       // room left in each other store, up to 95%
-      const room = {}; stores.forEach((b) => { if (b === src) return; const c = CAP[b.Building.buildingType], u = used(b); room[b.id] = [c[0] * 0.95 - u[0], c[1] * 0.95 - u[1]]; });
+      const room = {}; stores.forEach((b) => { if (b === src) return; const c = k.capOf(b), u = used(b); room[b.id] = [c[0] * 0.95 - u[0], c[1] * 0.95 - u[1]]; });
       const mv = {}, stay = [];
       cont(src).slice().sort((a, b) => k.pname(a.product).localeCompare(k.pname(b.product))).forEach((c) => {
         const p = c.product; let n = c.amount;

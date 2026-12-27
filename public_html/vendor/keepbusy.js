@@ -28,7 +28,7 @@
   const vol = (p) => (K().mv()[p] || [1000, 1000])[1];
   const perRun = (r) => Object.keys(r.out).reduce((t, p) => [t[0] + r.out[p] * K().grams(+p), t[1] + r.out[p] * vol(p)], [0, 0]);
   const okFor = (b, r) => b.Building.buildingType !== K().TANK || Object.keys(r.out).every((p) => K().TANKOK.has(+p));
-  const roomOf = (b) => { const k = K(), i = k.inv(b) || {}, c = k.CAP[b.Building.buildingType] || k.CAP[1]; return [c[0] - (i.mass || 0) - (i.reservedMass || 0), c[1] - (i.volume || 0) - (i.reservedVolume || 0)]; };
+  const roomOf = (b) => { const k = K(), i = k.inv(b) || {}, c = k.capOf(b); return [c[0] - (i.mass || 0) - (i.reservedMass || 0), c[1] - (i.volume || 0) - (i.reservedVolume || 0)]; };
   const fits = (room, one) => Math.max(0, Math.floor(Math.min(one[0] ? room[0] / one[0] : Infinity, one[1] ? room[1] / one[1] : Infinity)));
 
   // processes running on this rock now – offered first

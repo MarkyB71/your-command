@@ -350,7 +350,7 @@
           }
         }
         if (fd.length && window.YICFEEDBOX.fit) await window.YICFEEDBOX.fit(fd); // 🍽 FOODMAX
-        return fd.map((f) => SD.act('ResupplyFood', [5, f.src, k.SLOT, f.give, 1, f.crew]))
+        return fd.map(SD.feed)
           .concat(fs.map((f) => SD.act('SampleDepositFinish', [7, f.dep, 1, f.crew])))
           .concat(cs.map((c) => SD.act('SampleDepositStart', [4, c.e.ent, c.r, 5, c.st.id, k.SLOT, 1, c.crew.id])));
       },

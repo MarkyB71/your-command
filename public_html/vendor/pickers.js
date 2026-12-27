@@ -50,9 +50,9 @@
   }
   const feedCalls = (id) => { const x = PF[id]; return x && x.call ? [x.call] : []; };
   async function feedTx(id) {
-    const k = window.YICDOCK, l = feedCalls(id).map((f) => Object.assign({}, f));
+    const l = feedCalls(id).map((f) => Object.assign({}, f));
     if (l.length && window.YICFEEDBOX && window.YICFEEDBOX.fit) await window.YICFEEDBOX.fit(l); // 🍽 FOODMAX (LIVE 20 Dec)
-    return l.map((f) => ({ contract_address: k.DISPATCHER, entry_point: 'run_system', calldata: [k.short('ResupplyFood'), '0x6', '0x5', k.hex(f.src), k.hex(k.SLOT), k.hex(f.give), '0x1', k.hex(f.crew)] }));
+    return l.map(window.YICSEND.feed);
   }
   document.addEventListener('change', (e) => {
     const t = e.target; if (!t || !t.matches || !t.matches('[data-pickfeed]')) return;
@@ -68,14 +68,16 @@
       (o.off || []).map(([r, why]) => `<option value="" disabled>${esc(r)}${why ? ' – ' + esc(why) : ''}</option>`).join('') + '</select>';
   }
 
-  /* 🗄 Store picker – ONE shared drop-down for warehouses and tank farms (Mark, 25 Dec 2026 – ?beta=1 only so far, used by
-     Production › Where things go; Simple Make, Mining and Unload a fleet to follow one at a time).
+  /* 🗄 Store picker – ONE shared drop-down for warehouses and tank farms (Mark, 25 Dec 2026). LIVE: Production › Where things go, Use every
+     refinery. ?beta=1 since 27 Dec 2026: Simple Make, Mining, Unload a fleet, Storage Management, Empty a storage, Fuel a ship.
      Every line reads the same: name · full now → full afterwards. A store the goods won't fit in is greyed out
      (the picked one never is, so the page can say what's wrong).
-     YICPICK.store({ attr: 'data-st="mat"', list, sel, none: '— don’t use one —', after: (b) => % or null })
+     YICPICK.store({ attr: 'data-st="mat"', list, sel, none: '— don’t use one —', after: (b) => % or null, info: (b) => '2.1 km', big: '290px' (at least this wide), max: '230px' (at most) })
+     o.fits = (b) => true / false: for goods that may go in part – such a store says "not all fits" but can still be picked. o.tail = text after it.
+     o.was = the tool's old drop-down, shown until the new one goes live for it (then take `was` out of the call)
      YICPICK.storePct(b, g, v) → how full, %, with g grams and v volume added (weight or space, whichever is fuller) */
   function storePct(b, g, v) {
-    const k = window.YICDOCK, c = k.CAP[b.Building.buildingType] || k.CAP[1];
+    const k = window.YICDOCK, c = k.capOf(b);
     const i = (b.Inventories || []).find((x) => x.slot === k.SLOT && x.status === 1) || { mass: 0, volume: 0 };
     return Math.max(0, Math.max((i.mass + (i.reservedMass || 0) + (g || 0)) / c[0], (i.volume + (i.reservedVolume || 0) + (v || 0)) / c[1]) * 100);
   }
@@ -83,9 +85,10 @@
   const pctTxt = (n) => (n > 100 ? Math.max(101, Math.round(n)) : Math.round(n)) + '%';
   function store(o) {
     const k = window.YICDOCK;
-    return `<select${o.id ? ` id="${o.id}"` : ''}${o.attr ? ' ' + o.attr : ''} style="max-width:100%">` + (o.none ? `<option value="">${esc(o.none)}</option>` : '') +
-      (o.list || []).map((b) => { const a = o.after ? o.after(b) : null, no = a != null && a > 100, on = b.id === o.sel;
-        return `<option value="${b.id}"${on ? ' selected' : ''}${no && !on ? ' disabled' : ''}>${esc(k.nm(b))} · ${pctTxt(storePct(b))} full${a == null ? '' : ' → ' + pctTxt(a)}${no ? ' – won’t fit' : ''}</option>`; }).join('') + '</select>';
+    if (o.was && !(window.__YICBETA || /[?&]beta=1/.test(location.search))) return o.was;
+    return `<select${o.id ? ` id="${o.id}"` : ''}${o.attr ? ' ' + o.attr : ''} style="${o.big ? 'min-width:' + o.big + ';' : ''}max-width:${o.max || '100%'}">` + (o.none ? `<option value="">${esc(o.none)}</option>` : '') +
+      (o.list || []).map((b) => { const a = o.after ? o.after(b) : null, no = o.fits ? !o.fits(b) : a != null && a > 100, on = b.id === o.sel, now = pctTxt(storePct(b)), then = a == null ? now : pctTxt(o.fits ? Math.max(Math.min(100, a), storePct(b)) : a), i = o.info && o.info(b);
+        return `<option value="${b.id}"${on ? ' selected' : ''}${no && !on && !o.fits ? ' disabled' : ''}>${esc(k.nm(b))} · ${now} full${then === now ? '' : ' → ' + then}${i ? ' · ' + esc(i) : ''}${no ? (o.fits ? ' – not all fits' : ' – won’t fit') : ''}</option>`; }).join('') + '</select>' + (o.tail || '');
   }
 
   /* ⛽ propellant on its way to a ship's tank (ONITSWAY, Mark 27 Dec 2026 – "does not seem right that it shows fuel 2 ships when it then gives the

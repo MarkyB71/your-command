@@ -134,12 +134,12 @@
       });
       h += '</div>';
     }
-    if (window.YICvoice && YICvoice.on) h = h.replace('<div class="dc-in">', '<div class="dc-in">' + voiceRow());
-    if (window.YICnumfmt && YICnumfmt.on) h = h.replace('<div class="dc-in">', '<div class="dc-in">' + numRow());
+    if (window.YICvoice && window.YICvoice.on) h = h.replace('<div class="dc-in">', '<div class="dc-in">' + voiceRow());
+    if (window.YICnumfmt && window.YICnumfmt.on) h = h.replace('<div class="dc-in">', '<div class="dc-in">' + numRow());
     scr.innerHTML = h + '</div>';
     wireVoice(scr);
     const nf = scr.querySelector('select[data-numfmt]');
-    if (nf) nf.addEventListener('change', () => { YICnumfmt.set(nf.value); saved(); try { window.YICredraw && window.YICredraw(); } catch (e) {} });
+    if (nf) nf.addEventListener('change', () => { window.YICnumfmt.set(nf.value); saved(); try { window.YICredraw && window.YICredraw(); } catch (e) {} });
     scr.querySelectorAll('input[data-k]').forEach((i) =>
       i.addEventListener('change', () => {
         const v = i.type === 'checkbox' ? i.checked : i.value;
@@ -170,20 +170,20 @@
   }
   // ---- Number format (community idea, Mark 21 Nov – LIVE 21 Nov 2026): see vendor/numfmt.js. Saved in this browser; no extension needed.
   function numRow() {
-    const c = YICnumfmt.get(), op = [['uk', '1,234.5 – comma for thousands, point for decimals'], ['eu', '1.234,5 – point for thousands, comma for decimals'], ['sp', '1 234,5 – space for thousands, comma for decimals']];
+    const c = window.YICnumfmt.get(), op = [['uk', '1,234.5 – comma for thousands, point for decimals'], ['eu', '1.234,5 – point for thousands, comma for decimals'], ['sp', '1 234,5 – space for thousands, comma for decimals']];
     return '<h3>Number format</h3><div class="dc-row"><b>How numbers are written</b><span style="display:block;color:#9fb0c4;font-size:12px">For the whole site, the Logistics Hub too – saved in this browser only. Doesn\'t need the extension.</span>' +
       '<div class="dc-voice"><select data-numfmt>' + op.map((o) => '<option value="' + o[0] + '"' + (c === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></div></div>';
   }
   function wireVoice(scr) {
     const sel = scr.querySelector('select[data-voice]'), t = scr.querySelector('button[data-vtest]');
     if (!sel) return;
-    sel.addEventListener('change', () => { YICvoice.set(sel.value); saved(); });
+    sel.addEventListener('change', () => { window.YICvoice.set(sel.value); saved(); });
     if (t) t.addEventListener('click', () => {
       try {
         speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance('Welcome to the centre where all the moves come together.');
         u.rate = 0.95; u.pitch = 0.8; u.volume = 0.9;
-        if (YICvoice.apply(u)) setTimeout(() => speechSynthesis.speak(u), 120);
+        if (window.YICvoice.apply(u)) setTimeout(() => speechSynthesis.speak(u), 120);
       } catch (e) {}
     });
   }

@@ -27,8 +27,8 @@
   const GRP = {};
   '1W;2H;3A;4N;5S;6C;7C;8C;9R;10R;11R;12R;13R;14R;15R;16R;17R;18R;19R;20R;21R;22R;23O;24W;25L;26X;27G;28L;29M;30M;31M;32X;33G;34L;35L;36L;37L;38L;39L;40L;41G;42G;43B;44B;45L;46L;47L;48L;49L;50G;51M;52M;53M;54Q;55Q;56K;57M;58Z;59Q;60M;61M;62M;63X;64K;65X;66Z;67P;68G;69B;70B;71B;72B;73G;74G;75M;76A;77L;78L;79X;80L;81Q;82Q;83Q;84Q;85X;86X;87X;88X;89L;90L;91K;92K;93L;94L;95M;96X;97G;98M;99P;100G;101B;102G;103K;104M;105L;106M;107G;108G;109X;110L;111M;112M;113L;114Z;115L;116A;117L;118M;119P;120P;121P;122B;123B;124B;125G;126P;127P;128G;129K;130P;131G;132P;133P;134M;135M;136G;137X;138X;139L;140G;141M;142L;143L;144P;145P;146P;147P;148P;149P;150P;151M;152P;153P;154P;155P;156P;157P;158P;159L;161X;162G;163X;164M;165P;166P;167P;168P;169Z;170F;171B;172B;173P;174P;175B;176M;178M;179L;180N;181G;182M;183P;184L;185L;186P;187P;188M;189Z;190Z;191Z;192L;193L;194M;195L;196L;197G;199M;200G;201P;202P;203P;204P;205P;206P;207P;208P;209P;210P;211P;212P;213P;214P;215P;217L;218X;219G;220Z;221P;222P;224P;225P;226P;227P;229P;230P;231P;232P;233P;234P;235U;236U;237U;238U;239U;240U;241U;242U;243U;244U;245U'.split(';').forEach((t) => { GRP[+t.slice(0, -1)] = t.slice(-1); });
   // products a tank farm takes (SDK Inventory.TYPES[19].productConstraints)
-  const TANKOK = new Set([1, 2, 3, 4, 5, 6, 7, 8, 23, 24, 27, 33, 50, 66, 73, 76, 116, 169, 170, 180, 184, 185, 220]);
-  const CAP = { 1: [1.5e12, 75e9], 10: [75e9, 997.5e9] }; // grams, volume
+  const TANKOK = { has: (p) => window.YICDOCK.TANKOK.has(p) }; // one list for the whole Hub (dock.js)
+  const capOf = (b) => window.YICDOCK.capOf(b);
   // product groups, in the order they are listed; tank = goes in a tank farm
   const GROUPS = [
     ['H', 'Hydrogen', 1], ['W', 'Water', 1], ['N', 'Nitrogen', 1], ['O', 'Oxygen', 1], ['S', 'Sulfur Dioxide', 1],
@@ -259,7 +259,7 @@
     const byId = (id) => on.find((b) => b.id === id);
     const used = {};
     on.forEach((b) => { const i = inv(b); used[b.id] = i ? [i.mass + (i.reservedMass || 0), i.volume + (i.reservedVolume || 0)] : [0, 0]; });
-    const fits = (id, g, v) => { const c = CAP[byId(id).Building.buildingType]; return used[id][0] + g <= c[0] * 0.95 && used[id][1] + v <= c[1] * 0.95; };
+    const fits = (id, g, v) => { const c = capOf(byId(id)); return used[id][0] + g <= c[0] * 0.95 && used[id][1] + v <= c[1] * 0.95; };
     const okIn = (id, p) => byId(id).Building.buildingType !== TANK || TANKOK.has(p);
     const out = {}, order = [];
     // 🤝 KEEPPLAN (Mark, 26 Dec 2026 – LIVE 27 Dec, tested on ?beta=1): his plans' Graphite and Feldspar were tidied out of the store they work from. What the
@@ -298,7 +298,7 @@
       else if (mv.busy) { state = 'no'; note = mv.name + ' is busy until ' + mv.busy; }
       return { key: k, from: x.from, to: x.to, fromN: nm(byId(x.from)), toN: nm(byId(x.to)), items: x.items, state, note };
     });
-    const fill = on.map((b) => { const c = CAP[b.Building.buildingType]; return [nm(b), Math.round(used[b.id][0] / c[0] * 100), Math.round(used[b.id][1] / c[1] * 100)]; });
+    const fill = on.map((b) => { const c = capOf(b); return [nm(b), Math.round(used[b.id][0] / c[0] * 100), Math.round(used[b.id][1] / c[1] * 100)]; });
     return { rows, crews: cl, fill, kept };
   }
 
@@ -387,7 +387,7 @@ ${body}
     return `<h3>Step 1: pick a rock</h3>
 <div class="st-w">${rocks().map((r) => `<button data-rock="${esc(r)}"${r === S.rock ? ' class="on"' : ''}>${esc(r)}</button>`).join('')}</div>
 <table><thead><tr><th>Storage</th><th>Type</th><th>Weight</th><th>Space</th><th>Holds most</th></tr></thead><tbody>
-${on.map((b) => { const i = inv(b) || { mass: 0, volume: 0, contents: [] }, c = CAP[b.Building.buildingType];
+${on.map((b) => { const i = inv(b) || { mass: 0, volume: 0, contents: [] }, c = capOf(b);
       const top = i.contents.filter((x) => x.amount > 0).map((x) => [x.product, x.amount]).sort((a, z) => z[1] * (MV[z[0]] || [1000])[0] - a[1] * (MV[a[0]] || [1000])[0]).slice(0, 3);
       return `<tr><td>${esc(nm(b) || '(no name)')}</td><td>${BT[b.Building.buildingType]}</td><td>${bar(Math.round(i.mass / c[0] * 100))}</td><td>${bar(Math.round(i.volume / c[1] * 100))}</td><td>${top.map(([p, a]) => esc(pname(p)) + ' ' + amt(p, a)).join(', ') || 'empty'}</td></tr>`; }).join('')}
 </tbody></table>
@@ -575,7 +575,7 @@ ${plan.fill.sort((a, b) => Math.max(b[1], b[2]) - Math.max(a[1], a[2])).map(([n,
       const f = feedPlan(crews());
       if (!f || !f.src || !f.give) return;
       S.mover = f.crew.id;
-      start(m, () => [act('ResupplyFood', [5, f.src.id, SLOT, f.give, 1, f.crew.id])], 'feed', () => [window.YICSEND.fedKey(f.crew.id)]);
+      start(m, () => [window.YICSEND.feed({ src: f.src.id, give: f.give, crew: f.crew.id })], 'feed', () => [window.YICSEND.fedKey(f.crew.id)]);
     });
     const mvr = q('#st-mover'); if (mvr) mvr.addEventListener('change', () => { S.mover = +mvr.value; page(m); });
     const bs = q('#st-bs'); if (bs) bs.addEventListener('change', () => { S.bs = bs.value === 'All' ? 'All' : +bs.value; S.mtick = {}; S.mtinit = false; page(m); });
@@ -587,7 +587,7 @@ ${plan.fill.sort((a, b) => Math.max(b[1], b[2]) - Math.max(a[1], a[2])).map(([n,
       const plan = movePlan(renamePlan().job);
       const picked = plan.rows.filter((x) => x.state === 'ok' && S.mtick[x.key]);
       S.lastPicked = picked.map((x) => x.key);
-      start(m, () => picked.map((x) => act('SendDelivery', [5, x.from, SLOT, x.items.length, ...x.items.flatMap((it) => [it.p, it.a]), 5, x.to, SLOT, 1, S.mover])), 'delivery',
+      start(m, () => picked.map((x) => window.YICSEND.move({ from: x.from, to: x.to, items: x.items.map((it) => [it.p, it.a]), crew: S.mover })), 'delivery',
         () => picked.map((x) => ['move:' + x.from + ':' + x.to + ':' + x.items.map((it) => it.p + 'x' + it.a).join(','), x.fromN + ' → ' + x.toN + ' was sent']));
     });
   }

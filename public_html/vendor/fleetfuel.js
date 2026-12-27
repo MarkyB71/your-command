@@ -22,7 +22,7 @@
   const uG = () => K().grams(PROP) || 1000; // grams per unit of propellant
   const uKg = (u) => u * uG() / 1000;
   const have = (b) => ((K().inv(b) || { contents: [] }).contents.filter((c) => c.product === PROP).reduce((t, c) => t + c.amount, 0));
-  const astName = (id) => { const Y = window.YIC || {}, D = Y.D || {}; const a = (Y.asts || []).find((x) => x.id === id) || (D.owned || []).find((x) => x.id === id); return a ? (a.name || (a.Name && a.Name.name)) : ('Asteroid #' + id); };
+  const astName = (id) => K().astName(id);
   const coming = (s) => window.YICPICK.propWay(s); // propellant on its way to it (vendor/pickers.js)
   const roomU = (s) => { const w = coming(s); return w && !w.n ? 0 : Math.max(0, Math.floor((TANK[s.st] - (s.prop || 0) * 1e6) / uG()) - (w ? w.n : 0)); };
   const comeTxt = (s) => window.YICPICK.propTxt(coming(s));
@@ -150,10 +150,9 @@
     }));
   }
 
-  const say = (html, err) => { FF.msg = html; FF.msgErr = !!err; const e = document.getElementById('ff-msg'); if (e) { e.style.display = 'block'; e.innerHTML = html; e.style.color = err ? '#ffb3ae' : 'var(--ink)'; e.style.borderColor = err ? '#ff4d4d88' : '#8fe3ff55'; } };
+  const say = window.YICSEND.sayer(FF, 'ff-msg');
   function calls(c) {
-    const k = K();
-    return c.M.map((m) => window.YICSEND.act('SendDelivery', [5, m.b.id, k.SLOT, 1, PROP, Math.floor(m.n), 6, m.x.id, PSLOT, 1, FF.crew]));
+    return c.M.map((m) => window.YICSEND.move({ from: m.b.id, ship: true, to: m.x.id, slot: PSLOT, items: [[PROP, m.n]], crew: FF.crew }));
   }
   function checks(c) {
     const k = K(), errs = [];

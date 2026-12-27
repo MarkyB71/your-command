@@ -245,7 +245,7 @@ var lfMode='all';
 function draw(){
  const m=$('#main');
  if(view==='M')return; /* an add-on page (SkippyChain, Crew planner, Activity log) is showing */
- if(window.PAGES&&PAGES[view])PAGES[view](m); /* every page has its own file in /pages/ */
+ if(window.PAGES&&window.PAGES[view])window.PAGES[view](m); /* every page has its own file in /pages/ */
 }
 
 function csvAll(){const cols=asts.map((a,i)=>i);const r=allP.map(p=>{const v=cols.map(i=>tot[i][p]||0);return{p,v,total:v.reduce((x,y)=>x+y,0)}}).filter(x=>x.total>0);r.sort((x,y)=>pn(x.p).localeCompare(pn(y.p)));return{r,cols}}
@@ -353,6 +353,8 @@ window.YICrefreshNow=async()=>{
  if(window.BELTDATA)window.BELTDATA.data=null;
  try{document.dispatchEvent(new Event('yic-refresh'))}catch(e){}
  bgDirty=false;
+ if(document.getElementById('dk-ov'))return; // the Hub draws itself
+ const view=window.YIC&&window.YIC.view; // `view` itself lives inside the page builder (27 Dec 2026: this line used to stop here with an error)
  if(view==='M'||view==='R'){const b=document.querySelector('button[id^="v"].on');if(b)b.click()}
  else if(window.YICredraw){try{window.YICredraw()}catch(e){}}
 };

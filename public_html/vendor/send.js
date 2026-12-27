@@ -26,6 +26,13 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const act = (name, data) => ({ contract_address: K().DISPATCHER, entry_point: 'run_system', calldata: [K().short(name), K().hex(data.length), ...data.map(K().hex)] });
 
+  // 🚚 one delivery, the same for every tool: { from, to, items: [[product, amount]…], crew }. from / to = building ids, or ships with fromShip / ship: true
+  // (fromSlot / slot = the ship's inventory: 2 cargo hold, 1 propellant tank)
+  const move = (m) => { const at = (ship, id, slot) => (ship ? [6, id, slot || 2] : [5, id, K().SLOT]), it = m.items.map(([p, n]) => [+p, Math.floor(n)]);
+    return act('SendDelivery', [...at(m.fromShip, m.from, m.fromSlot), it.length, ...it.flat(), ...at(m.ship, m.to, m.slot), 1, m.crew]); };
+  // 🍽 one crew fed from a store: { src, give, crew }
+  const feed = (f) => act('ResupplyFood', [5, f.src, K().SLOT, f.give, 1, f.crew]);
+
   // what went out in the last 15 minutes (this browser only; survives a reload): { key: time }
   function recent() { let o = {}; try { o = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {} Object.keys(o).forEach((x) => { if (!(Date.now() - o[x] < AGAIN)) delete o[x]; }); return o; }
   function remember(keys) { const o = recent(); keys.forEach((x) => { o[x] = Date.now(); }); try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
@@ -92,5 +99,7 @@
   const txLink = (h) => (h ? `Transaction <a href="https://voyager.online/tx/${esc(h)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${esc(String(h).slice(0, 10))}…</a>. ` : '');
   // the "same" key for feeding a crew – the same everywhere, so one tool can't feed a crew another tool has just fed
   const fedKey = (crew) => ['feed:' + crew, ((K().D() || {}).crewN || {})[crew] ? K().D().crewN[crew] + ' was fed' : 'Crew #' + crew + ' was fed'];
-  window.YICSEND = { send, run, act, txLink, fedKey, halt, samplesNow, wasSent };
+  // a tool's message box, kept in its own state: const say = YICSEND.sayer(state, 'its box id'); say(html, isError)
+  const sayer = (st, id) => (html, err) => { st.msg = html; st.msgErr = !!err; const e = document.getElementById(id); if (e) { e.style.display = 'block'; e.innerHTML = html; e.style.color = err ? '#ffb3ae' : 'var(--ink)'; e.style.borderColor = err ? '#ff4d4d88' : '#8fe3ff55'; } };
+  window.YICSEND = { send, run, act, move, feed, sayer, txLink, fedKey, halt, samplesNow, wasSent };
 })();

@@ -138,7 +138,7 @@ ${window.YICAPPROVE.html({ id: 'cf-go', label: 'APPROVE IN WALLET (feed ' + pick
         const fl = pick.map((x) => ({ crew: x.c.id, src: x.src.id, give: x.give, r: x })); // 🍽 FOODMAX: what the game really allows right now
         if (window.YICFEEDBOX && window.YICFEEDBOX.fit) await window.YICFEEDBOX.fit(fl); // drops crews that can't take any
         fed = fl.filter((f) => f.give > 0).map((f) => f.r);
-        return fl.filter((f) => f.give > 0).map((f) => SD.act('ResupplyFood', [5, f.src, SLOT, f.give, 1, f.crew]));
+        return fl.filter((f) => f.give > 0).map(SD.feed);
       },
       same: () => fed.map((x) => SD.fedKey(x.c.id))
     });

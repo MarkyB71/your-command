@@ -12,7 +12,7 @@
   const FL = { rock: '', fl: [], how: 'port', msg: '', msgErr: false, busy: false, sentAt: 0, cur: null, init: '' };
   let host = null;
 
-  const astName = (id) => { const Y = window.YIC || {}, D = Y.D || {}; const a = (Y.asts || []).find((x) => x.id === id) || (D.owned || []).find((x) => x.id === id); return a ? (a.name || (a.Name && a.Name.name)) : ('Asteroid #' + id); };
+  const astName = (id) => K().astName(id);
   // the crew on board a ship (Location label 6 = ship) – that crew launches it
   // the ship's COMMANDING crew (its controller – Mark, 29 Nov) flies it, and it has to be on board. Ships can also hold empty
   // crews (e.g. #10485 on The Yu Qishan) – never those.
@@ -82,7 +82,7 @@
     const go = el.querySelector('#fl-go'); if (go) go.addEventListener('click', () => { if (!FL.busy) send(); });
   }
 
-  const say = (html, err) => { FL.msg = html; FL.msgErr = !!err; const e = document.getElementById('fl-msg'); if (e) { e.style.display = 'block'; e.innerHTML = html; e.style.color = err ? '#ffb3ae' : 'var(--ink)'; e.style.borderColor = err ? '#ff4d4d88' : '#8fe3ff55'; } };
+  const say = window.YICSEND.sayer(FL, 'fl-msg');
   function calls(c) {
     return c.L.map((x) => {
       const data = [6, x.s.id, x.powered ? 1 : 0, 1, x.c.id];

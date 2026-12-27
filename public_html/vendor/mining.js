@@ -49,7 +49,7 @@
   // only crews with at least one Miner (class 3) mine (Mark, 28 Nov 20:06 – "only use crews with a miner")
   const hasMiner = (c) => { const d = K().D() || {}, cm = d.crewmates || {}, cr = (d.crewList || []).find((x) => x.id === c.id) || c; return ((cr && cr.roster) || []).some((id) => cm[id] && cm[id].class === 3); };
   const hrs = (s) => s < 3600 ? Math.max(1, Math.round(s / 60)) + ' min' : s < 86400 * 2 ? (s / 3600).toFixed(1).replace(/\.0$/, '') + ' h' : (s / 86400).toFixed(1).replace(/\.0$/, '') + ' days';
-  const capOf = (b) => b.Building.buildingType === K().TANK ? [75e9, 997.5e9] : [1.5e12, 75e9];
+  const capOf = (b) => K().capOf(b);
   const used = (b) => { const i = K().inv(b) || { mass: 0, volume: 0 }; return [(i.mass || 0) + (i.reservedMass || 0), (i.volume || 0) + (i.reservedVolume || 0)]; };
   const volOf = (p) => ((K().mv()[p] || [1000, 1000])[1]);
   // most units of p that still fit in b (after what's already promised to it in this plan)
@@ -87,7 +87,7 @@
     const k = K(), esc = k.esc, st = new Map(), cr = new Map(), rocks = new Set(rows.map((r) => r.e.rock));
     rows.forEach((r) => { r.stores.forEach((b) => st.set(b.id, b)); r.cl.forEach((c) => cr.set(c.id, c)); });
     const rk = (b) => (rocks.size > 1 ? ' (' + k.rockOf(b) + ')' : '');
-    return `<div class="row" style="gap:8px;margin:0 0 10px;align-items:center"><span class="src">All go into</span><select id="mn-allst"><option value="">– pick a store for every row –</option>${[...st.values()].sort((a, c) => k.nm(a).localeCompare(k.nm(c))).map((b) => `<option value="${b.id}">${esc(k.nm(b) + rk(b))}</option>`).join('')}</select>` +
+    return `<div class="row" style="gap:8px;margin:0 0 10px;align-items:center"><span class="src">All go into</span>${window.YICPICK.store({ id: 'mn-allst', max: '330px', none: '– pick a store for every row –', list: [...st.values()].sort((a, c) => k.nm(a).localeCompare(k.nm(c))), info: (b) => (rocks.size > 1 ? k.rockOf(b) : ''), was: `<select id="mn-allst"><option value="">– pick a store for every row –</option>${[...st.values()].sort((a, c) => k.nm(a).localeCompare(k.nm(c))).map((b) => `<option value="${b.id}">${esc(k.nm(b) + rk(b))}</option>`).join('')}</select>` })}` +
       `<span class="src" style="margin-left:10px">All use crew</span><select id="mn-allcr"><option value="">– pick a crew for every row –</option><option value="auto">Auto (each row picks)</option>${[...cr.values()].sort((a, c) => a.name.localeCompare(c.name)).map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>`;
   }
 
@@ -184,13 +184,14 @@
         }
         if (crew && !over) Q[crew.id] = qEnd(crew) + cost(crew);
       }
+      const was = Object.assign({}, promised), aft = (b) => { const z = was[b.id] || [0, 0]; return window.YICPICK.storePct(b, z[0] + want * (k.grams(p) || 1000), z[1] + want * volOf(p)); }; // with the rows above in it too
       const on = M.pick[key] && y > 0 && st && crew && !over;
       if (on) {
         promised[st.id] = [pr(st)[0] + y * (k.grams(p) || 1000), pr(st)[1] + y * volOf(p)];
         calls.push({ e, s, y, st, crew, p });
       }
       const fitsAll = (b) => b === st ? room >= want : roomFor(b, p, pr(b)[0], pr(b)[1]) >= want;
-      rows.push({ noMiner: noMiner || (!M.pick[key] && !mcl.length), e, key, sl, s, p, left, st, stores, room, y, want, crew, cl, km, fitsAll, over, on, ends: crew ? Q[crew.id] : 0 });
+      rows.push({ noMiner: noMiner || (!M.pick[key] && !mcl.length), e, key, sl, s, p, left, st, stores, room, y, want, crew, cl, km, fitsAll, aft, over, on, ends: crew ? Q[crew.id] : 0 });
     });
     if (M.applySet) { const A = M.applySet, n = rows.filter((r) => A.keys.includes(r.key)).length; M.setMsg = n < A.keys.length ? n + ' of the set’s ' + A.keys.length + ' extractors are idle with a sample ready now – the rest are left out.' : ''; M.applySet = null; }
     if (rows.length) {
@@ -202,7 +203,7 @@
             `<td>${r.sl.length > 1 ? `<select data-msamp="${r.key}">${r.sl.map((s) => `<option value="${s[0]}"${s === r.s ? ' selected' : ''}>${esc(k.pname(s[1]))} · ${k.tonnes(s[2])} left${s[6] === 3 ? ' (used before)' : ''}</option>`).join('')}</select>` : `${esc(k.pname(r.p))}<div class="src">${k.tonnes(r.left)} left${r.s[6] === 3 ? ' · used before' : ' · new sample'}</div>`}</td>` +
             `<td class="num"><input type="number" min="0" step="any" data-mamt="${r.key}" value="${M.amt[r.key] != null ? esc(M.amt[r.key]) : +(r.left / 1000).toFixed(3)}" style="width:100px"> t` +
             (short && r.st ? `<div class="src" style="color:var(--amber)">only ${k.tonnes(r.y)} fits${r.stores.some((b) => b !== r.st && r.fitsAll(b)) ? '' : ' – no storage here takes it all'}</div>` : '') + `</td>` +
-            `<td>${r.stores.length ? `<select data-mst="${r.key}">${r.stores.map((b) => `<option value="${b.id}"${r.st && b.id === r.st.id ? ' selected' : ''}>${esc(k.nm(b))} · ${k.kmTxt(r.km(b))}${r.fitsAll(b) ? '' : ' · not all fits'}</option>`).join('')}</select>` : '<span style="color:var(--red)">no storage on this rock</span>'}` +
+            `<td>${r.stores.length ? window.YICPICK.store({ attr: `data-mst="${r.key}"`, list: r.stores, sel: r.st && r.st.id, after: r.aft, fits: r.fitsAll, info: (b) => k.kmTxt(r.km(b)), max: '215px', was: `<select data-mst="${r.key}">${r.stores.map((b) => `<option value="${b.id}"${r.st && b.id === r.st.id ? ' selected' : ''}>${esc(k.nm(b))} · ${k.kmTxt(r.km(b))}${r.fitsAll(b) ? '' : ' · not all fits'}</option>`).join('')}</select>` }) : '<span style="color:var(--red)">no storage on this rock</span>'}` +
             (r.st && !r.room ? '<div class="src" style="color:var(--red)">full – pick another</div>' : '') + `</td>` +
             `<td>${!r.cl.length ? `<span style="color:var(--amber)">no crew on ${esc(r.e.rock)}</span>` : `<select data-mcrew="${r.key}"><option value="">${M.pick[r.key] && r.y && !M.crew[r.key] ? (r.crew ? 'Auto – ' + esc(r.crew.name) : 'Auto – no crew has room') : 'Auto'}</option>${r.cl.map((c) => `<option value="${c.id}"${M.crew[r.key] === c.id ? ' selected' : ''}>${esc(c.name)}${hasMiner(c) ? '' : ' (no Miner – half speed)'}</option>`).join('')}</select>` +
               (!M.pick[r.key] && r.noMiner ? '<div class="src" style="color:var(--amber)">no crew with a Miner free – tick it to use another crew (half speed)</div>' : '') +
@@ -297,7 +298,7 @@
       kind: 'mine', say, start: () => { M.busy = true; M.msg = ''; k.render(); }, fail: () => { M.busy = false; },
       build: async () => {
         if (M.feeds && M.feeds.length && window.YICFEEDBOX.fit) await window.YICFEEDBOX.fit(M.feeds); // 🍽 FOODMAX
-        return (M.feeds || []).map((f) => SD.act('ResupplyFood', [5, f.src, k.SLOT, f.give, 1, f.crew]))
+        return (M.feeds || []).map(SD.feed)
           .concat(cs.map((c) => SD.act('ExtractResourceStart', [7, c.s[0], c.y, 5, c.e.b.id, c.e.slot, 5, c.st.id, k.SLOT, 1, c.crew.id])));
       },
       same: () => (M.feeds || []).map((f) => SD.fedKey(f.crew)).concat(cs.map((c) => ['mine:' + c.e.b.id + '_' + c.e.slot + '_' + c.s[0] + '_' + c.y, k.nm(c.e.b) + ' was started'])),

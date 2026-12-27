@@ -20,7 +20,7 @@
 
   const oSec = (unix) => (unix - Z) * 24;
   const unixOf = (os) => Z + os / 24;
-  const astName = (id) => { const Y = window.YIC || {}, D = Y.D || {}; if (id === AP) return 'Adalia Prime'; const a = (Y.asts || []).find((x) => x.id === id) || (D.owned || []).find((x) => x.id === id); return a ? (a.name || (a.Name && a.Name.name)) : ('Asteroid #' + id); };
+  const astName = (id) => K().astName(id);
   // the ship's COMMANDING crew (its controller – Mark, 29 Nov) flies it, and it has to be on board. Ships can also hold empty
   // crews (e.g. #10485 on The Yu Qishan) – never those.
   const crewOn = (shipId) => { const d = K().D() || {}, s = (d.ships || []).find((x) => x.id === shipId); if (!s || !s.crewId) return null; return (d.crewsRaw || []).find((c) => { const l = (c.Location && c.Location.location) || {}; return c.id === s.crewId && l.label === 6 && l.id === shipId && ((c.Crew && c.Crew.roster) || []).length; }) || null; };
@@ -160,7 +160,7 @@
     const go = el.querySelector('#fs-go'); if (go) go.addEventListener('click', () => { if (!FS.busy) send(); });
   }
 
-  const say = (html, err) => { FS.msg = html; FS.msgErr = !!err; const e = document.getElementById('fs-msg'); if (e) { e.style.display = 'block'; e.innerHTML = html; e.style.color = err ? '#ffb3ae' : 'var(--ink)'; e.style.borderColor = err ? '#ff4d4d88' : '#8fe3ff55'; } };
+  const say = window.YICSEND.sayer(FS, 'fs-msg');
   const FX = (v) => [BigInt(Math.round(Math.abs(v) * 2 ** 64)), v < 0 ? 1 : 0];
   function calls(P) {
     return P.rows.filter((r) => r.f).map((r) => {

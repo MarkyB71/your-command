@@ -24,7 +24,7 @@
   const uG = () => K().grams(PROP) || 1000; // grams per unit of propellant
   const storesOn = (rock) => K().allB().filter((b) => K().isStore(b) && K().rockOf(b) === rock);
   const have = (b) => ((K().inv(b) || { contents: [] }).contents.filter((c) => c.product === PROP).reduce((t, c) => t + c.amount, 0));
-  const astName = (id) => { const Y = window.YIC || {}, D = Y.D || {}; const a = (Y.asts || []).find((x) => x.id === id) || (D.owned || []).find((x) => x.id === id); return a ? (a.name || (a.Name && a.Name.name)) : ('Asteroid #' + id); };
+  const astName = (id) => K().astName(id);
 
   // ONITSWAY: propellant already on its way to the ship takes up room in its tank (vendor/pickers.js) – LIVE 27 Dec 2026 (Mark)
   const coming = (s) => window.YICPICK.propWay(s);
@@ -127,7 +127,6 @@
   const lsGet = () => { try { return JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch (e) { return {}; } };
   const lsPut = (o) => { try { localStorage.setItem(SKEY, JSON.stringify(o)); } catch (e) {} };
   const holds = (b, p) => ((K().inv(b) || { contents: [] }).contents || []).filter((c) => c.product === +p).reduce((t, c) => t + c.amount, 0);
-  const capOf = (b) => b.Building.buildingType === K().TANK ? [75e9, 997.5e9] : [1.5e12, 75e9];
   function makePlan(rock, x, units) {
     const k = K(), all = k.allB().filter((b) => k.rockOf(b) === rock);
     const recs = k.recipes().filter((r) => r.out[PROP] && k.PID[r.name]);
@@ -166,7 +165,7 @@
       rows.push({ p: +p, need, here, move: Math.max(0, need - here) - left, short: left, rock: onRockU(p) });
     });
     // will the inputs store hold everything moved in? (the game refuses a move that won't fit – 'inventory volume exceeded')
-    const MV = k.mv(), i = k.inv(store) || { mass: 0, volume: 0 }, c = capOf(store);
+    const MV = k.mv(), i = k.inv(store) || { mass: 0, volume: 0 }, c = k.capOf(store);
     let g = i.mass + (i.reservedMass || 0), v = i.volume + (i.reservedVolume || 0);
     Object.values(mv).forEach((m) => m.items.forEach(([p, n]) => { const q = MV[p] || [1000, 1000]; g += n * q[0]; v += n * q[1]; }));
     const peak = Math.round(Math.max(g / c[0], v / c[1]) * 100), now = Math.round(Math.max((i.mass + (i.reservedMass || 0)) / c[0], (i.volume + (i.reservedVolume || 0)) / c[1]) * 100);
@@ -212,9 +211,9 @@
       h += '</div>';
     }
     // inputs: everything already in one store → just say so; otherwise the move section
-    if (!c.moves.length && c.runs > 0) h += `<div class="src" style="margin-top:8px"><span class="ok">✓</span> Everything it needs is in <b>${esc(k.nm(c.store))}</b>${c.cands.length > 1 ? ` <select id="sf-store" style="margin-left:6px">${c.cands.map((b) => `<option value="${b.id}"${b.id === SF.store ? ' selected' : ''}>${esc(k.nm(b))}</option>`).join('')}</select>` : ''}</div>`;
+    if (!c.moves.length && c.runs > 0) h += `<div class="src" style="margin-top:8px"><span class="ok">✓</span> Everything it needs is in <b>${esc(k.nm(c.store))}</b>${c.cands.length > 1 ? ` ${window.YICPICK.store({ id: 'sf-store', list: c.cands, sel: SF.store, was: `<select id="sf-store" style="margin-left:6px">${c.cands.map((b) => `<option value="${b.id}"${b.id === SF.store ? ' selected' : ''}>${esc(k.nm(b))}</option>`).join('')}</select>` })}` : ''}</div>`;
     else if (c.runs > 0) {
-      h += `<div class="src" style="margin:12px 0 4px"><b>5 · Move the inputs</b> <span class="src">(the refinery takes them from one store)</span></div><div class="row" style="gap:6px"><span class="src">Into</span><select id="sf-store">${c.cands.map((b) => `<option value="${b.id}"${b.id === SF.store ? ' selected' : ''}>${esc(k.nm(b))}</option>`).join('')}</select></div>
+      h += `<div class="src" style="margin:12px 0 4px"><b>5 · Move the inputs</b> <span class="src">(the refinery takes them from one store)</span></div><div class="row" style="gap:6px"><span class="src">Into</span>${window.YICPICK.store({ id: 'sf-store', list: c.cands, sel: SF.store, was: `<select id="sf-store">${c.cands.map((b) => `<option value="${b.id}"${b.id === SF.store ? ' selected' : ''}>${esc(k.nm(b))}</option>`).join('')}</select>` })}</div>
 <table style="margin-top:8px"><thead><tr><th>Input</th><th class="num">Needs</th><th class="num">In ${esc(k.nm(c.store))}</th><th class="num">To move in</th></tr></thead><tbody>${c.rows.map((w) => `<tr><td>${esc(k.pname(w.p))}</td><td class="num">${kgU(w.p, w.need)}</td><td class="num">${kgU(w.p, Math.min(w.here, w.need))}</td><td class="num">${w.move > 0 ? kgU(w.p, w.move) : '<span class="ok">✓</span>'}</td></tr>`).join('')}</tbody></table>
 <div class="src" style="margin-top:6px">From: ${c.moves.map((m) => esc(k.nm(m.b)) + ' → ' + m.items.map(([p, n]) => esc(k.pname(p)) + ' ' + kgU(p, n)).join(', ')).join(' · ')}</div>
 <div class="src">${esc(k.nm(c.store))}: ${c.now}% full now → <b style="color:${c.peak > 100 ? '#ff4d4d' : c.peak >= 90 ? '#ffb03b' : '#3fd68a'}">${c.peak}%</b> with the moves in${c.peak > 100 ? ' – <b style="color:#ff4d4d">won’t fit</b>. Pick another store.' : ''}</div>`;
@@ -237,8 +236,7 @@
   }
   function makeCalls(c) {
     const k = K();
-    if (c.step === 'moves') return c.moves.map((m) => { const data = [5, m.b.id, k.SLOT, m.items.length, ...m.items.flat().map((n) => Math.floor(n)), 5, c.store.id, k.SLOT, 1, SF.crew];
-      return window.YICSEND.act('SendDelivery', data); });
+    if (c.step === 'moves') return c.moves.map((m) => window.YICSEND.move({ from: m.b.id, to: c.store.id, items: m.items, crew: SF.crew }));
     // ProcessProductsStart: [processor(5,id), slot, process, target output, recipes (Fixed n·2^32, sign 0), origin(5,id), slot, destination(6, ship), propellant slot 1, caller crew(1,id)]
     const data = [5, c.ref.id, k.freeSlot(c.ref), k.PID[c.r.name], PROP, BigInt(c.runs) * 4294967296n, 0, 5, c.store.id, k.SLOT, 6, c.x.s.id, PSLOT, 1, SF.crew];
     return [window.YICSEND.act('ProcessProductsStart', data)];
@@ -281,13 +279,9 @@
     el.querySelectorAll('[data-sfhow]').forEach((b) => b.addEventListener('click', () => { SF.how = b.dataset.sfhow; SF.msg = ''; again(); }));
   }
 
-  const say = (html, err) => { SF.msg = html; SF.msgErr = !!err; const e = document.getElementById('sf-msg'); if (e) { e.style.display = 'block'; e.innerHTML = html; e.style.color = err ? '#ffb3ae' : 'var(--ink)'; e.style.borderColor = err ? '#ff4d4d88' : '#8fe3ff55'; } };
+  const say = window.YICSEND.sayer(SF, 'sf-msg');
   function calls(c) {
-    const k = K();
-    return c.M.out.map((mv) => {
-      const data = [5, mv.b.id, k.SLOT, 1, PROP, Math.floor(mv.n), 6, c.x.s.id, PSLOT, 1, SF.crew];
-      return window.YICSEND.act('SendDelivery', data);
-    });
+    return c.M.out.map((mv) => window.YICSEND.move({ from: mv.b.id, ship: true, to: c.x.s.id, slot: PSLOT, items: [[PROP, mv.n]], crew: SF.crew }));
   }
   function checks(c) {
     const k = K(), errs = [];
