@@ -69,7 +69,6 @@
     if (!/^(\S+ )*\S+$/.test(s)) return 'single spaces, none at the ends';
     return '';
   };
-  const sameAddr = (a, b) => { try { return BigInt(a) === BigInt(b); } catch (e) { return false; } };
   const pname = (p) => { try { return (Y().pn && Y().pn(p)) || '#' + p; } catch (e) { return '#' + p; } };
   const tonnes = (kg) => window.YICwt(kg); // ⚖ the site's one weight rule (vendor/numfmt.js)
   const amt = (p, a) => ((MV[p] || [1000])[0] === 1000 ? tonnes(a) : a.toLocaleString('en-GB') + (a === 1 ? ' unit' : ' units')); // "units" – LIVE 14 Nov 2026 (tested on ?beta=1 – Mark)
@@ -79,10 +78,9 @@
   const isStore = (b) => b.Building.buildingType === WAREHOUSE || b.Building.buildingType === TANK;
 
   // ---------- data ----------
-  const BETA = () => !!window.__YICBETA || /[?&]beta=1\b/.test(location.search);
-  // the page's own ↻ Check again keeps its own copy of the game data. On ?beta=1 the Hub's copy is used once that is newer
-  // (↻ Check the game again) – before, the older one stayed in use
-  const ownData = () => !!S.data && !(BETA() && (window.YICDOCK.S.dataAt || 0) > S.dataAt);
+  // the page's own ↻ Check again keeps its own copy of the game data. The Hub's copy is used once that is newer
+  // (↻ Check the game again)
+  const ownData = () => !!S.data && (window.YICDOCK.S.dataAt || 0) <= S.dataAt;
   const allB = () => ((ownData() && S.data) || (D() && D().allB) || []);
   const rocks = () => {
     const c = {};
@@ -264,9 +262,9 @@
     const fits = (id, g, v) => { const c = CAP[byId(id).Building.buildingType]; return used[id][0] + g <= c[0] * 0.95 && used[id][1] + v <= c[1] * 0.95; };
     const okIn = (id, p) => byId(id).Building.buildingType !== TANK || TANKOK.has(p);
     const out = {}, order = [];
-    // 🤝 KEEPPLAN (Mark, 26 Dec 2026 – ?beta=1 only): his plans' Graphite and Feldspar were tidied out of the store they work from. What the
+    // 🤝 KEEPPLAN (Mark, 26 Dec 2026 – LIVE 27 Dec, tested on ?beta=1): his plans' Graphite and Feldspar were tidied out of the store they work from. What the
     // unfinished production plans here still need stays in that store, unless the player unticks it
-    const need = BETA() && window.YICPROD && window.YICPROD.planStock ? window.YICPROD.planStock(S.rock) : {}, kept = [];
+    const need = window.YICPROD && window.YICPROD.planStock ? window.YICPROD.planStock(S.rock) : {}, kept = [];
     on.forEach((b) => {
       if (S.leave[b.id]) return;
       const i = inv(b);
@@ -603,24 +601,9 @@ ${plan.fill.sort((a, b) => Math.max(b[1], b[2]) - Math.max(a[1], a[2])).map(([n,
     e.innerHTML = html;
   }
 
-  // same wallet list as vendor/wallet.js
-  function wallets() {
-    if (window.YICPRACTICE && window.YICPRACTICE.on) return [window.YICPRACTICE.wallet]; // 🧪 practice mode – never a real wallet
-    const seen = {}, out = [];
-    let keys = ['starknet', 'starknet_argentX', 'starknet_ready', 'starknet_braavos', 'starknet_okxwallet', 'starknet_keplr'];
-    try { keys = keys.concat(Object.getOwnPropertyNames(window)); } catch (e) {}
-    keys.forEach((k) => {
-      if (!/^starknet/.test(k)) return;
-      let w; try { w = window[k]; } catch (e) { return; }
-      if (!w || typeof w !== 'object' || !w.id || !w.name || seen[w.id]) return;
-      if (typeof w.request !== 'function' && typeof w.enable !== 'function') return;
-      seen[w.id] = 1; out.push(w);
-    });
-    return out;
-  }
-  // 📤 SHARED SEND (Mark, 25 Dec 2026) – ?beta=1 only: through vendor/send.js like the other Hub tools. same = one key per action, so
+  // 📤 SHARED SEND (Mark, 25 Dec 2026; LIVE 27 Dec): through vendor/send.js like the other Hub tools. same = one key per action, so
   // the same rename, move or feed can't go twice in 15 minutes
-  function sendShared(m, build, kind, same) {
+  function start(m, build, kind, same) {
     const here = () => (isOn() ? hubEl : m);
     window.YICSEND.send({
       build, same, say: (h, err) => say(here(), h, err), pickIn: m.querySelector('#st-wl'),
@@ -640,50 +623,6 @@ ${plan.fill.sort((a, b) => Math.max(b[1], b[2]) - Math.max(a[1], a[2])).map(([n,
       (kind === 'rename' ? 'In a minute or two press ↻ Check again – the new names then show here.'
         : kind === 'feed' ? 'Crew fed. In a minute or two press ↻ Check again – it should then be the mover, at full speed.'
         : 'Finish them in the game with Finish All Ready Items, then press ↻ Check again.'));
-  }
-  function start(m, build, kind, same) {
-    if (BETA()) return sendShared(m, build, kind, same);
-    const list = wallets();
-    const wl = m.querySelector('#st-wl');
-    if (!list.length) return say(m, 'No Starknet wallet found in this browser. Open this page in the browser that has your wallet.', true);
-    if (list.length === 1) return send(m, build, kind, list[0]);
-    wl.innerHTML = '<span>Pick the wallet to approve with:</span>' + list.map((w, i) => `<button data-i="${i}">${esc(w.name)}</button>`).join('');
-    wl.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { wl.innerHTML = ''; send(m, build, kind, list[+b.dataset.i]); }));
-  }
-  async function account(w) {
-    let a = null;
-    if (typeof w.request === 'function') {
-      try { const r = await w.request({ type: 'wallet_requestAccounts' }); if (Array.isArray(r) && r[0]) a = r[0]; } catch (e) { if (typeof w.enable !== 'function') throw e; }
-    }
-    if (!a && typeof w.enable === 'function') { const r = await w.enable(); if (Array.isArray(r) && r[0]) a = r[0]; }
-    if (!a && w.selectedAddress) a = w.selectedAddress;
-    return a;
-  }
-  async function send(m, build, kind, w) {
-    const d = D();
-    if (!d || !d.wallet) return say(m, 'Your game data is not loaded yet – try again in a moment.', true);
-    S.busy = true; page(m);
-    try {
-      const a = await account(w);
-      if (!a) throw new Error('The wallet did not share an address.');
-      if (!sameAddr(a, d.wallet)) throw new Error('That wallet (' + esc(a) + ') is not the one this page is showing. Switch account in your wallet and try again.');
-      const calls = build();
-      if (!calls.length) throw new Error('Nothing ticked.');
-      say(m, 'Waiting for your wallet… check the wallet window and approve (or reject) it there.');
-      let res;
-      if (typeof w.request === 'function') res = await w.request({ type: 'wallet_addInvokeTransaction', params: { calls } });
-      else if (w.account && typeof w.account.execute === 'function') res = await w.account.execute(calls.map((c) => ({ contractAddress: c.contract_address, entrypoint: c.entry_point, calldata: c.calldata })));
-      else throw new Error('This wallet cannot send transactions from a web page.');
-      const h = res && (res.transaction_hash || res.transactionHash);
-      after(m, kind, h);
-    } catch (e) {
-      const t = String((e && e.message) || e || '');
-      say(m, /reject|cancel|abort|denied|User/i.test(t) ? 'Cancelled in the wallet – nothing was changed.' : 'Not sent: ' + esc(t), true);
-    } finally {
-      S.busy = false;
-      const msg = S.msg, err = S.msgErr;
-      if (isOn()) { page(m); say(m, msg, err); }
-    }
   }
 
   // In the Logistics Hub (Mark, 10 Nov – moved there): dock.js draws it on the viewscreen via YICTIDY.render(el)
