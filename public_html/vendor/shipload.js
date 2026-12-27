@@ -270,7 +270,6 @@
   // checked against the page's game data just before sending (one failing action cancels the whole approval)
   function checks(list) {
     const k = K(), errs = [];
-    if (!k.S.dataAt || Date.now() - k.S.dataAt > 10 * 60000) errs.push('The game data is over 10 minutes old – press ↻ Check the game again first.');
     const crew = k.crews(SS.src).find((c) => c.id === SS.crew);
     if (!crew) errs.push('No crew on ' + SS.src + ' picked.'); else if (k.crewReady(crew) - Date.now() / 1000 > 86400) errs.push(crew.name + ' already has more than 24 hours of jobs queued.');
     const left = {}, room = {};
@@ -296,8 +295,8 @@
     SS.msgErr = false; render(host, cur);
     setTimeout(() => { k.loadDeliveries().then(k.render); }, 150000);
   }
-  // 📤 SHARED SEND (Mark, 27 Dec 2026 – ?beta=1 only): through vendor/send.js like the other Hub tools
-  function sendShared() {
+  // 📤 SHARED SEND (Mark, 27 Dec 2026 – LIVE): through vendor/send.js like the other Hub tools
+  function send() {
     if (!K().isOwner() || !SS.F) return;
     const list = SS.F.moves.slice(0, 30), SD = window.YICSEND;
     let cs = [], before = null, fed = false;
@@ -307,35 +306,6 @@
       same: () => list.map((mv) => ['load:' + mv.b.id + ':' + mv.ship.id + ':' + Object.keys(mv.items).map((p) => p + 'x' + Math.floor(mv.items[p])).join(','), K().nm(mv.b) + ' → ' + mv.ship.name + ' was sent']).concat(fed ? [SD.fedKey(SS.crew)] : []),
       sent: (hash) => sent(cs, before, hash)
     });
-  }
-  async function send() {
-    if (window.__YICBETA || /[?&]beta=1\b/.test(location.search)) return sendShared();
-    const k = K();
-    if (!k.isOwner() || !SS.F) return;
-    const ws = k.wallets();
-    if (!ws.length) return say('No Starknet wallet found in this browser. Open this page in the browser that has your wallet.', true);
-    const w = ws[0], list = SS.F.moves.slice(0, 30);
-    SS.busy = true; SS.msg = ''; render(host, cur);
-    try {
-      const a = await k.account(w);
-      if (!a) throw new Error('The wallet did not share an address.');
-      if (!k.sameAddr(a, k.D().wallet)) throw new Error('That wallet (' + k.esc(a) + ') is not the one this page is showing. Switch account in your wallet and try again.');
-      const errs = checks(list);
-      if (errs.length) throw new Error('Checked just before sending – nothing was sent:<br>• ' + errs.map(k.esc).join('<br>• '));
-      const cs = calls(list); const FT = await window.YICPICK.feedTx('sl-crew'); // 🍽 PICKFEED (LIVE 20 Dec): feed first, in the same approval
-      const swBefore = SWB() ? await SWB().snap() : null; // 📡 delivery ids before sending
-      say('Waiting for your wallet… check the wallet window and approve (or reject) it there.');
-      let res;
-      if (typeof w.request === 'function') res = await w.request({ type: 'wallet_addInvokeTransaction', params: { calls: [...FT, ...cs] } });
-      else if (w.account && typeof w.account.execute === 'function') res = await w.account.execute([...FT, ...cs].map((c) => ({ contractAddress: c.contract_address, entrypoint: c.entry_point, calldata: c.calldata })));
-      else throw new Error('This wallet cannot send transactions from a web page.');
-      const hsh = res && (res.transaction_hash || res.transactionHash);
-      sent(cs, swBefore, hsh);
-    } catch (e) {
-      const t = String((e && e.message) || e || '');
-      SS.busy = false; render(host, cur);
-      say(/reject|cancel|abort|denied|User/i.test(t) && !/Checked just before/.test(t) ? 'Cancelled in the wallet – nothing was changed.' : 'Not sent: ' + (/^Checked just before/.test(t) ? t : k.esc(t)), true);
-    }
   }
 
   window.YICSHIP = { render, _test: { options, fill, shipsFor, belt, calls: (l) => calls(l), SS } };

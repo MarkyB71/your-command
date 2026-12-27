@@ -31,11 +31,10 @@
   const hrs = (s) => { const h = s / 3600; return h < 48 ? (+h.toFixed(1)) + ' h' : (+(h / 24).toFixed(1)) + ' days'; };
   const tTxt = (g) => window.YICwt(g / 1000); // grams in – the site's one weight rule (vendor/numfmt.js)
 
-  const BETA = () => !!window.__YICBETA || /[?&]beta=1\b/.test(location.search);
   function inOrbit() {
     const d = K().D() || {};
     const pend = SWB() ? SWB().pending('send') : new Set();
-    return (d.ships || []).filter((s) => s.sst === 'o' && s.dId && !pend.has('s' + s.id) && !(BETA() && window.YICSEND.wasSent(flyKey(s), 'send'))).map((s) => ({ s, rock: astName(s.dId), c: crewOn(s.id) }));
+    return (d.ships || []).filter((s) => s.sst === 'o' && s.dId && !pend.has('s' + s.id) && !window.YICSEND.wasSent(flyKey(s), 'send')).map((s) => ({ s, rock: astName(s.dId), c: crewOn(s.id) }));
   }
   function dests() {
     const Y = window.YIC || {}, D = Y.D || {}, m = new Map([[AP, 'Adalia Prime']]);
@@ -106,7 +105,7 @@
     let h = (SWB() ? SWB().card('send') : '') + `<div class="card"><h2><span class="n">🛰</span>Send a fleet</h2>
 <div class="hint" style="margin:0 0 8px">Flies several ships in orbit to one asteroid, in one approval – each as soon as it can, or all arriving at a time you pick. Each ship needs its commanding crew on board.</div>
 <style>#dk-ov .fs-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}#dk-ov .fs-card{display:flex;flex-direction:column;gap:3px;text-align:left;padding:8px 10px;border-radius:8px;border:1px solid #ffb03b55;background:#ffffff08;color:var(--ink);cursor:pointer;font:inherit;position:relative}#dk-ov .fs-card.on{border-color:#ffb03b;box-shadow:0 0 0 1px #ffb03b inset,0 0 10px #ffb03b55;background:#2a1d08}#dk-ov .fs-card:disabled{opacity:.5;cursor:default}#dk-ov .fs-card .fs-img{width:100%;height:80px;object-fit:contain;background:#000;border-radius:6px;margin-bottom:4px}#dk-ov .fs-card .fs-n{position:absolute;top:6px;right:8px;background:#ffb03b;color:#1a1206;border-radius:10px;padding:0 7px;font-weight:700}#dk-ov input[type=datetime-local]{background:#0b0e14;color:var(--ink);border:1px solid #3a4356;border-radius:6px;padding:7px 10px;font:600 1em Rajdhani,sans-serif}</style>`;
-    if (!all.length) { (el.innerHTML = h + (BETA() && FS.msg ? `<div class="hint" style="margin-bottom:10px;padding:10px 12px;border-radius:8px;border:1px solid ${FS.msgErr ? '#ff4d4d88' : '#8fe3ff55'}">${FS.msg}</div>` : '') + '<div class="src">None of your ships is in orbit right now. Launch them first with <b>🚀 Launch a fleet</b>.</div></div>'); if (SWB()) SWB().wire(el, 'send'); return; }
+    if (!all.length) { (el.innerHTML = h + (FS.msg ? `<div class="hint" style="margin-bottom:10px;padding:10px 12px;border-radius:8px;border:1px solid ${FS.msgErr ? '#ff4d4d88' : '#8fe3ff55'}">${FS.msg}</div>` : '') + '<div class="src">None of your ships is in orbit right now. Launch them first with <b>🚀 Launch a fleet</b>.</div></div>'); if (SWB()) SWB().wire(el, 'send'); return; }
     FS.fl = FS.fl.filter((id) => all.some((x) => x.s.id === id && x.c));
     // 1 ships
     h += `<div class="src" style="margin-bottom:6px"><b>1 · Ships in orbit</b> <span class="src">– tick the ships to send</span></div>
@@ -170,8 +169,7 @@
     });
   }
   function checks(P) {
-    const k = K(), errs = [], now = inOrbit(), nowO = oSec(Date.now() / 1000);
-    if (!k.S.dataAt || Date.now() - k.S.dataAt > 10 * 60000) errs.push('The game data is over 10 minutes old – press ↻ Check the game again first.');
+    const errs = [], now = inOrbit(), nowO = oSec(Date.now() / 1000);
     P.rows.filter((r) => r.f).forEach((r) => {
       const y = now.find((z) => z.s.id === r.x.s.id);
       if (!y || y.s.dId !== r.x.s.dId) errs.push(r.x.s.name + ' is no longer in orbit around ' + r.x.rock + '.');
@@ -196,43 +194,15 @@
     FS.msg = '✓ Sent to the game. ' + window.YICSEND.txLink(hsh) + 'When they land, use Finish All Ready Items (or ✅ Finish all) to arrive.';
     FS.msgErr = false; FS.fl = []; render(host);
   }
-  // 📤 SHARED SEND (Mark, 27 Dec 2026 – ?beta=1 only): through vendor/send.js like the other Hub tools
+  // 📤 SHARED SEND (Mark, 27 Dec 2026 – LIVE): through vendor/send.js like the other Hub tools
   const flyKey = (s) => 'fly:' + s.id + ':' + s.dId;
-  function sendShared() {
+  function send() {
     const P = FS.plan;
     if (!K().isOwner() || !P || !P.rows) return;
     window.YICSEND.run(FS, () => render(host), {
       kind: 'send', say, build: () => calls(P), check: () => checks(P),
       same: () => P.rows.filter((r) => r.f).map((r) => [flyKey(r.x.s), r.x.s.name + ' was sent']), sent: (hash) => sent(P, hash)
     });
-  }
-  async function send() {
-    if (BETA()) return sendShared();
-    const k = K(), P = FS.plan;
-    if (!k.isOwner() || !P || !P.rows) return;
-    const ws = k.wallets();
-    if (!ws.length) return say('No Starknet wallet found in this browser. Open this page in the browser that has your wallet.', true);
-    const w = ws[0];
-    FS.busy = true; FS.msg = ''; render(host);
-    try {
-      const a = await k.account(w);
-      if (!a) throw new Error('The wallet did not share an address.');
-      if (!k.sameAddr(a, k.D().wallet)) throw new Error('That wallet (' + k.esc(a) + ') is not the one this page is showing. Switch account in your wallet and try again.');
-      const errs = checks(P);
-      if (errs.length) throw new Error('Checked just before sending – nothing was sent:<br>• ' + errs.map(k.esc).join('<br>• '));
-      const cs = calls(P);
-      say('Waiting for your wallet… check the wallet window and approve (or reject) it there.');
-      let res;
-      if (typeof w.request === 'function') res = await w.request({ type: 'wallet_addInvokeTransaction', params: { calls: cs } });
-      else if (w.account && typeof w.account.execute === 'function') res = await w.account.execute(cs.map((q) => ({ contractAddress: q.contract_address, entrypoint: q.entry_point, calldata: q.calldata })));
-      else throw new Error('This wallet cannot send transactions from a web page.');
-      const hsh = res && (res.transaction_hash || res.transactionHash);
-      sent(P, hsh);
-    } catch (e) {
-      const t = String((e && e.message) || e || '');
-      FS.busy = false; render(host);
-      say(/reject|cancel|abort|denied|User/i.test(t) && !/Checked just before/.test(t) ? 'Cancelled in the wallet – nothing was changed.' : 'Not sent: ' + (/^Checked just before/.test(t) ? t : k.esc(t)), true);
-    }
   }
 
   // 🛰 Send it (Mark, 29 Nov): other Hub pages open Send a fleet with the ship ticked and the destination filled in

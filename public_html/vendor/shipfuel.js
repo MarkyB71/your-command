@@ -26,9 +26,8 @@
   const have = (b) => ((K().inv(b) || { contents: [] }).contents.filter((c) => c.product === PROP).reduce((t, c) => t + c.amount, 0));
   const astName = (id) => { const Y = window.YIC || {}, D = Y.D || {}; const a = (Y.asts || []).find((x) => x.id === id) || (D.owned || []).find((x) => x.id === id); return a ? (a.name || (a.Name && a.Name.name)) : ('Asteroid #' + id); };
 
-  const BETA = () => !!window.__YICBETA || /[?&]beta=1\b/.test(location.search);
-  // ONITSWAY: propellant already on its way to the ship takes up room in its tank (vendor/pickers.js) – ?beta=1 only (Mark, 27 Dec 2026)
-  const coming = (s) => (BETA() ? window.YICPICK.propWay(s) : null);
+  // ONITSWAY: propellant already on its way to the ship takes up room in its tank (vendor/pickers.js) – LIVE 27 Dec 2026 (Mark)
+  const coming = (s) => window.YICPICK.propWay(s);
   // your ships, parked ones first
   function ships() {
     const k = K(), d = k.D() || {};
@@ -58,7 +57,7 @@
     host = el;
     if (!k) { el.innerHTML = ''; return; }
     const esc = k.esc, sl = ships();
-    let h = (SWB() ? SWB().card('fuelship') : '') + `<div class="card"><h2><span class="n">⛽</span>Fuel a ship <span class="sl-tag" style="background:#2a1d08;color:#ffd28a">TEST</span></h2>
+    let h = (SWB() ? SWB().card('fuelship') : '') + `<div class="card"><h2><span class="n">⛽</span>Fuel a ship</h2>
 <div class="hint" style="margin:0 0 8px">Fills the ship's tank with propellant from storage on the rock it's parked on.</div>`;
     if (!sl.length) { el.innerHTML = h + '<div class="src">No ships found for this wallet.</div></div>'; return; }
     if (!sl.find((x) => x.s.id === SF.ship)) SF.ship = (sl.find((x) => x.ok) || sl[0]).s.id;
@@ -246,7 +245,6 @@
   }
   function makeChecks(c) {
     const k = K(), errs = [];
-    if (!k.S.dataAt || Date.now() - k.S.dataAt > 10 * 60000) errs.push('The game data is over 10 minutes old – press ↻ Check the game again first.');
     const crew = k.crews(c.rock).find((x) => x.id === SF.crew);
     if (!crew) errs.push('No crew on ' + c.rock + ' picked.'); else if (k.crewReady(crew) - Date.now() / 1000 > 86400) errs.push(crew.name + ' already has more than 24 hours of jobs queued.');
     const x = ships().find((y) => y.s.id === c.x.s.id);
@@ -293,7 +291,6 @@
   }
   function checks(c) {
     const k = K(), errs = [];
-    if (!k.S.dataAt || Date.now() - k.S.dataAt > 10 * 60000) errs.push('The game data is over 10 minutes old – press ↻ Check the game again first.');
     const crew = k.crews(c.rock).find((x) => x.id === SF.crew);
     if (!crew) errs.push('No crew on ' + c.rock + ' picked.'); else if (k.crewReady(crew) - Date.now() / 1000 > 86400) errs.push(crew.name + ' already has more than 24 hours of jobs queued.');
     const x = ships().find((y) => y.s.id === c.x.s.id);
@@ -314,8 +311,8 @@
     SF.msgErr = false; render(host);
     setTimeout(() => { k.loadDeliveries().then(k.render); }, 150000);
   }
-  // 📤 SHARED SEND (Mark, 27 Dec 2026 – ?beta=1 only): through vendor/send.js like the other Hub tools
-  function sendShared() {
+  // 📤 SHARED SEND (Mark, 27 Dec 2026 – LIVE): through vendor/send.js like the other Hub tools
+  function send() {
     const k = K(), c = SF.cur, SD = window.YICSEND;
     if (!k.isOwner() || !c || (!c.make && !c.M.out.length)) return;
     let cs = [], before = null, fed = false;
@@ -327,35 +324,6 @@
         : [[window.YICPICK.fuelKey(c.x.s), c.x.s.name + ' was fuelled']]).concat(fed ? [SD.fedKey(SF.crew)] : []),
       sent: (hash) => sent(c, cs, before, hash)
     });
-  }
-  async function send() {
-    if (BETA()) return sendShared();
-    const k = K(), c = SF.cur;
-    if (!k.isOwner() || !c || (!c.make && !c.M.out.length)) return;
-    const ws = k.wallets();
-    if (!ws.length) return say('No Starknet wallet found in this browser. Open this page in the browser that has your wallet.', true);
-    const w = ws[0];
-    SF.busy = true; SF.msg = ''; render(host);
-    try {
-      const a = await k.account(w);
-      if (!a) throw new Error('The wallet did not share an address.');
-      if (!k.sameAddr(a, k.D().wallet)) throw new Error('That wallet (' + k.esc(a) + ') is not the one this page is showing. Switch account in your wallet and try again.');
-      const errs = c.make ? makeChecks(c) : checks(c);
-      if (errs.length) throw new Error('Checked just before sending – nothing was sent:<br>• ' + errs.map(k.esc).join('<br>• '));
-      const cs = c.make ? makeCalls(c) : calls(c); const FT = await window.YICPICK.feedTx('sf-crew'); // 🍽 PICKFEED (LIVE 20 Dec): feed first, in the same approval
-      const swBefore = SWB() ? await SWB().snap() : null; // 📡 delivery ids before sending
-      say('Waiting for your wallet… check the wallet window and approve (or reject) it there.');
-      let res;
-      if (typeof w.request === 'function') res = await w.request({ type: 'wallet_addInvokeTransaction', params: { calls: [...FT, ...cs] } });
-      else if (w.account && typeof w.account.execute === 'function') res = await w.account.execute([...FT, ...cs].map((q) => ({ contractAddress: q.contract_address, entrypoint: q.entry_point, calldata: q.calldata })));
-      else throw new Error('This wallet cannot send transactions from a web page.');
-      const hsh = res && (res.transaction_hash || res.transactionHash);
-      sent(c, cs, swBefore, hsh);
-    } catch (e) {
-      const t = String((e && e.message) || e || '');
-      SF.busy = false; render(host);
-      say(/reject|cancel|abort|denied|User/i.test(t) && !/Checked just before/.test(t) ? 'Cancelled in the wallet – nothing was changed.' : 'Not sent: ' + (/^Checked just before/.test(t) ? t : k.esc(t)), true);
-    }
   }
 
   window.YICFUEL = { render, _test: { SF, moves, ships } };

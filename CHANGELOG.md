@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 27 Dec 2026 – 🚀 Launch a fleet, Send a fleet, Fuel a ship and Load a ship now send the same way as the other Hub tools: the same thing can't be sent twice in 15 minutes, even after a reload. Fuel a ship also counts propellant already on its way to the ship.
+
 ## 27 Dec 2026 – ⛽ Fuel a fleet: a ship with propellant already on its way isn't offered again, and it sends the same way as the other Hub tools. ✅ Finish all now also finishes deliveries to your ships (propellant and cargo).
 
 ## 27 Dec 2026 – 🗄 Storage tidy now leaves what your production plans still need in the store they work from (untick the box in step 3 to move it anyway). It also sends the same way as the other Hub tools: it won't send the same rename, move or feed twice in 15 minutes, and it stops if the game data is over 10 minutes old.

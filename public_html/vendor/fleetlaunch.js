@@ -22,12 +22,11 @@
   const busyFor = (c) => Math.max(0, ((c && c.Crew && c.Crew.readyAt) || 0) - Date.now() / 1000);
   const onLot = (s) => /^Lot #/.test(s.place || '');
 
-  const BETA = () => !!window.__YICBETA || /[?&]beta=1\b/.test(location.search);
   // ships docked on a rock (not in flight, not in orbit)
   function docked() {
     const d = K().D() || {};
     const pend = SWB() ? SWB().pending('launch') : new Set();
-    return (d.ships || []).filter((s) => s.sst === 'd' && s.dId && !pend.has('s' + s.id) && !(BETA() && window.YICSEND.wasSent(upKey(s), 'launch'))).map((s) => ({ s, rock: astName(s.dId), c: crewOn(s.id) }));
+    return (d.ships || []).filter((s) => s.sst === 'd' && s.dId && !pend.has('s' + s.id) && !window.YICSEND.wasSent(upKey(s), 'launch')).map((s) => ({ s, rock: astName(s.dId), c: crewOn(s.id) }));
   }
 
   // 📡 shared 'Sent – watching the game' (vendor/sentwatch.js) – LIVE 2 Dec 2026 (tested on ?beta=1)
@@ -37,7 +36,7 @@
     host = el;
     if (!k) { el.innerHTML = ''; return; }
     const esc = k.esc, all = docked();
-    const note = () => (BETA() && FL.msg ? `<div class="hint" style="margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${FL.msgErr ? '#ff4d4d88' : '#8fe3ff55'}">${FL.msg}</div>` : ''); // the ✓ Sent line, when there's no Approve box to hold it
+    const note = () => (FL.msg ? `<div class="hint" style="margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${FL.msgErr ? '#ff4d4d88' : '#8fe3ff55'}">${FL.msg}</div>` : ''); // the ✓ Sent line, when there's no Approve box to hold it
     let h = (SWB() ? SWB().card('launch') : '') + `<div class="card"><h2><span class="n">🚀</span>Launch a fleet</h2>
 <div class="hint" style="margin:0 0 8px">Sends several ships on the same rock up into orbit, in one approval. Each ship needs its commanding crew on board – that crew flies it.</div>
 <style>#dk-ov .fl-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}#dk-ov .fl-card{display:flex;flex-direction:column;gap:3px;text-align:left;padding:8px 10px;border-radius:8px;border:1px solid #ffb03b55;background:#ffffff08;color:var(--ink);cursor:pointer;font:inherit;position:relative}#dk-ov .fl-card.on{border-color:#ffb03b;box-shadow:0 0 0 1px #ffb03b inset,0 0 10px #ffb03b55;background:#2a1d08}#dk-ov .fl-card:disabled{opacity:.5;cursor:default}#dk-ov .fl-card .fl-img{width:100%;height:80px;object-fit:contain;background:#000;border-radius:6px;margin-bottom:4px}#dk-ov .fl-card .fl-n{position:absolute;top:6px;right:8px;background:#ffb03b;color:#1a1206;border-radius:10px;padding:0 7px;font-weight:700}</style>`;
@@ -91,8 +90,7 @@
     });
   }
   function checks(c) {
-    const k = K(), errs = [];
-    if (!k.S.dataAt || Date.now() - k.S.dataAt > 10 * 60000) errs.push('The game data is over 10 minutes old – press ↻ Check the game again first.');
+    const errs = [];
     const now = docked();
     c.L.forEach((x) => {
       const y = now.find((z) => z.s.id === x.s.id);
@@ -117,43 +115,15 @@
     FL.msg = '✓ Sent to the game. ' + window.YICSEND.txLink(hsh) + 'Spaceport launches may wait in the spaceport queue first. Press ↻ Check the game again in a minute to see them in orbit.';
     FL.msgErr = false; FL.fl = []; render(host);
   }
-  // 📤 SHARED SEND (Mark, 27 Dec 2026 – ?beta=1 only): through vendor/send.js like the other Hub tools
+  // 📤 SHARED SEND (Mark, 27 Dec 2026 – LIVE): through vendor/send.js like the other Hub tools
   const upKey = (s) => 'launch:' + s.id;
-  function sendShared() {
+  function send() {
     const c = FL.cur;
     if (!K().isOwner() || !c || !c.L.length) return;
     window.YICSEND.run(FL, () => render(host), {
       kind: 'launch', say, build: () => calls(c), check: () => checks(c),
       same: () => c.L.map((x) => [upKey(x.s), x.s.name + ' was launched']), sent: (hash) => sent(c, hash)
     });
-  }
-  async function send() {
-    if (BETA()) return sendShared();
-    const k = K(), c = FL.cur;
-    if (!k.isOwner() || !c || !c.L.length) return;
-    const ws = k.wallets();
-    if (!ws.length) return say('No Starknet wallet found in this browser. Open this page in the browser that has your wallet.', true);
-    const w = ws[0];
-    FL.busy = true; FL.msg = ''; render(host);
-    try {
-      const a = await k.account(w);
-      if (!a) throw new Error('The wallet did not share an address.');
-      if (!k.sameAddr(a, k.D().wallet)) throw new Error('That wallet (' + k.esc(a) + ') is not the one this page is showing. Switch account in your wallet and try again.');
-      const errs = checks(c);
-      if (errs.length) throw new Error('Checked just before sending – nothing was sent:<br>• ' + errs.map(k.esc).join('<br>• '));
-      const cs = calls(c);
-      say('Waiting for your wallet… check the wallet window and approve (or reject) it there.');
-      let res;
-      if (typeof w.request === 'function') res = await w.request({ type: 'wallet_addInvokeTransaction', params: { calls: cs } });
-      else if (w.account && typeof w.account.execute === 'function') res = await w.account.execute(cs.map((q) => ({ contractAddress: q.contract_address, entrypoint: q.entry_point, calldata: q.calldata })));
-      else throw new Error('This wallet cannot send transactions from a web page.');
-      const hsh = res && (res.transaction_hash || res.transactionHash);
-      sent(c, hsh);
-    } catch (e) {
-      const t = String((e && e.message) || e || '');
-      FL.busy = false; render(host);
-      say(/reject|cancel|abort|denied|User/i.test(t) && !/Checked just before/.test(t) ? 'Cancelled in the wallet – nothing was changed.' : 'Not sent: ' + (/^Checked just before/.test(t) ? t : k.esc(t)), true);
-    }
   }
 
   window.YICFLEETLAUNCH = { render };
