@@ -137,7 +137,8 @@
   function render(host) {
     const k = K(), esc = k.esc;
     if ((!M.samp || !Y().ABM) && !M.err) { host.innerHTML = '<div class="card"><div class="src">Reading your core samples…</div></div>'; Promise.all([loadSamples(), loadMaths()]).then(() => k.render()); return; }
-    const all = list();
+    const TM = window.YICTIME || ((n, f) => f()); // ⏱ freeze timers (?beta=1)
+    const all = TM('core: the lot list', list);
     // samples being taken: ready to finish, or still going
     const mineCrew = new Set(((k.D() || {}).crewList || []).map((c) => c.id));
     const taking = (M.samp || []).filter((r) => r[6] === 1);
@@ -152,7 +153,7 @@
     const rl = [...new Set(all.map((e) => e.rock))].sort();
     if (M.rock && !rl.includes(M.rock)) M.rock = '';
     const rows0 = all.filter((e) => !M.rock || e.rock === M.rock);
-    const rc = {}; (window.YICTIME || ((n, f) => f()))('core: resource mix of ' + rows0.length + ' lots', () => rows0.forEach((e) => e.res.forEach(([r]) => { rc[r] = (rc[r] || 0) + 1; })));
+    const rc = {}; TM('core: resource mix of ' + rows0.length + ' lots', () => rows0.forEach((e) => e.res.forEach(([r]) => { rc[r] = (rc[r] || 0) + 1; })));
     const rlist = Object.keys(rc).map(Number).sort((a, c) => k.pname(a).localeCompare(k.pname(c)));
     if (M.res && !rc[M.res]) M.res = 0;
     const rows1 = (M.res ? rows0.filter((e) => e.res.some(([r]) => r === M.res)) : rows0).filter((e) => !pend.has('t' + e.ent));
@@ -193,7 +194,7 @@
     const FB = window.YICFEEDBOX, fbFood = FB.pool(); // 🍽 shared feed section
     const willFeed = (c, rock) => FB.will(c, rock, M.feed, c.id, fbFood);
     const drillsLeft = {}, Q = {}, calls = [], rows = [];
-    (window.YICTIME || ((n, f) => f()))('core: each lot row (' + rows1.length + ')', () => rows1.forEach((e) => {
+    TM('core: each lot row (' + rows1.length + ')', () => rows1.forEach((e) => {
       const key = e.ent;
       if (M.pick[key] == null) M.pick[key] = M.setOn ? false : (e.idle || e.planned) && e.free;
       const has = (r) => e.res.some(([x]) => x === r);
@@ -256,7 +257,7 @@
       if (window.YICSENT && stuck.length) h += `<div class="card" style="border:1px solid #ffb02088"><h2 style="margin:0 0 6px;color:var(--amber)">Ticked but can’t be sent yet (${stuck.length})</h2>${stuck.map((t) => '<div class="src" style="margin:2px 0">⚠ ' + t + '</div>').join('')}</div>`;
       h += '<div class="card">' + window.YICAPPROVE.html({ hold: window.YICAPPROVE.holdFor('core'), id: 'cs-go', label: '🧪 APPROVE – ' + (parts || 'NOTHING TICKED') + (fcalls.length + calls.length ? ' SAMPLE' + (fcalls.length + calls.length === 1 ? '' : 'S') : ''), can, busy: M.busy, wait: waitChk, waitTxt: 'Just sent – checking the game again by itself in about a minute and a half.', msgId: 'cs-msg', msg: M.msg, msgErr: M.msgErr }) + '</div>';
     }
-    host.innerHTML = h;
+    TM('core: putting it on the screen', () => { host.innerHTML = h; });
     if (SW) SW.wire(host, 'core');
     const re = () => k.render(), q = (s) => host.querySelector(s);
     host.querySelectorAll('[data-cfeed]').forEach((x) => x.addEventListener('change', () => { M.feed[x.dataset.cfeed] = x.checked; re(); }));
