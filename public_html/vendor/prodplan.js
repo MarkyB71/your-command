@@ -39,12 +39,12 @@
   const isBeta = () => !!window.__YICBETA || /[?&]beta=1/.test(location.search);
   const MODEKEY = 'sk_prod_mode';
   const SIMPLE = () => { try { return localStorage.getItem(MODEKEY) !== 'adv'; } catch (e) { return true; } };
-  // 🔁 Use every refinery (Mark, 27 Dec 2026 – ?beta=1 only): vendor/keepbusy.js; a job it started is never counted as a plan's
-  const BUSY = () => { try { return isBeta() && !!window.YICBUSY && localStorage.getItem(MODEKEY) === 'busy'; } catch (e) { return false; } };
+  // 🔁 Use every refinery (Mark, 27 Dec 2026 – LIVE 27 Dec): vendor/keepbusy.js; a job it started is never counted as a plan's
+  const BUSY = () => { try { return !!window.YICBUSY && localStorage.getItem(MODEKEY) === 'busy'; } catch (e) { return false; } };
   const busyJob = (b, pid, runs) => !!window.YICBUSY && window.YICBUSY.isMine(b, pid, runs);
   function modeBarHTML() {
     const sm = SIMPLE() && !BUSY(), b = (v, t, on) => `<button type="button" class="dk-shipbtn${on ? ' on' : ''}" data-ppmode="${v}" style="cursor:pointer">${t}</button>`;
-    return `<div class="card"><div class="row" style="gap:8px">${b('simple', '⚡ Simple Make', sm)}${b('adv', '🔧 Advanced Make', !SIMPLE())}${isBeta() ? b('busy', '🔁 Use every refinery', BUSY()) : ''}<span class="src">${BUSY() ? 'Pick your usual processes and start them in every free refinery at once.' : sm ? 'Pick the rock, what to make and where to put it – the rest is done for you.' : 'Every step: recipes, stores, moves, crews.'}</span></div></div>`;
+    return `<div class="card"><div class="row" style="gap:8px">${b('simple', '⚡ Simple Make', sm)}${b('adv', '🔧 Advanced Make', !SIMPLE())}${window.YICBUSY ? b('busy', '🔁 Use every refinery', BUSY()) : ''}<span class="src">${BUSY() ? 'Pick your usual processes and start them in every free refinery at once.' : sm ? 'Pick the rock, what to make and where to put it – the rest is done for you.' : 'Every step: recipes, stores, moves, crews.'}</span></div></div>`;
   }
   function recGet() { try { return JSON.parse(localStorage.getItem(RKEY) || '{}'); } catch (e) { return {}; } }
   function recPut(o) { try { localStorage.setItem(RKEY, JSON.stringify(o)); } catch (e) {} }
