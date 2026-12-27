@@ -14,7 +14,7 @@
 
   const PRAC = () => !!(window.YICPRACTICE && window.YICPRACTICE.on); // 🧪 vendor/practice.js
   function html(o) {
-    // 📡 SENTVIEW (?beta=1): pages that send through the Hub's own approve (dock.js) – held while the same things are still waiting to show in the game
+    // 📡 SENTVIEW: pages that send through the Hub's own approve (dock.js) – held while the same things are still waiting to show in the game
     if (o.msgId === 'dk-msg' && window.YICDOCK && window.YICDOCK.sentHold) {
       const st = window.YICSENT ? window.YICSENT.state('hub') : { s: '' };
       o = Object.assign({}, o, { hold: o.hold || window.YICDOCK.sentHold(), notes: (o.notes || '') + (st.s === 'late' ? '<div class="hint" style="color:var(--amber)">⚠ Your last approval still isn’t all showing in the game after 5 minutes. The game may be slow, or it may have failed' + (st.hsh ? ' – ' + window.YICSEND.txLink(st.hsh) : '.') + ' You can approve again.</div>' : '') });

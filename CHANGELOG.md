@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 27 Dec 2026 – 📡 After you approve something in Production, Storage or Cargo bay, the Hub now shows it's been sent, stops offering it again, keeps checking the game by itself, and tells you when it shows and what's next. Long status lines in a plan now wrap.
+
 ## 27 Dec 2026 – ✅ Finish all also collects ships finished in your shipyards (into your own spaceport on that asteroid) and finished asteroid scans.
 
 ## 27 Dec 2026 – ✅ Finish all now lists goods moved from one ship to another when the receiving ship has no crew.

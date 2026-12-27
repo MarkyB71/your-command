@@ -150,7 +150,7 @@
       S.startList = go.map((w) => ({ b: w.b, slot: w.slot, r: w.r, p: w.p, runs: w.runs, from: w.from, to: w.to, crew: w.c.id }));
       if (crewed.length > go.length) h += `<div class="hint">One approval starts 25 at most – the other ${crewed.length - go.length} can go in the next one.</div>`;
       S.feedCalls = [].concat(...[...new Set(go.map((w) => w.c.id))].map((id) => window.YICPICK.feedCalls('kb-f' + id)));
-      S.mover = go.length ? go[0].c.id : 0; S.moverObj = go.length ? go[0].c : null; S.startMsg = true;
+      S.mover = go.length ? go[0].c.id : 0; S.moverObj = go.length ? go[0].c : null;
       h += '<div style="margin-top:12px">' + window.YICAPPROVE.html({ id: 'kb-go', label: go.length ? '🔁 APPROVE – ' + (S.feedCalls.length ? 'FEED ' + S.feedCalls.length + ' + ' : '') + 'START ' + many(go.length).toUpperCase() : why.btn, can: k.isOwner() && go.length, busy: S.busy, msgId: 'dk-msg', msg: S.msg, msgErr: S.msgErr }) + '</div></div>';
     }
     el.innerHTML = '<style>#kb-pg td{vertical-align:top;white-space:normal}#kb-pg td select{width:230px;max-width:100%;min-width:0}#kb-pg [data-kbto]{width:320px}</style>' + h; wire(el);

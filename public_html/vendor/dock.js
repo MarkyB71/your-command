@@ -383,7 +383,6 @@ ${R.map(route).join('')}
     if (!a && w.selectedAddress) a = w.selectedAddress;
     return a;
   }
-  const crewLink = (c, esc) => c ? ' Finish them with <b>' + esc(c.name) + '</b>' + (window.GL && window.GL.on() ? window.GL('/crew/' + c.id, 'Open this crew in the game') : ' <a href="https://game.influenceth.io/crew/' + c.id + '" target="influencegame" rel="noopener" style="color:var(--cyan)" title="Open this crew in the game">in game ↗</a>') + '.' : '';
   const say = window.YICSEND.sayer(S, 'dk-msg');
   // ProcessProductsStart (@influenceth/sdk 2.8.1, checked with System.getRunSystemCall 8 Nov):
   //   [processor(5,id), processor_slot, process, target_output, recipes (Fixed: mag = n·2^32, sign 0),
@@ -446,11 +445,9 @@ ${R.map(route).join('')}
   }
   // 📤 Production, Storage and Cargo bay's one Approve, through the shared vendor/send.js (Mark, 25 Dec 2026 – LIVE 25 Dec,
   // tested on ?beta=1): wallet, right account, fresh data, not the same thing twice, then checks() below, then the wallet.
-  const sentTxt = (h) => '✓ Sent to the game. ' + window.YICSEND.txLink(h) + (S.startMsg ? 'The game takes a few minutes to show them running.' : S.accMsg ? (S.batchDel || []).length ? 'When the moves land, press ↻ Check the game again and accept them here.' : 'Press ↻ Check the game again in a minute or two.' : 'Finish the deliveries in the game with Finish All Ready Items, then press ↻ Check the game again.') + (S.accMsg || S.startMsg ? '' : crewLink(S.moverObj, esc));
-  // 📡 SENTVIEW (Mark, 27 Dec 2026 – ?beta=1 only): "apart from the sent to game text at the bottom … it looks like you did not start it and it's still
+  // 📡 SENTVIEW (Mark, 27 Dec 2026 – LIVE 27 Dec, tested on ?beta=1): "apart from the sent to game text at the bottom … it looks like you did not start it and it's still
   // there waiting to start". After an approval the Hub keeps checking the game by itself (vendor/sentwatch.js), what was sent is held back
   // so it isn't offered again (keys below, YICSENT.pending('hub')), and the message says when it shows and what's next.
-  const isBeta = () => !!window.__YICBETA || /[?&]beta=1/.test(location.search);
   const sentKey = { move: (x) => 'm' + x.from + '>' + x.to + ':' + x.items.map((i) => +i[0]).sort((a, b) => a - b).join(), start: (c) => 's' + c.b.id, fin: (f) => 'f' + f.b.id + '_' + (f.slot || 1), acc: (a) => 'a' + a.id, feed: (f) => 'e' + f.crew };
   // the button's text while what this page would send is still waiting to show, else ''
   function sentHold() {
@@ -489,16 +486,16 @@ ${R.map(route).join('')}
         // 🍽 FOODMAX: each feed set to what the game really allows right now
         if (window.YICFEEDBOX && window.YICFEEDBOX.fit) { const fl = S.feedCalls || (S.feed && S.feedCall ? [S.feedCall] : []); if (fl.length) { S.feedCalls = fl; await window.YICFEEDBOX.fit(fl); } }
         if ((S.accList || []).length) await loadDeliveries(true); // ACCEPT: make sure they're still waiting (the list can be 2 min old)
-        if (isBeta() && window.YICSENT) { if (S.calls.length && !(S.accList || []).length) await loadDeliveries(true); before = new Set((S.delAll || []).map((r) => r[0])); feeds = (S.feedCalls || (S.feed && S.feedCall ? [S.feedCall] : [])).slice(); }
+        if (S.calls.length && !(S.accList || []).length) await loadDeliveries(true);
+        before = new Set((S.delAll || []).map((r) => r[0])); feeds = (S.feedCalls || (S.feed && S.feedCall ? [S.feedCall] : [])).slice();
         return buildCalls();
       },
       check: checks
     });
     if (!r.ok) return false;
     S.lastSent = Date.now(); // Drag & drop empties its list on this
-    if (before) { S.busy = false; say('✓ Sent to the game. ' + window.YICSEND.txLink(r.hash) + 'It takes the game a minute or so to show it. Checking by itself – this page updates when it does.'); watchSent(r.hash, before, feeds); return true; }
-    S.sentAt = Date.now(); S.busy = false; render(); setTimeout(() => { loadDeliveries().then(render); }, 150000);
-    say(sentTxt(r.hash));
+    S.busy = false; say('✓ Sent to the game. ' + window.YICSEND.txLink(r.hash) + 'It takes the game a minute or so to show it. Checking by itself – this page updates when it does.');
+    watchSent(r.hash, before, feeds);
     return true;
   }
 
@@ -520,7 +517,7 @@ ${R.map(route).join('')}
     if (!m || !S.ok) return;
     if (!S.ready) { m.innerHTML = '<div class="card"><div class="src">Loading your command…</div></div>'; return; }
     // Logistics Bridge (Mark, 9 Nov – LIVE 9 Nov, vendor/hubbridge.js): consoles + viewscreen; the tool is drawn ON the viewscreen
-    S.feedCalls = null; S.srcRock = null; S.finList = null; S.accList = null; S.accMsg = false; S.startMsg = false; // only Production / Cargo bay (prodplan.js) set these, each time they draw
+    S.feedCalls = null; S.srcRock = null; S.finList = null; S.accList = null; S.accMsg = false; // only Production / Cargo bay (prodplan.js) set these, each time they draw
     const LB = window.YICHUBBRIDGE;
     if (LB) { m = (window.YICTIME || ((n, f) => f()))('hub screen', () => LB.screen(m, S, render)); if (!m) return; }
     // new Production screen (Mark, 9 Nov – now live, vendor/prodplan.js): rock → what to make + amount → what you need → processes

@@ -467,7 +467,7 @@
   }
   function trackHTML(plan) {
     const k = K(), esc = k.esc, S = k.S, ss = share(plan, planStatus(plan, { fin: true, acc: k.crews(plan.rock).length }));
-    // 📡 SENTVIEW (?beta=1, dock.js): what was just sent isn't offered again; its step says so until the game shows it
+    // 📡 SENTVIEW (dock.js): what was just sent isn't offered again; its step says so until the game shows it
     const pend = window.YICSENT ? window.YICSENT.pending('hub') : new Set();
     if (pend.size) ss.forEach((x) => {
       const L = [], gone = (f) => pend.has(k.sentKey.move(f));
