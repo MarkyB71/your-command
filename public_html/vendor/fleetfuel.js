@@ -32,7 +32,7 @@
     return n ? { n, t: Math.max(...l.map((d) => d[2] || 0)) } : BETA() && window.YICSEND.wasSent(fuelKey(s), 'fuelfleet') ? { n: 0 } : null; };
   const roomU = (s) => { const w = coming(s); return w && !w.n ? 0 : Math.max(0, Math.floor((TANK[s.st] - (s.prop || 0) * 1e6) / uG()) - (w ? w.n : 0)); };
   const comeTxt = (s) => { const w = coming(s); if (!w) return ''; if (!w.n) return '⏳ just fuelled – waiting for the game';
-    return kgTxt(uKg(w.n)) + (w.t * 1000 <= Date.now() ? ' arrived – finish it in the game' : ' on its way – here ' + new Date(w.t * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })); };
+    return kgTxt(uKg(w.n)) + (w.t * 1000 <= Date.now() ? ' arrived – not finished yet' : ' on its way – here ' + new Date(w.t * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })); };
   const pcOf = (s) => Math.round(Math.min(1, ((s.prop || 0) * 1e6) / TANK[s.st]) * 100);
 
   // ships parked on a rock (not in flight / orbit)
@@ -99,6 +99,7 @@
 <div class="row" style="gap:8px;margin-bottom:6px"><button type="button" class="dk-shipbtn" data-ffall="1" style="cursor:pointer">Tick all</button><button type="button" class="dk-shipbtn" data-ffall="0" style="cursor:pointer">Untick all</button></div>
 <div class="ff-cards">${sl.map((x) => { const s = x.s, r = roomU(s), i = FF.fl.indexOf(s.id), p = pcOf(s);
       return `<button type="button" class="ff-card${i >= 0 ? ' on' : ''}${r > 0 ? '' : ' full'}" data-ffship="${s.id}"${r > 0 ? '' : ' disabled'}>${i >= 0 ? `<span class="ff-n">${i + 1}</span>` : ''}<img src="shipimg.php?t=${s.st}&v=${s.sv || 1}&s=1" alt="" loading="lazy" class="ff-img" data-hide><b>${esc(s.name)}</b><span class="src">${esc(s.type)}</span><span class="sl-bar" style="width:100%"><i style="width:${p}%;background:${p > 50 ? '#57ff65' : p >= 25 ? '#ffd94f' : '#e0282e'}"></i></span><span class="src">⛽ ${p}% · ${r > 0 ? 'room for ' + kgTxt(uKg(r)) : comeTxt(s) ? 'nothing to add' : 'full'}</span>${comeTxt(s) ? `<span class="src" style="color:var(--amber)">${comeTxt(s)}</span>` : ''}</button>`; }).join('')}</div>`;
+    if (sl.some((x) => { const w = coming(x.s); return w && w.n && w.t * 1000 <= Date.now(); })) h += '<div style="margin-top:8px"><button type="button" class="dk-shipbtn" data-fffin style="cursor:pointer">✅ Finish what’s arrived in Finish all ▸</button></div>';
     const ships = FF.fl.map((id) => sl.find((x) => x.s.id === id).s);
     if (!ships.length) { el.innerHTML = h + (BETA() && FF.msg ? `<div class="hint" style="margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid ${FF.msgErr ? '#ff4d4d88' : '#8fe3ff55'};color:${FF.msgErr ? '#ffb3ae' : 'var(--ink)'}">${FF.msg}</div>` : '') + `<div class="hint" style="margin-top:10px">${sl.some((x) => roomU(x.s) > 0) ? 'Tick at least one ship.' : 'No ship here needs fuel right now.'}</div></div>`; wire(el); return; }
     // 3 storage – all ticked, nearest first, arrows to change the order
@@ -148,6 +149,7 @@
     el.querySelectorAll('[data-ffsplit]').forEach((b) => b.addEventListener('click', () => { FF.split = b.dataset.ffsplit; again(); }));
     on('#ff-crew', 'change', (e) => { FF.crew = +e.value; again(); });
     on('#ff-go', 'click', () => { if (!FF.busy) send(); });
+    on('[data-fffin]', 'click', () => { const k = K(); k.S.mode = 'fin'; k.render(); const sc = document.querySelector('#dk-ov .lb-scr'); if (sc) sc.scrollTop = 0; });
     el.querySelectorAll('[data-ffmk]').forEach((b) => b.addEventListener('click', () => {
       const k = K(); window.YICPRODGO = { p: PROP, q: +b.dataset.ffmk, rock: FF.rock };
       k.S.mode = 'make'; k.render();
