@@ -11,8 +11,8 @@
      ReceiveDelivery(delivery, crew)                → [9, delivery, 1, crew]        sent (status 4), arrival time passed
      SampleDepositFinish(deposit, crew)             → [7, deposit, 1, crew]         core sample being taken, time passed
      TransitBetweenFinish(crew)                     → [1, crew]                      ship / escape module arrived
-     AssembleShipFinish(yard, slot, port, crew)     → [5, building, slot, 5, spaceport, 1, crew]  ship built in a shipyard  (?beta=1)
-     ScanSurfaceFinish / ScanResourcesFinish(rock, crew) → [3, asteroid, 1, crew]   scan of a rock finished            (?beta=1)
+     AssembleShipFinish(yard, slot, port, crew)     → [5, building, slot, 5, spaceport, 1, crew]  ship built in a shipyard
+     ScanSurfaceFinish / ScanResourcesFinish(rock, crew) → [3, asteroid, 1, crew]   scan of a rock finished
    Crew used: the crew that controls the building (deliveries: the destination's, else the sender's; arrivals: the crew
    on board – the game needs that one; samples: the sample's crew). Mark: any crew can finish the others.
    One refused call fails the whole approval, so: game data must be under 30 minutes old, items finished from here are
@@ -42,11 +42,10 @@
     return F.loading;
   }
 
-  // 🚢 SHIPSCAN (Mark, 27 Dec 2026 – ?beta=1 only): ships finished in a shipyard, and finished surface / resource scans. Checked against real
+  // 🚢 SHIPSCAN (Mark, 27 Dec 2026 – LIVE 27 Dec; not seen with a real one yet): ships finished in a shipyard, and finished surface / resource scans. Checked against real
   // transactions and asked the game: any crew of the owner is accepted, wherever it is. A finished ship has to be put somewhere – it goes
   // to the player's own spaceport on that rock with the fewest ships (50 at most); with none, it's left for the game (F.noPort).
-  const isBeta = () => !!window.__YICBETA || /[?&]beta=1/.test(location.search);
-  function ready2(add, t) {
+  function shipsScans(add, t) {
     const k = K(), d = k.D() || {}, crew = ((d.crewList || []).find((c) => (c.roster || []).length) || {}).id || 0, mine = (id) => (d.crewList || []).some((c) => c.id === id && (c.roster || []).length);
     const into = {}; F.noPort = [];
     k.allB().forEach((b) => (b.DryDocks || []).forEach((x) => {
@@ -97,7 +96,7 @@
         add({ key: 'e' + b.id + '_' + x.slot + jobKey(x), crew: c, sys: 'ExtractResourceFinish', data: [5, b.id, x.slot, 1, c], what: '⛏ ' + (x.outputProduct ? k.pname(x.outputProduct) : 'Extraction') + (x.yield ? ' ' + k.amt(x.outputProduct, x.yield) : ''), where: where(b) });
       });
     });
-    F.noPort = []; if (isBeta()) ready2(add, t);
+    shipsScans(add, t);
     // deliveries: [id, status, finishTime, [label, id, ast, mine], [label, id, ast, mine], contents]
     const byB = (id) => k.allB().find((b) => b.id === id);
     const shipCrew = (id) => ((d.ships || []).find((s) => s.id === id) || {}).crewId || 0;
@@ -151,7 +150,7 @@
     const ids = Object.keys(by).map(Number).sort((a, b) => (hasArr(b) - hasArr(a)) || crewNm(a).localeCompare(crewNm(b)));
     const picked = all.filter((o) => F.pick[o.key]);
     let h = `<div class="card"><h2><span class="n">✅</span>Finish all ready items – every crew</h2>` +
-      '<div class="src">The same as the game’s <b>Finish All Ready Items</b>, but for all your crews at once, in one approval: processes, extractions, construction, deliveries, core samples' + (isBeta() ? ', arrivals, new ships and asteroid scans' : ' and arrivals') + '.</div>' +
+      '<div class="src">The same as the game’s <b>Finish All Ready Items</b>, but for all your crews at once, in one approval: processes, extractions, construction, deliveries, core samples, arrivals, new ships and asteroid scans.</div>' +
       (F.noPort || []).map((x) => `<div class="src" style="color:var(--amber);margin-top:8px">⚠ ${esc(x)} – finish it in the game: you have no spaceport with room there, so you’ll need to pick where it goes.</div>`).join('') +
       (F.err ? `<div class="src" style="color:var(--red);margin-top:8px">${esc(F.err)}</div>` : '') + '</div>';
     if (!all.length) h += '<div class="card"><div class="src"><span class="ok">✓ Nothing ready to finish.</span> Press ↻ Check the game again if you think there should be.</div></div>';
