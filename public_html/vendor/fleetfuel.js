@@ -149,10 +149,7 @@
   const say = (html, err) => { FF.msg = html; FF.msgErr = !!err; const e = document.getElementById('ff-msg'); if (e) { e.style.display = 'block'; e.innerHTML = html; e.style.color = err ? '#ffb3ae' : 'var(--ink)'; e.style.borderColor = err ? '#ff4d4d88' : '#8fe3ff55'; } };
   function calls(c) {
     const k = K();
-    return c.M.map((m) => {
-      const data = [5, m.b.id, k.SLOT, 1, PROP, Math.floor(m.n), 6, m.x.id, PSLOT, 1, FF.crew];
-      return { contract_address: k.DISPATCHER, entry_point: 'run_system', calldata: [k.short('SendDelivery'), k.hex(data.length), ...data.map(k.hex)] };
-    });
+    return c.M.map((m) => window.YICSEND.act('SendDelivery', [5, m.b.id, k.SLOT, 1, PROP, Math.floor(m.n), 6, m.x.id, PSLOT, 1, FF.crew]));
   }
   function checks(c) {
     const k = K(), errs = [];
@@ -165,7 +162,36 @@
     c.ships.forEach((s) => { const x = now.find((y) => y.s.id === s.id); if (!x || x.rock !== c.rock) errs.push(s.name + ' is no longer parked on ' + c.rock + '.'); else if ((to[s.id] || 0) > roomU(x.s)) errs.push("That's more than the room left in " + s.name + "'s tank."); });
     return [...new Set(errs)];
   }
+  // once the wallet has sent it
+  function sent(c, cs, swBefore, hsh) {
+    const k = K();
+    const crew = k.crews(c.rock).find((x) => x.id === FF.crew);
+    const link = crew ? ' Finish it with <b>' + k.esc(crew.name) + '</b>' + (window.GL && window.GL.on() ? window.GL('/crew/' + crew.id, 'Open this crew in the game') : ' <a href="https://game.influenceth.io/crew/' + crew.id + '" target="influencegame" rel="noopener" style="color:var(--cyan)">in game ↗</a>') + '.' : '';
+    if (SWB()) SWB().watchDeliveries('fuelfleet', cs, swBefore, hsh); // 📡 keep checking the game (LIVE 2 Dec 2026)
+    FF.sentAt = Date.now(); FF.busy = false;
+    FF.msg = '✓ Sent to the game. ' + window.YICSEND.txLink(hsh) + 'When the deliveries arrive, use Finish All Ready Items – then the propellant is in the tanks.' + link;
+    FF.msgErr = false; render(host);
+    setTimeout(() => { k.loadDeliveries().then(k.render); }, 150000);
+  }
+  // 📤 SHARED SEND (Mark, 27 Dec 2026 – ?beta=1 only): through vendor/send.js like the other Hub tools
+  function sendShared() {
+    const k = K(), c = FF.cur, SD = window.YICSEND;
+    if (!k.isOwner() || !c || !c.M.length) return;
+    let cs = [], before = null, fed = false;
+    SD.send({
+      kind: 'fuelfleet', say, start: () => { FF.busy = true; FF.msg = ''; render(host); }, check: () => checks(c),
+      build: async () => {
+        cs = calls(c);
+        const FT = await window.YICPICK.feedTx('ff-crew'); fed = FT.length > 0; // 🍽 feed first, in the same approval
+        before = SWB() ? await SWB().snap() : null; // 📡 delivery ids before sending
+        return [...FT, ...cs];
+      },
+      // a ship can be fuelled again once the game shows its tank has changed
+      same: () => [...new Set(c.M.map((m) => m.x))].map((x) => ['fuel:' + x.id + ':' + (x.prop || 0), x.name + ' was fuelled']).concat(fed ? [SD.fedKey(FF.crew)] : [])
+    }).then((r) => { FF.busy = false; if (r.ok) sent(c, cs, before, r.hash); else render(host); });
+  }
   async function send() {
+    if (window.__YICBETA || /[?&]beta=1\b/.test(location.search)) return sendShared();
     const k = K(), c = FF.cur;
     if (!k.isOwner() || !c || !c.M.length) return;
     const ws = k.wallets();
@@ -186,13 +212,7 @@
       else if (w.account && typeof w.account.execute === 'function') res = await w.account.execute([...FT, ...cs].map((q) => ({ contractAddress: q.contract_address, entrypoint: q.entry_point, calldata: q.calldata })));
       else throw new Error('This wallet cannot send transactions from a web page.');
       const hsh = res && (res.transaction_hash || res.transactionHash);
-      const crew = k.crews(c.rock).find((x) => x.id === FF.crew);
-      const link = crew ? ' Finish it with <b>' + k.esc(crew.name) + '</b>' + (window.GL && window.GL.on() ? window.GL('/crew/' + crew.id, 'Open this crew in the game') : ' <a href="https://game.influenceth.io/crew/' + crew.id + '" target="influencegame" rel="noopener" style="color:var(--cyan)">in game ↗</a>') + '.' : '';
-      if (SWB()) SWB().watchDeliveries('fuelfleet', cs, swBefore, hsh); // 📡 keep checking the game (LIVE 2 Dec 2026)
-      FF.sentAt = Date.now(); FF.busy = false;
-      FF.msg = '✓ Sent to the game. ' + (hsh ? `Transaction <a href="https://voyager.online/tx/${k.esc(hsh)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">${k.esc(String(hsh).slice(0, 10))}…</a>. ` : '') + 'When the deliveries arrive, use Finish All Ready Items – then the propellant is in the tanks.' + link;
-      FF.msgErr = false; render(host);
-      setTimeout(() => { k.loadDeliveries().then(k.render); }, 150000);
+      sent(c, cs, swBefore, hsh);
     } catch (e) {
       const t = String((e && e.message) || e || '');
       FF.busy = false; render(host);
