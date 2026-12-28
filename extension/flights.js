@@ -224,7 +224,7 @@
     if (!window.__yicPlan) return;
     // Planning a flight: the game takes its dots away once you've picked a destination – your ships stay, at the time the map shows.
     const st = store.getState(), pts = window.__yicPlan.dots(st.scene), plan = planning();
-    if (!pts && !(plan && group && group.parent)) { if (group) group.visible = false; return; }
+    if (!pts && !(plan && group && group.parent)) { if (group) group.visible = false; drawOrbits([], 0); return; }
     if (!group && !build(pts, st.scene)) return;
     if (pts && group.parent !== pts.parent) { if (group.parent) group.parent.remove(group); pts.parent.add(group); dirty = true; }
     const u = pts && pts.material.uniforms && pts.material.uniforms.uOpacity;
