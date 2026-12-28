@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 28 Dec 2026 – ⛏ The "No, I'll mine it" button is gone from Production: it only ever showed for resources that asteroid can't mine. What it can mine already goes on the mine list by itself.
+
 ## 28 Dec 2026 – ← Back to all plans is easier to find: it's beside Core samples with a green border when a production plan is open, and that bar stays in view while you scroll.
 
 ## 27 Dec 2026 – 📡 After you approve something in Production, Storage or Cargo bay, the Hub now shows it's been sent, stops offering it again, keeps checking the game by itself, and tells you when it shows and what's next. Long status lines in a plan now wrap.

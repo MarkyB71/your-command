@@ -654,13 +654,9 @@
   // The most of the target that can be made from what's on the rock now (storage, deliveries on the way, by-products) –
   // nothing to fly in, buy or mine. Found by doubling then halving the amount. Says which input runs out first.
   // 🗄 Storage Management (Mark, 14 Nov – now live): pick what's in storage on a rock and send it to one of its warehouses / tank farms
-  // ⛏ MHERE (Mark 21 Dec – ?beta=1): "gives me the option to No, I'll mine it, but the selected rock can not mine it" – the
-  // button only shows when this rock can mine it. (Flying it in isn't worth it: 5.94 kt Hydrogen ≈ 83,800 m³ = 3 Heavy
-  // Transport trips – Mark: "not worth it until we get tanker ships in the game".)
-  const MHERE = /[?&]beta=1\b/.test(location.search);
-  // ⛏ "No, don't do that – I'll mine it" (Mark, 14 Nov – LIVE 28 Nov): when the plan makes a raw resource
-  // (e.g. Sulfur Dioxide from Sulfuric Acid), the player can say they'll mine it instead. The planner then puts it on
-  // the mine list rather than making it. Remembered in this browser; "make it again" undoes it.
+  // ⛏ MHERE (Mark, 21 Dec 2026 – LIVE 28 Dec, tested on ?beta=1): the "No, I'll mine it" button (14 Nov) is gone. What the rock can mine
+  // already goes on the mine list by itself, so it only showed for things the rock CAN'T mine (Mark: flying it in is "not worth it until we
+  // get tanker ships in the game"). Picks players saved with it before still count, and can still be undone here.
   const MKEY = 'sk_prod_illmine';
   function mineGet() { try { return JSON.parse(localStorage.getItem(MKEY) || '[]'); } catch (e) { return []; } }
   function minePut(a) { try { localStorage.setItem(MKEY, JSON.stringify(a)); } catch (e) {} }
@@ -1392,7 +1388,7 @@
             const alt = BETA ? k.recipes().filter((r) => r.out[s.p] && !/Unbundling/.test(r.name) && onTypes.has(k.FBT[r.type])) : [];
             const pk0 = recGet()[s.p];
             const pname = alt.length > 1 ? `<select data-recipe="${s.p}" title="Pick another way to make ${esc(k.pname(s.p))}"><option value="">${pk0 == null ? '★ ' + esc(s.r.name) + ' (best for storage)' : '↺ Best for storage'}</option>${alt.map((r) => `<option value="${r.i}"${r.i === s.r.i && pk0 != null ? ' selected' : ''}>${r.i === s.r.i && pk0 == null ? '★ ' : ''}${esc(r.name)}</option>`).join('')}</select>` : esc(s.r.name);
-            return `<tr><td>${i + 1}</td><td>${pname}</td><td>${esc(k.pname(s.p))} ${k.amt(s.p, s.r.out[s.p] * s.runs)}${s.p <= 22 && !(MHERE && !k.canMine(s.p)) ? ` <button type="button" class="dk-shipbtn" data-illmine="${s.p}" style="cursor:pointer;padding:1px 6px" title="Don’t make it – put it on the mine list instead">⛏ No, I’ll mine it</button>` : ''}</td><td class="num">${s.runs.toLocaleString('en-GB')}</td>` +
+            return `<tr><td>${i + 1}</td><td>${pname}</td><td>${esc(k.pname(s.p))} ${k.amt(s.p, s.r.out[s.p] * s.runs)}</td><td class="num">${s.runs.toLocaleString('en-GB')}</td>` +
               `<td>${esc(k.BTN[bt])} <span class="${free ? 'ok' : 'src'}">· ${free} of ${bs.length} free</span></td><td>${s.to ? esc(k.nm(s.to)) : '<span style="color:var(--red)">no storage</span>'}</td><td class="num">${hrs(k.procSecs(s.r.name, s.runs) || 0)}</td></tr>`;
           }).join('') + '</tbody></table>' +
           '<div class="hint">' + (stkCss() + '<button type="button" class="yic-stkl" id="pp-stk" title="Put this plan on Skippys Sticky Wall (Captain’s log on the Bridge)">🗒️ Sticky</button>') + 'Earlier steps make what later steps need. Times are without crew or building bonuses.' +
@@ -2069,7 +2065,6 @@
     m.querySelectorAll('[data-finpick]').forEach((e) => e.addEventListener('click', () => { P.noFin = P.noFin || {}; P.noFin[e.dataset.finpick] = !P.noFin[e.dataset.finpick]; k.render(); })); // FINSTART
     m.querySelectorAll('[data-mvpick]').forEach((e) => e.addEventListener('click', () => { P.mvPick[e.dataset.mvpick] = !P.mvPick[e.dataset.mvpick]; k.render(); }));
     m.querySelectorAll('[data-picktxt]').forEach((e) => e.addEventListener('click', () => { const cb = m.querySelector('[data-pick="' + e.dataset.picktxt + '"]'); if (cb) { cb.checked = !cb.checked; cb.dispatchEvent(new Event('change')); } }));
-    m.querySelectorAll('[data-illmine]').forEach((b) => b.addEventListener('click', () => { const n = mineGet(), p = +b.dataset.illmine; if (!n.includes(p)) n.push(p); minePut(n); P.maxTxt = ''; k.render(); }));
     m.querySelectorAll('[data-mkagain]').forEach((b) => b.addEventListener('click', () => { minePut(mineGet().filter((x) => x !== +b.dataset.mkagain)); P.maxTxt = ''; k.render(); }));
     // storage-aware plans (TEST): swap a step's recipe · back to best · make it in rounds
     m.querySelectorAll('select[data-recipe]').forEach((e) => e.addEventListener('change', () => { const o = recGet(); if (e.value === '') delete o[e.dataset.recipe]; else o[e.dataset.recipe] = +e.value; recPut(o); P.maxTxt = ''; k.render(); }));

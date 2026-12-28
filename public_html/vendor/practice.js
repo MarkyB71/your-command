@@ -1,6 +1,6 @@
 /* 🧪 Practice mode – Logistics Hub – ?beta=1 only (Mark, 25 Dec 2026: "maybe it's time to look at another way of testing")
-   Everything works from the real game data, but Approve never reaches a wallet: the page's wallet list (dock.js, tidy.js,
-   crewfeed.js, describe.js) hands out the stand-in below instead. It lists in plain words what would have been sent, then
+   Everything works from the real game data, but Approve never reaches a wallet: the page's wallet list (YICDOCK.wallets())
+   hands out the stand-in below instead. It lists in plain words what would have been sent, then
    stops the page the same way as saying no in the wallet – so nothing is saved, marked as sent or watched for.
    - turned on with the 🧪 Practice button at the top of the Hub (only there on ?beta=1); remembered for this browser tab only
    - stays ON if the address loses ?beta=1, so it can never switch off by itself; the page reloads when it's switched
