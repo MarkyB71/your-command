@@ -41,10 +41,12 @@
   const SIMPLE = () => { try { return localStorage.getItem(MODEKEY) !== 'adv'; } catch (e) { return true; } };
   // 🔁 Use every refinery (Mark, 27 Dec 2026 – LIVE 27 Dec): vendor/keepbusy.js; a job it started is never counted as a plan's
   const BUSY = () => { try { return !!window.YICBUSY && localStorage.getItem(MODEKEY) === 'busy'; } catch (e) { return false; } };
+  // 📋 What can I make? (Mark, 28 Dec 2026 – ?beta=1 only): vendor/canmake.js
+  const CAN = () => { try { return isBeta() && !!window.YICCANMAKE && localStorage.getItem(MODEKEY) === 'can'; } catch (e) { return false; } };
   const busyJob = (b, pid, runs) => !!window.YICBUSY && window.YICBUSY.isMine(b, pid, runs);
   function modeBarHTML() {
-    const sm = SIMPLE() && !BUSY(), b = (v, t, on) => `<button type="button" class="dk-shipbtn${on ? ' on' : ''}" data-ppmode="${v}" style="cursor:pointer">${t}</button>`;
-    return `<div class="card"><div class="row" style="gap:8px">${b('simple', '⚡ Simple Make', sm)}${b('adv', '🔧 Advanced Make', !SIMPLE())}${window.YICBUSY ? b('busy', '🔁 Use every refinery', BUSY()) : ''}<span class="src">${BUSY() ? 'Pick your usual processes and start them in every free refinery at once.' : sm ? 'Pick the rock, what to make and where to put it – the rest is done for you.' : 'Every step: recipes, stores, moves, crews.'}</span></div></div>`;
+    const sm = SIMPLE() && !BUSY() && !CAN(), b = (v, t, on) => `<button type="button" class="dk-shipbtn${on ? ' on' : ''}" data-ppmode="${v}" style="cursor:pointer">${t}</button>`;
+    return `<div class="card"><div class="row" style="gap:8px">${b('simple', '⚡ Simple Make', sm)}${b('adv', '🔧 Advanced Make', !SIMPLE())}${window.YICBUSY ? b('busy', '🔁 Use every refinery', BUSY()) : ''}${isBeta() && window.YICCANMAKE ? b('can', '📋 What can I make?', CAN()) : ''}<span class="src">${CAN() ? 'Everything you could make from what’s on a rock now.' : BUSY() ? 'Pick your usual processes and start them in every free refinery at once.' : sm ? 'Pick the rock, what to make and where to put it – the rest is done for you.' : 'Every step: recipes, stores, moves, crews.'}</span></div></div>`;
   }
   function recGet() { try { return JSON.parse(localStorage.getItem(RKEY) || '{}'); } catch (e) { return {}; } }
   function recPut(o) { try { localStorage.setItem(RKEY, JSON.stringify(o)); } catch (e) {} }
@@ -116,10 +118,11 @@
   // The planner used to count everything on the rock as free. Now, when this plan would take something your other plans on the rock
   // still need, it says so and – unless you choose "use it anyway" – works the plan out without their share (mine, make or fly in
   // the rest). A step waiting on that share isn't started, and the saved plan (lv: 1) leaves it unticked in the tracker too.
+  const othersNeed = (rock, oth) => { oth = oth || othersWant(rock); const sum = {}; Object.keys(oth).forEach((p) => { sum[p] = Math.ceil(oth[p].reduce((t, z) => t + z.q, 0)); }); return sum; };
   const leaveKey = () => K().S.rock + ':' + P.p;
   function planWork(q) {
     P.hold = null; const W0 = work(P.p, q);
-    const oth = othersWant(K().S.rock), sum = {}; Object.keys(oth).forEach((p) => { sum[p] = Math.ceil(oth[p].reduce((t, z) => t + z.q, 0)); });
+    const oth = othersWant(K().S.rock), sum = othersNeed(K().S.rock, oth);
     const clash = Object.keys(W0.stock).filter((p) => sum[p] && W0.stock[p] + sum[p] > (W0.had[p] || 0));
     const leave = P.anyway !== leaveKey(); if (leave) P.hold = sum; // MAX and FILL leave it alone too
     if (!clash.length) return W0;
@@ -574,26 +577,34 @@
   const UNITS = { kg: 1, t: 1000, kt: 1e6 };
   const hrs = (s) => (s < 3600 ? Math.max(1, Math.round(s / 60)) + ' min' : s < 86400 * 2 ? (s / 3600).toFixed(1).replace(/\.0$/, '') + ' h' : (s / 86400).toFixed(1).replace(/\.0$/, '') + ' days');
 
+  // everything in storage on the rock, and on its way there: { product: amount }
+  function onHand() {
+    const k = K(), pool = {};
+    k.onRock().filter(k.isStore).forEach((b) => { ((k.inv(b) || { contents: [] }).contents).forEach((c) => { if (c.amount > 0) pool[c.product] = (pool[c.product] || 0) + c.amount; }); ((k.S.inc && k.S.inc[b.id]) || []).forEach((x) => { pool[x[0]] = (pool[x[0]] || 0) + x[1]; }); });
+    return pool;
+  }
   // ---------- the planner: work back from the target, as far as needed ----------
-  function work(target, qty, hold) { // hold = { product: amount } to leave alone (LEAVE)
+  // hold = { product: amount } to leave alone (LEAVE); force = { product: recipe } to use, else the way MAX picked for this target (BESTWAY);
+  // G = only for MAX: what can be had here (reach) – recipes needing anything else aren't looked at
+  function work(target, qty, hold, force, G) {
     const k = K(), R = k.recipes(), on = k.onRock();
     const types = new Set(on.map((b) => b.Building.buildingType));
-    const pool = {};
-    on.filter(k.isStore).forEach((b) => { ((k.inv(b) || { contents: [] }).contents).forEach((c) => { if (c.amount > 0) pool[c.product] = (pool[c.product] || 0) + c.amount; }); ((k.S.inc && k.S.inc[b.id]) || []).forEach((x) => { pool[x[0]] = (pool[x[0]] || 0) + x[1]; }); });
+    const pool = onHand();
     const haveTarget = pool[target] || 0, had = Object.assign({}, pool);
     Object.keys(hold || {}).forEach((p) => { if (pool[p]) pool[p] = Math.max(0, pool[p] - hold[p]); });
     const steps = [], key = {}, fly = {}, mine = {}, made = {}, byUsed = {}, stock = {}, noBld = {};
     const illMine = new Set(mineGet());
     const all = (p) => R.filter((x) => x.out[p] && !/Unbundling/.test(x.name));
-    const here = (p) => all(p).filter((x) => types.has(k.FBT[x.type]));
+    const here = (p) => all(p).filter((x) => types.has(k.FBT[x.type]) && (!G || Object.keys(x.inp).every((ip) => G.has(+ip))));
     // rough cost of one unit of p made here: [kg to fly in, processes] – used only to pick between recipes
     const memo = {};
     const vol = (p) => ((k.mv() || {})[p] || [1000, 1000])[1], FLYX = 3; // flying in fills storage AND takes trips – counts 3×
-    const pick = BETA ? recGet() : {};
+    const pick = Object.assign(BETA ? recGet() : {}, force || wayOf(target) || {});
     function est(p, path) {
-      if (pool[p] > 0 || k.canMine(p)) return [0, 0, 0];
+      if (pool[p] > 0 || (!G && k.canMine(p))) return [0, 0, 0];
+      if (G && k.canMine(p)) return [1e12, 0, 1e12]; // used up
       if (memo[p]) return memo[p];
-      const flyE = [k.grams(p) / 1000, 0, FLYX * vol(p)];
+      const flyE = G ? [1e12, 0, 1e12] : [k.grams(p) / 1000, 0, FLYX * vol(p)];
       if (path.length > 8) return flyE;
       let rs = here(p).filter((r) => !Object.keys(r.inp).some((ip) => path.includes(+ip)));
       if (!rs.length) return flyE;
@@ -683,14 +694,44 @@
   }
   const tankRoom = (s) => Math.max(0, Math.floor((TANKG[s.st] - (s.prop || 0) * 1e6) / (K().grams(170) || 1000))); // in units of propellant
   const shipTo = () => { if (P.p !== 170 || P.for !== 'ship') return null; const l = fuelShips(); return l.find((s) => s.id === P.fship) || l[0] || null; };
-  function maxMake(target, hold) {
-    const ok = (q) => { const W = work(target, q, hold); return W.steps.length && !Object.keys(W.fly).length && !Object.keys(W.mine).length; };
-    if (!ok(1)) { const W = work(target, 1, hold); return { q: 0, by: Object.keys(W.fly).concat(Object.keys(W.mine)).map(Number) }; }
+  function maxMake(target, hold, force, G) {
+    const ok = (q) => { const W = work(target, q, hold, force, G); return W.steps.length && !Object.keys(W.fly).length && !Object.keys(W.mine).length; };
+    if (!ok(1)) { const W = work(target, 1, hold, force, G); return { q: 0, by: Object.keys(W.fly).concat(Object.keys(W.mine)).map(Number) }; }
     let lo = 1, hi = 2;
     while (hi < 1e13 && ok(hi)) { lo = hi; hi *= 2; }
     while (hi - lo > 1) { const mid = Math.floor((lo + hi) / 2); if (ok(mid)) lo = mid; else hi = mid; }
-    const W = work(target, hi, hold);
+    const W = work(target, hi, hold, force, G);
     return { q: lo, by: Object.keys(W.fly).concat(Object.keys(W.mine)).map(Number) };
+  }
+  // BESTWAY (28 Dec 2026 – ?beta=1 only): MAX only tried the recipes the planner picks for the least storage, so it said 14.1 t of Hydrogen on
+  // TRCS CMS (Methane) with enough Deionized Water there for 5.88 kt. maxBest tries every recipe for the product, using only what can be made from
+  // what's there (reach). way = the recipe for each step. P.way = the way MAX picked, for this product on this rock only (not saved, so
+  // other plans aren't changed); a recipe the player picked in Advanced is kept. { q, by, way, r: the last recipe, steps }
+  const wayOf = (p) => (P.way && P.way.p === p && P.way.rock === K().S.rock ? P.way.way : null);
+  const short = (W) => Object.keys(W.fly).length + Object.keys(W.mine).length > 0;
+  function maxBest(p, hold, G) {
+    G = G || reach();
+    let best = maxMake(p, hold, {}, G), f = {};
+    if (recGet()[p] == null) usable(G).filter((r) => r.out[p]).forEach((r) => { const x = maxMake(p, hold, { [p]: r.i }, G); if (x.q > best.q * (f[p] == null ? 1.02 : 1)) { best = x; f = { [p]: r.i }; } });
+    if (!best.q) return best;
+    const way = {}; work(p, best.q, hold, f, G).steps.forEach((s) => { if (way[s.p] == null) way[s.p] = s.r.i; });
+    if (short(work(p, best.q, hold, way))) best = maxMake(p, hold, way); // the planner itself has to be able to follow it
+    if (!best.q) return best;
+    const st = work(p, best.q, hold, way).steps;
+    return { q: best.q, by: best.by, way, r: st[st.length - 1].r, steps: st.length };
+  }
+  const usable = (G) => { const k = K(), types = new Set(k.onRock().map((b) => b.Building.buildingType)); return k.recipes().filter((r) => types.has(k.FBT[r.type]) && !/Unbundling/.test(r.name) && Object.keys(r.inp).every((p) => G.has(+p))); };
+  // what a process here could be given without mining, buying or flying in: what's on the rock, what its buildings can make from that, and so on
+  // (a raw resource you can mine here is never made on the way to something else, only used if it's there)
+  function reach() {
+    const k = K(), G = new Set(Object.keys(onHand()).map(Number));
+    for (let n = -1; n !== G.size;) { n = G.size; usable(G).forEach((r) => Object.keys(r.out).forEach((p) => { if (!k.canMine(+p)) G.add(+p); })); }
+    return G;
+  }
+  const canMakeList = (G) => [...new Set([].concat(...usable(G).map((r) => Object.keys(r.out).map(Number))))];
+  function setMax(p, x, hold) { // fill the amount in from MAX (never more than it, so rounded down)
+    if (K().bulk(p)) { P.unit = x.q >= 1e6 ? 'kt' : x.q >= 1000 ? 't' : 'kg'; P.q = Math.floor(x.q / UNITS[P.unit] * 1000) / 1000; } else P.q = x.q;
+    P.way = x.way && short(work(p, x.q, hold, {})) ? { p, rock: K().S.rock, way: x.way, nm: x.r.name, usual: maxMake(p, hold, {}).q } : null; // null = the usual recipes make as much
   }
 
   // 🛢 FILL (Mark, 16 Dec 2026 – LIVE 16 Dec, Simple Make): "what is the maximum I can make if I fill this tank farm, and what
@@ -1207,12 +1248,13 @@
     const go = window.YICPRODGO;
     if (go && !cargo) {
       window.YICPRODGO = null;
-      if (BUSY()) localStorage.setItem(MODEKEY, 'simple');
+      if (BUSY() || CAN()) localStorage.setItem(MODEKEY, 'simple');
       if (go.rock && rl.includes(go.rock)) S.rock = go.rock;
       P.p = go.p; P.use = ''; P.find = ''; P.track = ''; P.maxTxt = '';
       if (go.ship) { P.for = 'ship'; P.fship = go.ship; } // ⛽ from Fuel a ship: straight into its tank
       P.fto = go.to ? { p: go.p, id: go.to } : null; // from Fuel a ship (make a short input): the finished goods go into the refinery's inputs store
       if (k.bulk(P.p)) { const q = go.q || 100000; P.unit = q >= 1e6 ? 'kt' : q >= 1000 ? 't' : 'kg'; P.q = Math.ceil(q / UNITS[P.unit] * 1000) / 1000; } else P.q = go.q || 1;
+      P.way = null; if (go.max) { setMax(go.p, go.max, go.hold); P.anyway = go.all ? leaveKey() : ''; } // from What can I make?
     }
     if (!rl.includes(S.rock)) S.rock = rl[0];
     // Cargo bay, now live: load for making something, or just pick what's in stock and put it on a ship (Mark, 14 Nov)
@@ -1264,6 +1306,7 @@
     if (!cargo && window.YICPRODTRACK) { P.track = window.YICPRODTRACK; window.YICPRODTRACK = null; }
     if (!cargo && P.track) { const pl = myPlans().find((x) => x.id === P.track); if (pl) return finish(m, tm('plan tracker', () => trackHTML(pl))); P.track = ''; }
     if (!cargo && BUSY()) { finish(m, plansListHTML() + modeBarHTML() + '<div id="kb-pg"></div>'); window.YICBUSY.render(m.querySelector('#kb-pg')); return; }
+    if (!cargo && CAN()) { finish(m, plansListHTML() + modeBarHTML() + '<div id="cm-pg"></div>'); window.YICCANMAKE.render(m.querySelector('#cm-pg')); return; }
     const types = new Set(k.onRock().map((b) => b.Building.buildingType));
     const canHere = (p) => k.recipes().some((r) => r.out[p] && !/Unbundling/.test(r.name) && types.has(k.FBT[r.type]));
     const prods = tm('product list', products);
@@ -1292,7 +1335,7 @@
         (bulk ? `<select id="pp-u" style="min-width:0">${Object.keys(UNITS).map((u) => `<option${u === P.unit ? ' selected' : ''}>${u}</option>`).join('')}</select>` : ('<span class="src" style="display:inline-block;min-width:4.2em">units</span>')) +
         (`<button type="button" class="dk-shipbtn" id="pp-max" style="cursor:pointer" title="As much as you can make from what’s on this rock now">MAX</button>`) +
         (simple && !fsh ? `<button type="button" class="dk-shipbtn" id="pp-fill" style="cursor:pointer" title="As much as fits in the store you’re putting it in">🛢 FILL</button>` : '') + (simple ? `<button type="button" class="dk-shipbtn" id="pp-clear" style="cursor:pointer" title="Start again – clears what to make, the amount and the search">✖ CLEAR</button>` : '') + '</div>' +
-        (P.maxTxt ? `<div class="hint">${P.maxTxt}</div>` : '') + (simple ? (P.p ? '<div class="hint">MAX = as much as you can make from what’s on this rock now.' + (!fsh ? ' 🛢 FILL = as much as fits in the store in step 3.' : '') + '</div>' : '') : forHTML()) : '') + '</div>';
+        (P.maxTxt ? `<div class="hint">${P.maxTxt}</div>` : '') + (wayOf(P.p) ? `<div class="hint">Uses the recipes that make the most here (<b>${esc(P.way.nm)}</b>)${P.way.usual ? ' – the usual ones make ' + k.amt(P.p, P.way.usual) + ' at most' : ''}. <button type="button" class="dk-shipbtn" id="pp-way0" style="cursor:pointer;padding:1px 6px">↺ Usual recipes</button></div>` : '') + (simple ? (P.p ? '<div class="hint">MAX = as much as you can make from what’s on this rock now.' + (!fsh ? ' 🛢 FILL = as much as fits in the store in step 3.' : '') + '</div>' : '') : forHTML()) : '') + '</div>';
     const hTop = h; // ⚡ Simple Make keeps cards 1–2 and adds its own
 
     if (P.p && qty > 0) {
@@ -1386,7 +1429,7 @@
             const bt = k.FBT[s.r.type], bs = blds(bt), free = bs.filter((b) => k.freeSlot(b)).length;
             // 2 swap the recipe (TEST): every recipe for this product whose building is on the rock
             const alt = BETA ? k.recipes().filter((r) => r.out[s.p] && !/Unbundling/.test(r.name) && onTypes.has(k.FBT[r.type])) : [];
-            const pk0 = recGet()[s.p];
+            const pk0 = recGet()[s.p] != null ? recGet()[s.p] : (wayOf(P.p) || {})[s.p];
             const pname = alt.length > 1 ? `<select data-recipe="${s.p}" title="Pick another way to make ${esc(k.pname(s.p))}"><option value="">${pk0 == null ? '★ ' + esc(s.r.name) + ' (best for storage)' : '↺ Best for storage'}</option>${alt.map((r) => `<option value="${r.i}"${r.i === s.r.i && pk0 != null ? ' selected' : ''}>${r.i === s.r.i && pk0 == null ? '★ ' : ''}${esc(r.name)}</option>`).join('')}</select>` : esc(s.r.name);
             return `<tr><td>${i + 1}</td><td>${pname}</td><td>${esc(k.pname(s.p))} ${k.amt(s.p, s.r.out[s.p] * s.runs)}</td><td class="num">${s.runs.toLocaleString('en-GB')}</td>` +
               `<td>${esc(k.BTN[bt])} <span class="${free ? 'ok' : 'src'}">· ${free} of ${bs.length} free</span></td><td>${s.to ? esc(k.nm(s.to)) : '<span style="color:var(--red)">no storage</span>'}</td><td class="num">${hrs(k.procSecs(s.r.name, s.runs) || 0)}</td></tr>`;
@@ -2003,20 +2046,21 @@
     });
     on('pp-setdel', 'click', () => { putMsets(msets().filter((x) => x.name !== P.setNm)); P.setMsg = '🗑 Deleted “' + P.setNm + '”.'; P.setNm = ''; k.render(); });
     }
-    on('pp-p', 'change', (e) => { const was = P.p; P.p = +e.target.value; P.use = ''; P.maxTxt = ''; if (P.p && (!was || k.bulk(was) !== k.bulk(P.p))) { P.q = k.bulk(P.p) ? 100 : 1; P.unit = 't'; } k.render(); });
+    on('pp-p', 'change', (e) => { const was = P.p; P.p = +e.target.value; P.use = ''; P.maxTxt = ''; P.way = null; if (P.p && (!was || k.bulk(was) !== k.bulk(P.p))) { P.q = k.bulk(P.p) ? 100 : 1; P.unit = 't'; } k.render(); });
     // FINDFOCUS (Mark, 24 Dec 2026): "when I type a letter into the box it jumps to the top" – the redraw makes a new viewscreen, so the box
     // has to be found in the document, not in the old m (same for the other search boxes)
     on('pp-find', 'input', (e) => { P.find = e.target.value; const pos = e.target.selectionStart; k.render(); const n = document.getElementById('pp-find'); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(pos, pos); } catch (x) {} } });
     on('pp-q', 'change', (e) => { P.q = e.target.value; P.maxTxt = ''; k.render(); });
     on('pp-max', 'click', () => {
-      const x = maxMake(P.p, P.hold), esc = k.esc, by = x.by.map((p) => esc(k.pname(p))).slice(0, 3).join(', ');
+      const x = (isBeta() ? maxBest : maxMake)(P.p, P.hold), esc = k.esc, by = x.by.map((p) => esc(k.pname(p))).slice(0, 3).join(', ');
       if (!x.q) { P.maxTxt = '<span style="color:var(--amber)">Can’t make any from what’s on ' + esc(S.rock) + ' – needs ' + (by || 'more') + '.' + (P.hold && Object.keys(P.hold).length ? ' What your other plans need is left alone.' : '') + '</span>'; k.render(); return; }
-      if (k.bulk(P.p)) { P.unit = x.q >= 1e6 ? 'kt' : x.q >= 1000 ? 't' : 'kg'; P.q = Math.floor(x.q / UNITS[P.unit] * 1000) / 1000; } else P.q = x.q;
+      setMax(P.p, x, P.hold);
       P.use = ''; P.maxTxt = 'MAX from what’s on ' + esc(S.rock) + ' now' + (by ? ' – runs out of <b>' + by + '</b> first' : '') + '.' + (P.hold && Object.keys(P.hold).length ? ' What your other plans need is left alone.' : '');
       k.render();
     });
     // ✖ CLEAR (Mark, 17 Dec 2026 – LIVE 17 Dec): "can we have a reset/clear button" – back to an empty step 2 (rock kept)
-    on('pp-clear', 'click', () => { P.p = 0; P.find = ''; P.q = 100; P.unit = 't'; P.use = ''; P.maxTxt = ''; P.for = ''; S.msg = ''; k.render(); });
+    on('pp-clear', 'click', () => { P.p = 0; P.find = ''; P.q = 100; P.unit = 't'; P.use = ''; P.maxTxt = ''; P.way = null; P.for = ''; S.msg = ''; k.render(); });
+    on('pp-way0', 'click', () => { P.way = null; P.maxTxt = ''; k.render(); });
     on('pp-fill', 'click', () => {
       const x = fillStore(P.p), esc = k.esc;
       if (!x) { P.maxTxt = '<span style="color:var(--amber)">No store on ' + esc(S.rock) + ' to put it in.</span>'; k.render(); return; }
@@ -2067,8 +2111,8 @@
     m.querySelectorAll('[data-picktxt]').forEach((e) => e.addEventListener('click', () => { const cb = m.querySelector('[data-pick="' + e.dataset.picktxt + '"]'); if (cb) { cb.checked = !cb.checked; cb.dispatchEvent(new Event('change')); } }));
     m.querySelectorAll('[data-mkagain]').forEach((b) => b.addEventListener('click', () => { minePut(mineGet().filter((x) => x !== +b.dataset.mkagain)); P.maxTxt = ''; k.render(); }));
     // storage-aware plans (TEST): swap a step's recipe · back to best · make it in rounds
-    m.querySelectorAll('select[data-recipe]').forEach((e) => e.addEventListener('change', () => { const o = recGet(); if (e.value === '') delete o[e.dataset.recipe]; else o[e.dataset.recipe] = +e.value; recPut(o); P.maxTxt = ''; k.render(); }));
-    on('pp-recclear', 'click', () => { recPut({}); P.maxTxt = ''; k.render(); });
+    m.querySelectorAll('select[data-recipe]').forEach((e) => e.addEventListener('change', () => { const o = recGet(); if (e.value === '') delete o[e.dataset.recipe]; else o[e.dataset.recipe] = +e.value; recPut(o); P.maxTxt = ''; P.way = null; k.render(); }));
+    on('pp-recclear', 'click', () => { recPut({}); P.maxTxt = ''; P.way = null; k.render(); });
     // 🗒️ Sticky – this plan onto Skippys Sticky Wall: a note plus a ⚙ box per step (shared helper in captainslog.js; LIVE 29 Nov 2026)
     on('pp-stk', 'click', (e) => {
       const bt = e.currentTarget, say = (t) => window.YICSTKSAY && window.YICSTKSAY(bt, t), sw = P.stkW;
@@ -2097,5 +2141,5 @@
   }
   setInterval(planSum, 60000); setTimeout(planSum, 15000);
 
-  window.YICPROD = { render, work, planStatus, planStock, maxMake, store: storePage, empty: emptyPage };
+  window.YICPROD = { render, work, planStatus, planStock, maxMake, othersNeed, onHand, reach, canMakeList, maxBest, store: storePage, empty: emptyPage };
 })();
