@@ -2048,7 +2048,7 @@
     on('pp-back', 'click', () => { P.track = ''; S.msg = ''; k.render(); const sc = document.querySelector('#dk-ov .lb-scr'); if (sc) sc.scrollTop = 0; });
     // BACKBAR in the tab bar (Mark, 28 Dec: "would it look better here?" – ?beta=1 only): beside Core samples, and that bar stays in view while a plan is open
     if (isBeta()) { const b = m.querySelector('#pp-back'), bar = document.querySelector('#dk-ov .lb-scr > .card'), row = bar && bar.querySelector('.row'); if (b && row) {
-      const strip = b.parentElement; b.className = 'dk-shipbtn on'; b.style.cssText = 'cursor:pointer;margin-left:14px'; // same size as the tabs beside it (Mark, 28 Dec)
+      const strip = b.parentElement; b.className = 'dk-shipbtn on'; b.style.cssText = 'cursor:pointer;margin-left:14px;outline:2px solid #2bff3a;outline-offset:0'; // same size as the tabs beside it (Mark, 28 Dec)
       row.querySelectorAll('#pp-back').forEach((x) => x.remove()); row.appendChild(b); strip.remove();
       bar.style.cssText = 'position:sticky;top:-20px;z-index:6;background:#120e08!important;box-shadow:0 -14px 0 #120e08,0 10px 12px -6px rgba(0,0,0,.85)!important'; } }
     m.querySelectorAll('[data-track]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); P.track = b.dataset.track; S.msg = ''; k.render(); }));
