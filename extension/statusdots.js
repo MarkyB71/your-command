@@ -269,7 +269,7 @@
       });
     });
     const mk = id => ({ id, name: names[id] || (id === 1 ? 'Adalia Prime' : 'Asteroid #' + id) });
-    const v = JSON.stringify({ own: [...owned].filter(id => id !== 1).sort((a, b) => a - b).map(mk), extra: extra.map(mk) });
+    const v = JSON.stringify({ prime: owned.has(1), own: [...owned].filter(id => id !== 1).sort((a, b) => a - b).map(mk), extra: extra.map(mk) });
     if (v !== rocksSent) { rocksSent = v; root.dataset.yicRocks = v; }
   }
   addEventListener('message', e => {

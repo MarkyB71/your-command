@@ -9,7 +9,7 @@
 // and sends nothing anywhere.
 (() => {
   if (window.top !== window || document.getElementById('yic-s')) return;
-  const DEFAULTS = { sideButton: true, lotColours: true, hideUsedDeposits: true, autoSample: true, chainLink: true, deckStrip: true, statusDots: true, crewFood: true, shipProp: true, mapTags: true, mapMarkets: true, mapFlights: true, flightsFriendly: true, flightsNeutral: true, flightsHostile: true, flightsOther: true, tagCol_friendly: '#88e675', tagCol_neutral: '#ffd94f', tagCol_hostile: '#ff564d' };
+  const DEFAULTS = { sideButton: true, lotColours: true, hideUsedDeposits: true, autoSample: true, chainLink: true, deckStrip: true, statusDots: true, crewFood: true, shipProp: true, mapTags: true, mapMarkets: true, mapFlights: true, planMyRocks: true, planMyShips: true, planFavs: false, planMarkets: false, planOtherShips: false, planAll: false, flightsFriendly: true, flightsNeutral: true, flightsHostile: true, flightsOther: true, tagCol_friendly: '#88e675', tagCol_neutral: '#ffd94f', tagCol_hostile: '#ff564d' };
 
   chrome.storage.sync.get(DEFAULTS, opts => {
     // Hand the choices to the page-side script (lotcolours.js) through a page attribute.
@@ -27,8 +27,8 @@
     hideUsed(() => opts.hideUsedDeposits !== false);
     autoSample(() => opts.autoSample !== false);
     tagBridge();
-    marketBridge(() => opts.mapMarkets !== false);
-    flightBridge(() => opts.mapFlights !== false);
+    marketBridge(() => opts.mapMarkets !== false || opts.planMarkets === true);
+    flightBridge(() => opts.mapFlights !== false || opts.planOtherShips === true);
   });
 
   function flightBridge(on) {
@@ -46,7 +46,7 @@
       } catch (e) { clearInterval(timer); }
     };
     get(); timer = setInterval(get, 300000);
-    chrome.storage.onChanged.addListener((ch, area) => { if (area === 'sync' && ch.mapFlights && ch.mapFlights.newValue !== false) setTimeout(get, 50); });
+    chrome.storage.onChanged.addListener((ch, area) => { if (area === 'sync' && (ch.mapFlights || ch.planOtherShips)) setTimeout(get, 50); });
   }
 
   function marketBridge(on) {
@@ -66,7 +66,7 @@
       } catch (e) { clearInterval(timer); }
     };
     get(); timer = setInterval(get, 300000);
-    chrome.storage.onChanged.addListener((ch, area) => { if (area === 'sync' && ch.mapMarkets && ch.mapMarkets.newValue !== false) setTimeout(get, 50); });
+    chrome.storage.onChanged.addListener((ch, area) => { if (area === 'sync' && (ch.mapMarkets || ch.planMarkets)) setTimeout(get, 50); });
   }
 
   function tagBridge() {
