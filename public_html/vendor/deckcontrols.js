@@ -71,6 +71,14 @@
     ['flightsNeutral', 'Neutral players\' ships', 'Yellow triangles.', false, true, true],
     ['flightsHostile', 'Hostile players\' ships', 'Red triangles – their routes are always drawn.', false, true, true],
     ['flightsOther', 'Untagged players\' ships', 'Orange triangles.', false, true, true],
+    ['When planning a flight, show', 'planMyRocks'],   // extension 0.8.2; a heading with a key only shows once your extension has it
+    ['planMyRocks', 'My asteroids', 'A blue diamond and the name. The normal map isn\'t changed.', false, true],
+    ['planOrbits', 'My asteroids\' orbits', 'Faint blue – the brighter stretch is where the asteroid will be over the next 7 days.', false, true],
+    ['planMyShips', 'My ships', 'In flight, with their routes.', false, true],
+    ['planFavs', 'Favorites', 'Red – the asteroids you\'ve marked in the game.', false, true],
+    ['planMarkets', 'Marketplaces', 'Green – asteroids with open orders.', false, true],
+    ['planOtherShips', 'Other players\' ships', 'The groups ticked above.', false, true],
+    ['planAll', 'Every other asteroid', "The game's small white dots, and your friend / foe rings.", false, true],
   ];
   const TAGS = { friendly: 'Friendly', neutral: 'Neutral', hostile: 'Hostile' };
 
@@ -116,7 +124,7 @@
     } else {
       const o = data.opts;
       OPTS.forEach((r) => {
-        if (r.length === 1) { h += '<h3>' + r[0] + '</h3>'; return; }
+        if (r.length < 3) { if (!r[1] || r[1] in o) h += '<h3>' + r[0] + '</h3>'; return; }
         if (r[4] && !(r[0] in o)) return;   // newer switch – only shown once your extension has it
         if (r[5]) { h = h.slice(0, -6) + '<label class="dc-sub"><input type="checkbox" data-k="' + r[0] + '"' + (o[r[0]] !== false ? ' checked' : '') + '><span>' + r[1] + ' <i>– ' + r[2] + '</i></span></label></div>'; return; }   // a sub-choice, inside the row above
         h += '<div class="dc-row"><label><input type="checkbox" data-k="' + r[0] + '"' + (o[r[0]] !== false ? ' checked' : '') + '><span><b>' + r[1] + '</b>' + r[2] + '</span></label>';

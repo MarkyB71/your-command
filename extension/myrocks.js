@@ -23,10 +23,10 @@
   // The game's own asteroid dots: hidden while you plan (unless you want every asteroid), then put back.
   const touched = new Set();
   function putBack() { touched.forEach(o => { o.visible = true; delete o.raycast; }); touched.clear(); }
-  function gameDots(pts, ids, plan) {
+  function gameDots(pts, ids, plan, bare) {
     touched.forEach(o => { if (!o.parent) touched.delete(o); });
     if (!pts) return;
-    const all = plan.show('planAll'), at = new Set();
+    const all = bare || plan.show('planAll'), at = new Set();
     pts.parent.children.forEach(o => {   // the game's own markers: Favorites are red, yours light blue
       if (!o.isPoints || o === pts || /^yic-/.test(o.name) || !o.material || !o.material.color) return;
       const c = o.material.color, on = plan.show(c.r > c.b ? 'planFavs' : 'planMyRocks'), a = o.geometry.attributes.position;
@@ -66,7 +66,7 @@
     if (plan.show('planMyRocks')) { const r = json('yicRocks', {}); (r.own || []).forEach(x => put(x.id, 'own', x.name)); if (r.prime) put(1, 'own', 'Adalia Prime'); }
     if (plan.show('planFavs')) map.favs().forEach(id => put(id, 'fav'));
     markets.forEach((v, id) => put(id, 'mkt'));
-    gameDots(pts, new Set(want.keys()), plan);
+    gameDots(pts, new Set(want.keys()), plan, want.size < 2);   // nowhere of yours to go (a new player): the game's dots stay, so there's something to pick
     // Names the game is already showing: no second name – and no second marker for the two on your route.
     const taken = new Set();
     (host.parentElement || host).querySelectorAll('span').forEach(s => { if (!layer.contains(s)) taken.add(s.textContent.trim()); });
