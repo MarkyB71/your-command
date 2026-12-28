@@ -209,7 +209,7 @@
       const o = orbits.get(id); if (!o) return;
       let x = by.get(id);
       if (!x) {
-        x = { full: mk(0.25), lead: mk(0.8) }; by.set(id, x);
+        x = { full: mk(0.13), lead: mk(1) }; by.set(id, x);
         const T = 2 * Math.PI * Math.sqrt(Math.pow(o.a * 1000, 3) / MU) / 86400, p = [];
         for (let i = 0; i <= 240; i++) p.push(...astPos(o, T * i / 240));
         set(x.full, p);
