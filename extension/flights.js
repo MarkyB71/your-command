@@ -192,6 +192,32 @@
     return true;
   }
   const nowPos = (r, now) => propagate(r.r1, r.v1, (Math.min(r.arr, Math.max(r.dep, now)) - r.dep) * 24);
+  // Planning a flight, option planOrbits: a faint orbit for each of your rocks, brighter where it will be in the next 7 days.
+  let loops = null; const LEAD = 7 * 24;   // the map's days are real hours
+  function drawOrbits(ids, t) {
+    if (!group || !group.parent) return;
+    if (!loops) { loops = new group.constructor(); loops.name = 'yic-orbits'; loops.userData.by = new Map(); }
+    if (loops.parent !== group.parent) { if (loops.parent) loops.parent.remove(loops); group.parent.add(loops); }
+    const by = loops.userData.by, U = group.userData;
+    const set = (l, p) => l.geometry.setAttribute('position', new U.A(new Float32Array(p), 3));
+    const mk = op => {
+      const m = U.lineMat.clone(); m.color && m.color.setRGB(0.31, 0.82, 1); m.transparent = true; m.opacity = op; m.depthWrite = false;
+      const l = new U.Line(new marks.geometry.constructor(), m); l.raycast = () => {}; l.frustumCulled = false; l.renderOrder = 8; loops.add(l); return l;
+    };
+    by.forEach((x, id) => { x.full.visible = x.lead.visible = ids.includes(id); });
+    ids.forEach(id => {
+      const o = orbits.get(id); if (!o) return;
+      let x = by.get(id);
+      if (!x) {
+        x = { full: mk(0.25), lead: mk(0.8) }; by.set(id, x);
+        const T = 2 * Math.PI * Math.sqrt(Math.pow(o.a * 1000, 3) / MU) / 86400, p = [];
+        for (let i = 0; i <= 240; i++) p.push(...astPos(o, T * i / 240));
+        set(x.full, p);
+      }
+      const p = []; for (let i = 0; i <= 40; i++) p.push(...astPos(o, t + LEAD * i / 40));
+      set(x.lead, p);
+    });
+  }
   function update() {
     if (!store) store = window.__yicR3f || null;
     if (!store) return;
@@ -219,6 +245,7 @@
     }
     const P = [], Cc = [], OP = [], OC = [], E = [], EC = [], D = [], DC = [];
     const now = plan && Number.isFinite(window.__yicMapTime) ? EPOCH + window.__yicMapTime * 3600 : Date.now() / 1000, t = adays(now);
+    drawOrbits(plan ? window.__yicPlan.orbits : [], t);
     readOpts();
     routes.forEach((r, id) => {
       if (!shown(r, plan) || (plan && now > r.arr)) { r.now = null; if (r.line) r.line.visible = false; return; }

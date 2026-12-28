@@ -37,7 +37,7 @@
   // or its Plan Flight panel is open), what you chose to see then (Options › System map › "When planning a
   // flight, show"), and which 3D object is the game's own asteroid dots.
   const plan = window.__yicPlan = {
-    t: 0, open: false, markets: new Map(), order: () => order,
+    t: 0, open: false, markets: new Map(), orbits: [], order: () => order,
     on() {
       const n = performance.now(); if (n - this.t < 100) return this.open; this.t = n;
       const p = document.getElementById('hudMenuPanel'), h = p && p.querySelector('span');

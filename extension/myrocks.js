@@ -44,7 +44,7 @@
 
   let layer = null, items = [], raf = 0, on = false;
   function clear() {
-    if (on || touched.size) { putBack(); on = false; window.dispatchEvent(new Event('yic-plan')); }
+    if (on || touched.size) { putBack(); window.__yicPlan.orbits = []; on = false; window.dispatchEvent(new Event('yic-plan')); }
     cancelAnimationFrame(raf); raf = 0; items = []; if (layer) { layer.remove(); layer = null; } }
 
   // Every half second: is a flight being planned, which rocks, and where they are now.
@@ -87,6 +87,7 @@
       items.push(it);
     });
     old.forEach(i => i.el.remove());
+    plan.orbits = plan.show('planOrbits') ? items.filter(i => i.kind === 'own' && !i.named).map(i => i.id) : [];   // drawn by flights.js; the game draws the two on your route
     note(items.length + ' asteroids on the flight planning map' + (missing ? ', ' + missing + ' without an orbit yet' : ''));
     window.dispatchEvent(new Event('yic-plan'));   // ships and tag rings follow straight away
     if (!on) { on = true; frame(); }
