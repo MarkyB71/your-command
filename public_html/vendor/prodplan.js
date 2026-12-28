@@ -510,8 +510,8 @@
     const COL = { done: '#88e675', ready: '#57ff65', run: '#57d5ff', collect: '#ffd94f', wait: '#ff8c1a', waitStep: '#8a96aa' };
     const colOf = (x) => x.s === 'wait' && !/^no free/.test(x.why || '') ? COL.waitStep : COL[x.s];
     const sumBox = (n, lab, c) => `<div style="border-color:${c};box-shadow:0 0 0 1px ${c}55 inset"><b style="color:${n ? c : '#5c6573'}">${n}</b>${lab}</div>`;
-    // ← BACKBAR (Mark, 28 Dec 2026: "return to the plans needs to be more visible" – LIVE 28 Dec): a solid button that stays in view while you scroll
-    const back = '<div style="position:sticky;top:-30px;z-index:6;margin:0 -10px 6px;padding:8px 10px;background:#120e08;box-shadow:0 8px 10px -6px rgba(0,0,0,.8)"><button type="button" id="pp-back" style="cursor:pointer;font:inherit;font-weight:800;font-size:16px;padding:10px 20px;border-radius:8px;border:1px solid #ffd08a;background:linear-gradient(180deg,#ffb95a,#ff8a1f);color:#1a0f02;box-shadow:0 4px 16px rgba(0,0,0,.85)">← Back to all plans</button></div>';
+    // ← BACKBAR (Mark, 28 Dec 2026: "return to the plans needs to be more visible"): finish() moves this button into the tab bar, beside Core samples
+    const back = '<button type="button" id="pp-back" class="dk-shipbtn on" style="cursor:pointer;margin-left:14px;outline:2px solid #2bff3a;outline-offset:0">← Back to all plans</button>';
     let h = back + `<div class="card"><h2><span class="n">📋</span>${esc(k.pname(plan.p))} ${k.amt(plan.p, plan.qty)} on ${esc(plan.rock)}</h2>` +
       `<div class="row"><span class="src">Planned ${esc(whenTxt(plan.made / 1000))} · materials in ${esc(byId(plan.mat) ? k.nm(byId(plan.mat)) : '?')}</span></div>` +
       (`<div class="dkp-sum" style="margin-top:10px">${sumBox(t.done, 'done', COL.done)}${sumBox(t.run, 'running', COL.run)}${firstC ? sumBox(t.col, 'to collect' + wGL('/building/' + firstC.colB, 'Open ' + k.nm(byId(firstC.colB)) + ' in the game to collect it'), COL.collect) : sumBox(t.col, 'to collect', COL.collect)}${sumBox(t.ready, 'ready now', COL.ready)}${firstW && byId(firstW.wb) ? sumBox(t.wait, 'waiting' + wGL('/building/' + firstW.wb, 'Open ' + k.nm(byId(firstW.wb)) + ' in the game'), COL.wait) : sumBox(t.wait, 'waiting', COL.wait)}</div>`) +
@@ -2046,11 +2046,12 @@
     on('pp-tgo', 'click', async () => { const id = P.track, ac = (S.accList || []).map((a) => { const had = {}, b = k.allB().find((y) => y.id === a.to); (((b && k.inv(b)) || { contents: [] }).contents || []).forEach((c) => { had[c.product] = (had[c.product] || 0) + c.amount; }); return { id: a.id, to: a.to, items: a.items, had }; }); S.msg = ''; await k.approve(); if (sent()) { if (ac.length) { const w = accSent(); ac.forEach((x) => { w[x.id] = { at: Date.now(), to: x.to, items: x.items, had: x.had }; }); try { localStorage.setItem('sk_acc_sent', JSON.stringify(w)); } catch (e) { } } const pl = plansGet().find((x) => x.id === id); if (pl) { noteStarts(pl, S.batchStart); savePlan(pl); } P.mvPick = {}; k.render(); } }); // moves just sent: untick them, so nothing extra joins the next approval
     on('pp-trun', 'change', (e) => { P.runner = +e.target.value; k.render(); });
     on('pp-back', 'click', () => { P.track = ''; S.msg = ''; k.render(); const sc = document.querySelector('#dk-ov .lb-scr'); if (sc) sc.scrollTop = 0; });
-    // BACKBAR in the tab bar (Mark, 28 Dec: "would it look better here?" – ?beta=1 only): beside Core samples, and that bar stays in view while a plan is open
-    if (isBeta()) { const b = m.querySelector('#pp-back'), bar = document.querySelector('#dk-ov .lb-scr > .card'), row = bar && bar.querySelector('.row'); if (b && row) {
-      const strip = b.parentElement; b.className = 'dk-shipbtn on'; b.style.cssText = 'cursor:pointer;margin-left:14px;outline:2px solid #2bff3a;outline-offset:0'; // same size as the tabs beside it (Mark, 28 Dec)
-      row.querySelectorAll('#pp-back').forEach((x) => x.remove()); row.appendChild(b); strip.remove();
-      bar.style.cssText = 'position:sticky;top:-20px;z-index:6;background:#120e08!important;box-shadow:0 -14px 0 #120e08,0 10px 12px -6px rgba(0,0,0,.85)!important'; } }
+    // BACKBAR: the tab bar holds the button and stays in view while a plan is open
+    const bk = m.querySelector('#pp-back'), bar = document.querySelector('#dk-ov .lb-scr > .card'), row = bar && bar.querySelector('.row');
+    if (bk && row) {
+      row.querySelectorAll('#pp-back').forEach((x) => x.remove()); row.appendChild(bk);
+      bar.style.cssText = 'position:sticky;top:-20px;z-index:6;background:#120e08!important;box-shadow:0 -14px 0 #120e08,0 10px 12px -6px rgba(0,0,0,.85)!important';
+    }
     m.querySelectorAll('[data-track]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); P.track = b.dataset.track; S.msg = ''; k.render(); }));
     m.querySelectorAll('[data-ppforget]').forEach((b) => b.addEventListener('click', () => { plansPut(plansGet().filter((x) => x.id !== b.dataset.ppforget)); k.render(); }));
     m.querySelectorAll('[data-for]').forEach((b) => b.addEventListener('click', () => { P.for = b.dataset.for; k.render(); }));
