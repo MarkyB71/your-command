@@ -3,6 +3,9 @@
 The browser extension for https://your-command.adalia.academy and the Influence game.
 Newest first. Get it from the [Chrome Web Store](https://chromewebstore.google.com/detail/pbiobnkpgohjcpednldpopbkedlhgpcd) – updates arrive automatically.
 
+## 0.8.2 – (testing)
+- **A clear map when planning a flight** – from the moment you start picking a destination, the map shows only what you choose: your asteroids (with names) and your ships to start with. You can add your asteroids' orbits (brighter where each will be over the next 7 days), your Favorites, marketplaces, other players' ships or every other asteroid in Options › System map › "When planning a flight, show". They stay on the map after you've picked a destination too, where the game takes them all away. The normal map isn't changed.
+
 ## 0.8.1 – 20 Dec 2026
 - **Production plan alerts** – when a step of one of your production plans (Logistics Hub › Production) finishes, you get a pop-up and a number on the extension's icon, even when the Command Deck isn't open. Click the pop-up – or the icon while it shows a number – to open that plan, finish the step and start the next one – nothing is sent until you approve it in your wallet. Needs the new "Display notifications" permission. Switch it off in Options.
 

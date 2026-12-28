@@ -22,6 +22,8 @@
     const send = Worker.prototype.postMessage;
     Worker.prototype.postMessage = function (msg, ...rest) {
       try {
+        // the time the map is showing (you can wind it on) – for myrocks.js
+        if (msg && msg.topic === 'updateAsteroidPositions') window.__yicMapTime = msg.elapsed;
         if (msg && msg.topic === 'updateAsteroidPositions' && msg.asteroids && typeof msg.asteroids.key === 'string') {
           order = msg.asteroids.key.split(',').map(Number);
         }
@@ -29,6 +31,26 @@
       return send.call(this, msg, ...rest);
     };
   } catch (e) {}
+
+  // ---- Planning a flight (0.8.2) ----------------------------------------------------------
+  // Shared with flights.js and myrocks.js: is a flight being planned (the game's "Destination Asteroid…" box
+  // or its Plan Flight panel is open), what you chose to see then (Options › System map › "When planning a
+  // flight, show"), and which 3D object is the game's own asteroid dots.
+  const plan = window.__yicPlan = {
+    t: 0, open: false, markets: new Map(), orbits: [], order: () => order,
+    on() {
+      const n = performance.now(); if (n - this.t < 100) return this.open; this.t = n;
+      const p = document.getElementById('hudMenuPanel'), h = p && p.querySelector('span');
+      return this.open = !!document.querySelector('input[placeholder^="Destination Asteroid"]') || !!(h && /^\s*plan flight\s*$/i.test(h.textContent));
+    },
+    show(k) { let o = {}; try { o = JSON.parse(root.dataset.yicOpts || '{}') || {}; } catch (e) {} return k === 'planMyRocks' || k === 'planMyShips' ? o[k] !== false : o[k] === true; },
+    dots(scene) {
+      let p = null;
+      scene.traverse(o => { if (!p && o.isPoints && o.geometry && o.geometry.attributes.highlightColor && !/^yic-/.test(o.name) && !(o.parent && /^yic-/.test(o.parent.name))) p = o; });
+      return p;
+    }
+  };
+  window.addEventListener('yic-plan', () => { try { updateRings(); } catch (e) {} });
 
   // ---- settings ---------------------------------------------------------------------------
   const TAGS = ['friendly', 'neutral', 'hostile'];
@@ -69,7 +91,7 @@
     if (e.source !== window || !e.data || e.data.yic !== 'markets' || !e.data.data || typeof e.data.data !== 'object') return;
     const m = new Map();
     for (const k in e.data.data) if (Array.isArray(e.data.data[k])) m.set(Number(k), e.data.data[k]);
-    markets = m; mktFetched = e.data.fetched || 0; dirty = true; showPill();
+    markets = plan.markets = m; mktFetched = e.data.fetched || 0; dirty = true; showPill();
     if (shownId) showBox(shownId);
   });
   // "Sells Food 2 kt · 0.22 SWAY/kg"
@@ -127,13 +149,6 @@
 
   // ---- 3. The game's map dots, and our rings on top -------------------------------------------
   let store = null;
-  function gamePoints(scene) {
-    let pts = null;
-    scene.traverse(o => {
-      if (!pts && o.isPoints && o !== rings && o !== diamonds && o.geometry && o.geometry.attributes && o.geometry.attributes.highlightColor) pts = o;
-    });
-    return pts;
-  }
   let rings = null, diamonds = null, dirty = true, lastPos = null;
   const RING_VERT = `
     attribute vec3 highlightColor;
@@ -181,7 +196,10 @@
     if (!store) store = window.__yicR3f || null;
     if (!store) return;
     const st = store.getState();
-    const pts = gamePoints(st.scene);
+    const pts = plan.dots(st.scene), planning = plan.on();
+    // planning a flight: myrocks.js marks what you chose to see; tag rings only with every asteroid on
+    if (planning && shownId) hideBox();
+    if (planning && !plan.show('planAll')) { if (rings) rings.visible = false; if (diamonds) diamonds.visible = false; note('planning a flight'); return; }
     if (!pts) { if (rings) rings.visible = false; if (diamonds) diamonds.visible = false; note('waiting for the belt map'); return; }
     if (!rings) rings = makeRings(pts);
     if (!diamonds) diamonds = makeRings(pts, 'dia', DIA_FRAG, 'yic-map-markets');
@@ -194,7 +212,7 @@
     if (!out || !pts.visible || order.length * 3 !== pos.length) { rings.visible = false; diamonds.visible = false; return; }
     if (!dirty && lastPos === pos && pts.geometry.attributes.position.version === rings.userData.v) {
       rings.visible = tagsOn && !hidden && rings.userData.n > 0;
-      diamonds.visible = marketsOn && !mktHidden && diamonds.userData.n > 0;
+      diamonds.visible = marketsOn && !mktHidden && !planning && diamonds.userData.n > 0;
       return;
     }
     const P = [], C = [], MP = [], MC = [], mc = rgb(MKT);
@@ -217,7 +235,7 @@
     };
     fill(rings, P, C, n); fill(diamonds, MP, MC, m);
     rings.visible = tagsOn && !hidden && n > 0;
-    diamonds.visible = marketsOn && !mktHidden && m > 0;
+    diamonds.visible = marketsOn && !mktHidden && !planning && m > 0;
     rings.userData.v = pts.geometry.attributes.position.version;
     lastPos = pos; dirty = false;
     note(n + ' tagged, ' + m + ' with marketplaces on the map');
@@ -360,8 +378,8 @@
     if (!store) return null;
     const st = store.getState(), canvas = st.gl && st.gl.domElement;
     if (!canvas || e.target !== canvas) return undefined;
-    const pts = gamePoints(st.scene);
-    if (!pts || !pts.visible) return null;
+    const pts = plan.dots(st.scene);
+    if (!pts || (!pts.visible && !plan.on())) return null;
     const u = pts.material.uniforms && pts.material.uniforms.uOpacity;
     if (u && u.value < 1) return undefined; // at an asteroid, not the belt map
     if (e.type === 'pointermove' && !(tagsOn && Object.keys(tags).length) && !(marketsOn && markets.size)) return null;
@@ -388,6 +406,7 @@
       // let the game handle its click first, then look
       setTimeout(() => {
         try {
+          if (plan.on()) { hideBox(); return; }   // planning a flight: a click picks the destination, no box in the way
           const id = clickedAsteroid(e);
           if (id === undefined) return;
           if (id && (tagsOn || (marketsOn && markets.has(id)))) { readAsteroids(); showBox(id); } else hideBox();

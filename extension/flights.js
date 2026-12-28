@@ -117,19 +117,25 @@
     for (const [id, r] of [...routes]) if (r.rel !== 'mine' && !seen.has(id)) { routes.delete(id); dirty = true; }
   }
   const astName = new Map();
+  // shared with myrocks.js (your other asteroids on the Plan Flight map)
+  let orbits = new Map(), favs = [];
+  window.__yicMap = { astPos, adays, orbit: id => orbits.get(id) || null, name: id => astName.get(id) || '', favs: () => favs };
+  const planning = () => !!window.__yicPlan && window.__yicPlan.on();
   function readShips() {
     if (!qc) qc = findQueryClient();
     if (!qc) return;
-    const orb = new Map(), ships = new Map();
+    const orb = new Map(), ships = new Map(); let fav = [];
     qc.getQueryCache().getAll().forEach(q => {
       const d = q.state && q.state.data; if (!d) return;
       const arr = Array.isArray(d) ? d : Array.isArray(d.hits) ? d.hits : [d];
+      if (q.queryKey && q.queryKey[0] === 'watchlist') fav = arr.map(x => Number(x && x.id)).filter(Boolean); // your Favorites in the game
       arr.forEach(x => {
         if (!x || typeof x !== 'object' || !x.id) return;
         if (x.Celestial && x.Orbit) { orb.set(Number(x.id), x.Orbit); if (x.Name && x.Name.name) astName.set(Number(x.id), x.Name.name); }
         if (x.Ship && x.Location && x.Location.location && x.Location.location.label === 10) ships.set(Number(x.id), x);
       });
     });
+    orbits = orb; favs = fav;
     const now = Date.now() / 1000, seen = new Set();
     ships.forEach((s, id) => {
       const sh = s.Ship, dep = gameUnix(sh.transitDeparture || 0), arr = gameUnix(sh.transitArrival || 0);
@@ -167,7 +173,6 @@
   const RING = 'varying vec3 vColor; void main(){ float d = length(gl_PointCoord - vec2(0.5)); if (d > 0.5 || d < 0.3) discard; gl_FragColor = vec4(vColor, 0.9); }';
   // the rock's dotted link is light blue, like your own asteroids' diamonds, so it doesn't look like a ship route
   const DOT = 'varying vec3 vColor; void main(){ if (length(gl_PointCoord - vec2(0.5)) > 0.5) discard; gl_FragColor = vec4(0.31, 0.82, 1.0, 0.85); }';
-  function gamePoints(scene) { let p = null; scene.traverse(o => { if (!p && o.isPoints && o !== marks && o !== omarks && o !== ends && o !== dots && o.geometry && o.geometry.attributes && o.geometry.attributes.highlightColor) p = o; }); return p; }
   function gameLine(scene) { let l = null; scene.traverse(o => { if (!l && o.isLine && !(group && group.children.includes(o))) l = o; }); return l; }
   function build(pts, scene) {
     const loop = gameLine(scene); if (!loop) return false;
@@ -186,17 +191,46 @@
     group.userData.A = pts.geometry.attributes.position.constructor;
     return true;
   }
-  const nowPos = r => propagate(r.r1, r.v1, (Math.min(r.arr, Math.max(r.dep, Date.now() / 1000)) - r.dep) * 24);
+  const nowPos = (r, now) => propagate(r.r1, r.v1, (Math.min(r.arr, Math.max(r.dep, now)) - r.dep) * 24);
+  // Planning a flight, option planOrbits: a faint orbit for each of your rocks, brighter where it will be in the next 7 days.
+  let loops = null; const LEAD = 7 * 24;   // the map's days are real hours
+  function drawOrbits(ids, t) {
+    if (!group || !group.parent) return;
+    if (!loops) { loops = new group.constructor(); loops.name = 'yic-orbits'; loops.userData.by = new Map(); }
+    if (loops.parent !== group.parent) { if (loops.parent) loops.parent.remove(loops); group.parent.add(loops); }
+    const by = loops.userData.by, U = group.userData;
+    const set = (l, p) => l.geometry.setAttribute('position', new U.A(new Float32Array(p), 3));
+    const mk = op => {
+      const m = U.lineMat.clone(); m.color && m.color.setRGB(0.31, 0.82, 1); m.transparent = true; m.opacity = op; m.depthWrite = false;
+      const l = new U.Line(new marks.geometry.constructor(), m); l.raycast = () => {}; l.frustumCulled = false; l.renderOrder = 8; loops.add(l); return l;
+    };
+    by.forEach((x, id) => { x.full.visible = x.lead.visible = ids.includes(id); });
+    ids.forEach(id => {
+      const o = orbits.get(id); if (!o) return;
+      let x = by.get(id);
+      if (!x) {
+        x = { full: mk(0.13), lead: mk(1) }; by.set(id, x);
+        const T = 2 * Math.PI * Math.sqrt(Math.pow(o.a * 1000, 3) / MU) / 86400, p = [];
+        for (let i = 0; i <= 240; i++) p.push(...astPos(o, T * i / 240));
+        set(x.full, p);
+      }
+      const p = []; for (let i = 0; i <= 40; i++) p.push(...astPos(o, t + LEAD * i / 40));
+      set(x.lead, p);
+    });
+  }
   function update() {
     if (!store) store = window.__yicR3f || null;
     if (!store) return;
-    const st = store.getState(), pts = gamePoints(st.scene);
-    if (!pts) { if (group) group.visible = false; return; }
+    if (!window.__yicPlan) return;
+    // Planning a flight: the game takes its dots away once you've picked a destination – your ships stay, at the time the map shows.
+    const st = store.getState(), pts = window.__yicPlan.dots(st.scene), plan = planning();
+    if (!pts && !(plan && group && group.parent)) { if (group) group.visible = false; drawOrbits([], 0); return; }
     if (!group && !build(pts, st.scene)) return;
-    if (group.parent !== pts.parent) { if (group.parent) group.parent.remove(group); pts.parent.add(group); dirty = true; }
-    const u = pts.material.uniforms && pts.material.uniforms.uOpacity;
-    group.visible = pts.visible && (!u || u.value >= 1) && routes.size > 0 && !hidden;
-    showPill(pts.visible && (!u || u.value >= 1));
+    if (pts && group.parent !== pts.parent) { if (group.parent) group.parent.remove(group); pts.parent.add(group); dirty = true; }
+    const u = pts && pts.material.uniforms && pts.material.uniforms.uOpacity;
+    const onMap = plan || (pts.visible && (!u || u.value >= 1));
+    group.visible = onMap && routes.size > 0 && !hidden;
+    showPill(onMap);
     const A = group.userData.A;
     if (dirty) {
       group.children.filter(c => c !== marks && c !== omarks && c !== ends && c !== dots).forEach(c => { group.remove(c); c.geometry.dispose(); c.material.dispose(); });
@@ -209,11 +243,13 @@
       });
       dirty = false;
     }
-    const P = [], Cc = [], OP = [], OC = [], E = [], EC = [], D = [], DC = [], t = adays(Date.now() / 1000);
+    const P = [], Cc = [], OP = [], OC = [], E = [], EC = [], D = [], DC = [];
+    const now = plan && Number.isFinite(window.__yicMapTime) ? EPOCH + window.__yicMapTime * 3600 : Date.now() / 1000, t = adays(now);
+    drawOrbits(plan ? window.__yicPlan.orbits : [], t);
     readOpts();
     routes.forEach((r, id) => {
-      if (!shown(r)) { r.now = null; if (r.line) r.line.visible = false; return; }
-      const p = nowPos(r); r.now = p;
+      if (!shown(r, plan) || (plan && now > r.arr)) { r.now = null; if (r.line) r.line.visible = false; return; }
+      const p = nowPos(r, now); r.now = p;
       if (r.rel === 'mine') { P.push(...p); Cc.push(...RGB.mine); } else { OP.push(...p); OC.push(...RGB[r.rel]); }
       const on = id === hoverId, full = r.rel === 'mine' || on;
       if (r.line) { r.line.visible = on || r.rel in ALWAYS; r.line.material.opacity = on ? 0.85 : (ALWAYS[r.rel] || 0); }
@@ -275,7 +311,8 @@
   const GROUP = { friendly: 'flightsFriendly', neutral: 'flightsNeutral', hostile: 'flightsHostile', other: 'flightsOther' };
   let opts = {};
   function readOpts() { try { opts = JSON.parse(root.dataset.yicOpts || '{}') || {}; } catch (e) {} }
-  const shown = r => r.rel === 'mine' ? opts.mapFlights !== false : opts.mapFlights !== false && opts[GROUP[r.rel]] !== false;
+  const shown = (r, plan = planning()) => plan ? (r.rel === 'mine' ? opts.planMyShips !== false : opts.planOtherShips === true && opts[GROUP[r.rel]] !== false) :
+    r.rel === 'mine' ? opts.mapFlights !== false : opts.mapFlights !== false && opts[GROUP[r.rel]] !== false;
   let hidden = false; try { hidden = localStorage.getItem('yicFlightsHidden') === '1'; } catch (e) {}
   let pill = null;
   function showPill(onMap) {
@@ -287,12 +324,13 @@
       pill.addEventListener('click', e => { e.stopPropagation(); hidden = !hidden; try { localStorage.setItem('yicFlightsHidden', hidden ? '1' : '0'); } catch (err) {} update(); });
       (document.body || root).appendChild(pill);
     }
-    pill.textContent = (hidden ? '○ Ships in flight: hidden' : '● Ships in flight: ' + (() => { const v = [...routes.values()].filter(shown), m = v.filter(r => r.rel === 'mine').length; return m + ' yours' + (v.length > m ? ' · ' + (v.length - m) + ' others' : ''); })());
+    pill.textContent = (hidden ? '○ Ships in flight: hidden' : '● Ships in flight: ' + (() => { const v = [...routes.values()].filter(r => shown(r)), m = v.filter(r => r.rel === 'mine').length; return m + ' yours' + (v.length > m ? ' · ' + (v.length - m) + ' others' : ''); })());
     pill.style.opacity = hidden ? '.6' : '1';
     pill.style.display = onMap && routes.size ? '' : 'none';
   }
 
   function start() {
+    window.addEventListener('yic-plan', () => { try { update(); } catch (e) {} });
     window.addEventListener('pointermove', e => { try { hover(e); } catch (err) {} }, true);
     const tick = () => { try { readShips(); update(); } catch (e) { if (group) group.visible = false; note('paused – ' + e.message); } };
     tick(); setInterval(() => { if (!document.hidden) tick(); }, 2000); // 0.7.7: skip while the game tab is hidden – lighter on the game

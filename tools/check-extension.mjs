@@ -183,7 +183,7 @@ try {
   await op.goto('chrome-extension://' + extId + '/' + man.options_ui.page);
   await new Promise(r => setTimeout(r, 800));
   const boxes = await op.$$eval('input[type=checkbox]', b => b.map(x => [x.name, x.checked]));
-  const OFF = []; // all on by default (auto-hide strip on since 0.7.2)
+  const OFF = ['planOrbits', 'planFavs', 'planMarkets', 'planOtherShips', 'planAll']; // all on by default (auto-hide strip on since 0.7.2)
   check(boxes.length >= 4 && boxes.every(b => b[1] === !OFF.includes(b[0])), 'options page shows ' + boxes.length + ' choices, right ones on by default', 'options page: ' + JSON.stringify(boxes));
   // 0.7.2: settings sit in folding sections – open the right one before ticking a box.
   const tick = n => op.evaluate(n => { const d = document.querySelector('input[name=' + n + ']').closest('details'); if (d) d.open = true; }, n).then(() => op.click('input[name=' + n + ']'));
