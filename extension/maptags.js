@@ -198,6 +198,7 @@
     const st = store.getState();
     const pts = plan.dots(st.scene), planning = plan.on();
     // planning a flight: myrocks.js marks what you chose to see; tag rings only with every asteroid on
+    if (planning && shownId) hideBox();
     if (planning && !plan.show('planAll')) { if (rings) rings.visible = false; if (diamonds) diamonds.visible = false; note('planning a flight'); return; }
     if (!pts) { if (rings) rings.visible = false; if (diamonds) diamonds.visible = false; note('waiting for the belt map'); return; }
     if (!rings) rings = makeRings(pts);
@@ -405,6 +406,7 @@
       // let the game handle its click first, then look
       setTimeout(() => {
         try {
+          if (plan.on()) { hideBox(); return; }   // planning a flight: a click picks the destination, no box in the way
           const id = clickedAsteroid(e);
           if (id === undefined) return;
           if (id && (tagsOn || (marketsOn && markets.has(id)))) { readAsteroids(); showBox(id); } else hideBox();
