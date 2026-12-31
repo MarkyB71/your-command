@@ -11,6 +11,11 @@
   // Who can supply who (LIVE, 26 Oct 2026): grid of raw resources × your rocks – which rocks can MINE each one
   let supAll = false;
   try { supAll = localStorage.getItem('yic-sup-all') === '1'; } catch (e) {}
+  // Pick rocks to compare (?beta=1 only, 31 Dec 2026): show just the picked columns; none picked = all of them.
+  // Suppliers, flight times and "N of M" still look at every rock you have.
+  const supBeta = () => !!window.__YICBETA || /[?&]beta=1/.test(location.search);
+  let supPick = [];
+  try { supPick = (JSON.parse(localStorage.getItem('yic-sup-pick')) || []).map(Number); } catch (e) {}
   function supplyHTML() {
     const rocks = (APP.D.owned || [])
       .map((a) => {
@@ -28,11 +33,13 @@
       })
       .sort((x, y) => x.nm.localeCompare(y.nm));
     if (rocks.length < 2) return '';
+    const picked = supBeta() ? rocks.filter((k) => supPick.includes(+k.id)) : [],
+      show = picked.length ? picked : rocks;
     const res = [];
     for (let r = 1; r <= 22; r++) {
       const has = rocks.filter((k) => k.can[r] !== undefined);
       if (!has.length) continue;
-      const gap = has.length < rocks.length;
+      const gap = show.some((k) => k.can[r] === undefined);
       if (!supAll && !gap) continue;
       res.push({ r, has, gap });
     }
@@ -49,11 +56,16 @@
       '<style>.sup td.sup-ok{color:#4cd04c;font-weight:600;text-align:center}.sup td.sup-no{color:#ff6b6b;text-align:center;background:rgba(255,107,107,.08)}.sup th.rk{text-align:center;white-space:normal;min-width:70px}.sup td .sup-ft{display:block;font-size:12px;color:#c8d3e0;white-space:nowrap}.sup-sw{margin:0 0 8px;display:flex;gap:8px;align-items:center;font-size:14px}</style>' +
       '<div class="note" style="padding:0 0 8px">Which of your rocks can <b>mine</b> each raw resource. <span style="color:#4cd04c">Green</span> = can mine it here (abundance from the resource scan; ✓ = not scanned yet, but the rock type can hold it). <span style="color:#ff6b6b">✗ needs</span> = can\'t mine it here – the green rocks in that row can supply it. Hover a cell for details.' + ' Under each ✗: the quickest rock to fly it from, leaving now (standard Light Transport, full tank, 2,000 t cargo).' + '</div>' +
       '<label class="sup-sw"><input type="checkbox" id="supAll"' + (supAll ? ' checked' : '') + '> Show every resource (not just ones some rocks are missing)</label>' +
+      (supBeta()
+        ? '<style>.sup-pk{margin:0 0 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}.sup-pk button{font:inherit;padding:5px 12px;border-radius:8px;border:1px solid #3a4658;background:transparent;color:#c8d3e0;cursor:pointer}.sup-pk button[aria-pressed="true"]{border-color:#ff8c1a;background:rgba(255,140,26,.18);color:#fff;font-weight:600}</style>' +
+          '<div class="sup-pk"><span>Compare:</span><button type="button" data-suprock="" aria-pressed="' + !picked.length + '">All rocks</button>' +
+          rocks.map((k) => '<button type="button" data-suprock="' + k.id + '" aria-pressed="' + picked.includes(k) + '">' + APP.esc(k.nm) + '</button>').join('') + '</div>'
+        : '') +
       (res.length
-        ? '<div class="wrap"><table class="sup"><thead><tr><th>Resource</th>' + rocks.map((k) => '<th class="rk">' + APP.esc(k.nm) + '</th>').join('') + '<th class="num">Rocks that can mine it</th></tr></thead><tbody>' +
-          res.map((x) => '<tr><td>' + APP.ricon(x.r, 20) + APP.esc(APP.pn(x.r)) + '</td>' + rocks.map((k) => cell(k, x)).join('') + '<td class="num">' + x.has.length + ' of ' + rocks.length + '</td></tr>').join('') +
+        ? '<div class="wrap"><table class="sup"><thead><tr><th>Resource</th>' + show.map((k) => '<th class="rk">' + APP.esc(k.nm) + '</th>').join('') + '<th class="num">Rocks that can mine it</th></tr></thead><tbody>' +
+          res.map((x) => '<tr><td>' + APP.ricon(x.r, 20) + APP.esc(APP.pn(x.r)) + '</td>' + show.map((k) => cell(k, x)).join('') + '<td class="num">' + x.has.length + ' of ' + rocks.length + '</td></tr>').join('') +
           '</tbody></table></div>'
-        : '<div class="note">Every one of your rocks can mine every resource any of them can.</div>')
+        : '<div class="note">' + (picked.length ? 'Nothing missing: what you picked can mine every resource any of your rocks can.' : 'Every one of your rocks can mine every resource any of them can.') + '</div>')
     );
   }
   // Flight times on the red cells: nearest rock that can supply it, fastest trip leaving now,
@@ -111,6 +123,12 @@
         try { localStorage.setItem('yic-sup-all', supAll ? '1' : '0'); } catch (e) {}
         APP.draw();
       };
+    m.querySelectorAll('[data-suprock]').forEach((c) => (c.onclick = () => {
+      const id = +c.dataset.suprock;
+      supPick = !id ? [] : supPick.includes(id) ? supPick.filter((x) => x !== id) : [...supPick, id];
+      try { localStorage.setItem('yic-sup-pick', JSON.stringify(supPick)); } catch (e) {}
+      APP.draw();
+    }));
   }
 
   function drawAsteroids(m) {
