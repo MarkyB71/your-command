@@ -1012,16 +1012,15 @@
     return h + (P.appr || '');
   }
   // ⛔ NOGO (LIVE 14 Dec): say plainly before approving that the plan will stop at a step until something not on the rock is flown in or bought
-  // 🗒️ FLYLIST (?beta=1 only, 31 Dec 2026 – Mark): what has to be flown in, as a tick list on Skippys Sticky Wall
-  function flyStk(W) {
-    if (!isBeta()) return '';
+  // 🗒️ FLYLIST (LIVE 31 Dec 2026 – Mark): what has to be flown in, as a tick list on Skippys Sticky Wall
+  function flyStk() {
     return `${stkCss()}<div style="margin-top:6px"><button type="button" class="yic-stkl" id="pp-flystk" title="Put this list on Skippys Sticky Wall (Captain’s log on the Bridge) – tick each one off once it’s on its way">🗒️ Fly-in list to Sticky Wall</button></div>`;
   }
   function flyWarn(W) {
     if (!W || !Object.keys(W.fly || {}).length) return '';
     const k = K(), esc = k.esc, ps = Object.keys(W.fly);
     const at = (p) => { const j = W.steps.findIndex((s2) => s2.r && s2.r.inp[p]); return j >= 0 ? ' (step ' + (j + 1) + ')' : ''; };
-    return `<div style="margin:0 0 8px;padding:8px 10px;border:1px solid #ff4d4d;border-radius:6px;background:rgba(255,77,77,.08)"><b style="color:#ff4d4d">⚠ You don’t have everything for this on ${esc(k.S.rock)}:</b> ${ps.map((p) => '<b>' + esc(k.pname(+p)) + '</b> ' + k.amt(+p, W.fly[p]) + at(p)).join(', ')}. The plan will stop at that step until you fly it in or buy it. You can still approve and bring it in later.${flyStk(W)}</div>`;
+    return `<div style="margin:0 0 8px;padding:8px 10px;border:1px solid #ff4d4d;border-radius:6px;background:rgba(255,77,77,.08)"><b style="color:#ff4d4d">⚠ You don’t have everything for this on ${esc(k.S.rock)}:</b> ${ps.map((p) => '<b>' + esc(k.pname(+p)) + '</b> ' + k.amt(+p, W.fly[p]) + at(p)).join(', ')}. The plan will stop at that step until you fly it in or buy it. You can still approve and bring it in later.${flyStk()}</div>`;
   }
   const fluidOnly = (st) => st && Object.keys(st.r.out).every((o) => K().TANKOK.has(+o));
   // ---------- Cargo bay: which rock has it, which ship, flight times, how many trips (Mark, 9 Nov) ----------
