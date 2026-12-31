@@ -21,14 +21,16 @@
   };
   // window.YICSTKADD(text, rock, boxes): adds the note at a free spot; boxes (optional) = [{ kind: 'needs', bld } | { kind: 'proc', proc, runs }]
   // are added beside it, slightly stacked, and linked to the note (as the wall's own 📦 / ⚙ pickers do). Returns false if it couldn't save.
-  window.YICSTKADD = (text, rock, boxes) => {
+  // items (optional) = [{ p, a }]: a tick list on the note itself – ✈ what to fly in for a plan (Mark, 31 Dec 2026); each line is
+  // ticked by hand once it's on its way, and the note is done when they all are.
+  window.YICSTKADD = (text, rock, boxes, items) => {
     let a = [], L = [];
     try { a = JSON.parse(localStorage.getItem(KEY) || '[]'); if (!Array.isArray(a)) a = []; } catch (e) {}
     try { L = JSON.parse(localStorage.getItem(LKEY) || '[]'); if (!Array.isArray(L)) L = []; } catch (e) {}
     let pp = null; for (let i = 0; i < 60 && !pp; i++) { const x = 2 + (i % 5) * 19.5, py = 10 + Math.floor(i / 5) * 140; if (!a.some((n) => n.py != null && Math.abs((n.x || 0) - x) < 8 && Math.abs(n.py - py) < 80)) pp = { x, py }; }
     if (!pp) pp = { x: 2 + Math.random() * 70, py: 10 + Math.random() * 200 };
     const [rk, rn] = stkRock(rock), uid = (i) => Date.now().toString(36) + i + Math.random().toString(36).slice(2, 6), nid = uid('n');
-    a.push({ id: nid, text: String(text).slice(0, 200), added: Date.now(), done: false, x: pp.x, py: pp.py, rot: +(Math.random() * 4 - 2).toFixed(1), rock: rk, rockName: rn });
+    a.push({ id: nid, text: String(text).slice(0, 200), added: Date.now(), done: false, x: pp.x, py: pp.py, rot: +(Math.random() * 4 - 2).toFixed(1), rock: rk, rockName: rn, ...(items && items.length ? { items } : {}) });
     (boxes || []).forEach((b, i) => { const id = uid(i); a.push(Object.assign({}, b, { id, rock: rk, rockName: rn, added: Date.now(), x: Math.min(78, pp.x + 19 + i * 1.2), py: pp.py + i * 22, rot: 0 })); L.push([nid, id]); });
     try { localStorage.setItem(KEY, JSON.stringify(a)); localStorage.setItem(LKEY, JSON.stringify(L)); } catch (e) { return false; }
     return true;
@@ -91,6 +93,10 @@
 .cl-lines g:hover line.v{opacity:1;stroke:#ff564d}
 .cl-hint{flex:1 1 100%;color:#8fe3ff;font-size:12px}
 .cl-add select{flex:0 1 150px;min-width:0;max-width:none;height:34px;margin:0;padding:0 6px;font:inherit;font-size:13px;color:#c4cdd9;background:#0c1320;border:1px solid #2a3a50;border-radius:6px}
+.cl-note.cl-list{width:230px}
+.cl-list .li{display:flex!important;align-items:center;gap:6px;width:auto!important;margin:4px 0!important;padding:0!important;font-size:12px;line-height:1.3;color:#c4cdd9;cursor:pointer}
+.cl-list .li span{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}.cl-list .li b{flex:none;color:#ff8c1a;font-weight:600;white-space:nowrap}
+.cl-list .li.ok{opacity:.55}.cl-list .li.ok span{text-decoration:line-through}.cl-list .li.ok b{color:#57ff65}
 .cl-note.done{opacity:.6}
 .cl-note.done .t{color:#8b9ab0;text-decoration:line-through}
 .cl-tabs{display:flex;gap:4px;flex:none}
@@ -355,9 +361,10 @@
     const needCard = (x) => '<div class="cl-note cl-need" data-n="' + esc(x.id) + '" style="left:' + (x.x || 0) + '%;top:' + (x.py != null ? x.py + 'px' : (x.y || 0) + '%') + ';--rot:0deg' + (x.rock ? ';--rc:' + rockCol(x.rock, R) : '') + '">' +
       '<span class="rk">' + esc((R.find((r) => r.id === x.rock) || {}).name || x.rockName || '') + (NO[x.id] && NO[x.rock] > 1 ? ' · ' + NO[x.id] + ' of ' + NO[x.rock] : '') + '</span><span class="t">' + (x.kind === 'proc' ? '⚙ ' + esc(x.proc) + ' <i class="nd-x">× ' + (+x.runs || 1) + (((procs().find((q) => q[0] === x.proc) || [])[1]) ? ' · ' + PT[procs().find((q) => q[0] === x.proc)[1]] : '') + '</i>' : (x.kind === 'total' ? '🧮 Total for the rock' : '📦 ' + esc(bName(x.bld)))) + '</span>' + needsBody(x, UB[x.id]) +
       '<span class="ft"><span style="flex:1"></span><button type="button" class="ln" data-ln="' + esc(x.id) + '" title="Link to another note">🔗</button><button type="button" class="rm" data-rm="' + esc(x.id) + '" title="Remove this box">✕</button></span></div>';
-    const note = (x) => (x.kind === 'needs' || x.kind === 'proc' || x.kind === 'total') ? needCard(x) : '<div class="cl-note' + (x.done ? ' done' : '') + (linkFrom === x.id ? ' linking' : '') + '" data-n="' + esc(x.id) + '" title="' + (x.done ? 'Done ' + day(x.doneAt) : 'Added ' + day(x.added)) + '" style="left:' + (x.x || 0) + '%;top:' + (x.py != null ? x.py + 'px' : (x.y || 0) + '%') + ';--rot:' + (x.rot || 0) + 'deg' + (x.rock ? ';--rc:' + rockCol(x.rock, R) : '') + (needsFor === x.id || procFor === x.id ? ';z-index:60' : '') + '">' +
+    const note = (x) => (x.kind === 'needs' || x.kind === 'proc' || x.kind === 'total') ? needCard(x) : '<div class="cl-note' + (x.items ? ' cl-list' : '') + (x.done ? ' done' : '') + (linkFrom === x.id ? ' linking' : '') + '" data-n="' + esc(x.id) + '" title="' + (x.done ? 'Done ' + day(x.doneAt) : 'Added ' + day(x.added)) + '" style="left:' + (x.x || 0) + '%;top:' + (x.py != null ? x.py + 'px' : (x.y || 0) + '%') + ';--rot:' + (x.rot || 0) + 'deg' + (x.rock ? ';--rc:' + rockCol(x.rock, R) : '') + (needsFor === x.id || procFor === x.id ? ';z-index:60' : '') + '">' +
       (x.rock ? '<span class="rk">' + esc((R.find((r) => r.id === x.rock) || {}).name || x.rockName || 'Asteroid #' + x.rock) + '</span>' : '') +
-      (editFor === x.id ? '<textarea class="cl-ed" data-edt="' + esc(x.id) + '" rows="3">' + esc(x.text) + '</textarea>' : '<span class="t">' + esc(x.text) + '</span>') + '<span class="ft">' +
+      (editFor === x.id ? '<textarea class="cl-ed" data-edt="' + esc(x.id) + '" rows="3">' + esc(x.text) + '</textarea>' : '<span class="t">' + esc(x.text) + '</span>') +
+      (x.items || []).map((it, i) => '<label class="li' + (it.ok ? ' ok' : '') + '"><input type="checkbox" data-li="' + esc(x.id) + '" data-i="' + i + '"' + (it.ok ? ' checked' : '') + ' title="Tick once it\'s on its way"><span>' + esc(pnm(it.p)) + '</span><b>' + esc(window.YIC ? window.YIC.pfmt(+it.p, it.a) : '') + '</b></label>').join('') + '<span class="ft">' +
       (R.length ? '<select data-rock="' + esc(x.id) + '" title="Which rock is this for?">' + opts(x.rock || null) + '</select>' : '<span style="flex:1"></span>') +
       '<input type="checkbox" data-id="' + esc(x.id) + '"' + (x.done ? ' checked' : '') + ' title="' + (x.done ? 'Not done after all' : 'Tick when done') + '">' +
       (x.rock ? '<button type="button" class="nd" data-nd="' + esc(x.id) + '" title="Show what a building still needs on this rock">📦</button>' : '') +
@@ -391,7 +398,13 @@
     });
     scr.querySelectorAll('input[data-id]').forEach((c) => c.addEventListener('change', () => {
       const a = load(), x = a.find((y) => y.id === c.dataset.id);
-      if (x) { x.done = c.checked; x.doneAt = c.checked ? Date.now() : null; save(a); }
+      if (x) { x.done = c.checked; x.doneAt = c.checked ? Date.now() : null; (x.items || []).forEach((it) => { it.ok = c.checked; }); save(a); }
+      draw(scr); label();
+    }));
+    // one line of a fly-in list: ticking the last one finishes the note, unticking any opens it again
+    scr.querySelectorAll('input[data-li]').forEach((c) => c.addEventListener('change', () => {
+      const a = load(), x = a.find((y) => y.id === c.dataset.li);
+      if (x) { x.items[+c.dataset.i].ok = c.checked; x.done = x.items.every((it) => it.ok); x.doneAt = x.done ? Date.now() : null; save(a); }
       draw(scr); label();
     }));
     // ✎ edit a note's text: Enter or ✓ saves, Esc cancels, Shift+Enter for a new line
@@ -477,7 +490,7 @@
     board.addEventListener('pointerleave', () => { if (!board.querySelector('.cl-note.drag')) showDeck(scr); });
     board.addEventListener('pointerenter', () => { if (linkFrom) return; /* header stays pinned (Mark, 10 Nov 22:02 – roll-up removed) */ const br = scr.closest('.brs'); if (!br || !br.classList.contains('cl-deckup') || br.classList.contains('cl-deckshow')) deckUp(scr, true); });
     cv.querySelectorAll('.cl-note').forEach((el) => el.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || e.target.closest('input,button,select,a,textarea')) return;
+      if (e.button !== 0 || e.target.closest('input,button,select,a,textarea,label')) return;
       e.preventDefault();
       if (linkFrom && linkFrom !== el.dataset.n) { // second click in link mode: link (or unlink) the two notes
         const A = linkFrom, B = el.dataset.n, L = loadL(), i = L.findIndex((l) => l.includes(A) && l.includes(B));

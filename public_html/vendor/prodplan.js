@@ -1012,11 +1012,16 @@
     return h + (P.appr || '');
   }
   // ⛔ NOGO (LIVE 14 Dec): say plainly before approving that the plan will stop at a step until something not on the rock is flown in or bought
+  // 🗒️ FLYLIST (?beta=1 only, 31 Dec 2026 – Mark): what has to be flown in, as a tick list on Skippys Sticky Wall
+  function flyStk(W) {
+    if (!isBeta()) return '';
+    return `${stkCss()}<div style="margin-top:6px"><button type="button" class="yic-stkl" id="pp-flystk" title="Put this list on Skippys Sticky Wall (Captain’s log on the Bridge) – tick each one off once it’s on its way">🗒️ Fly-in list to Sticky Wall</button></div>`;
+  }
   function flyWarn(W) {
     if (!W || !Object.keys(W.fly || {}).length) return '';
     const k = K(), esc = k.esc, ps = Object.keys(W.fly);
     const at = (p) => { const j = W.steps.findIndex((s2) => s2.r && s2.r.inp[p]); return j >= 0 ? ' (step ' + (j + 1) + ')' : ''; };
-    return `<div style="margin:0 0 8px;padding:8px 10px;border:1px solid #ff4d4d;border-radius:6px;background:rgba(255,77,77,.08)"><b style="color:#ff4d4d">⚠ You don’t have everything for this on ${esc(k.S.rock)}:</b> ${ps.map((p) => '<b>' + esc(k.pname(+p)) + '</b> ' + k.amt(+p, W.fly[p]) + at(p)).join(', ')}. The plan will stop at that step until you fly it in or buy it. You can still approve and bring it in later.</div>`;
+    return `<div style="margin:0 0 8px;padding:8px 10px;border:1px solid #ff4d4d;border-radius:6px;background:rgba(255,77,77,.08)"><b style="color:#ff4d4d">⚠ You don’t have everything for this on ${esc(k.S.rock)}:</b> ${ps.map((p) => '<b>' + esc(k.pname(+p)) + '</b> ' + k.amt(+p, W.fly[p]) + at(p)).join(', ')}. The plan will stop at that step until you fly it in or buy it. You can still approve and bring it in later.${flyStk(W)}</div>`;
   }
   const fluidOnly = (st) => st && Object.keys(st.r.out).every((o) => K().TANKOK.has(+o));
   // ---------- Cargo bay: which rock has it, which ship, flight times, how many trips (Mark, 9 Nov) ----------
@@ -1340,7 +1345,7 @@
 
     if (P.p && qty > 0) {
       const W = tm('working it out', () => (cargo ? work(P.p, qty) : planWork(fsh ? Math.min(qty, fRoom) : qty)));
-      P.stkW = { W, qty }; // for 🗒️ Sticky
+      P.stkW = { W, qty }; // for the 🗒️ Sticky buttons
       if (!W.steps.length) {
         h += `<div class="card"><h2><span class="n">3</span>What you need</h2><div class="src" style="color:var(--red)">✗ ${esc(k.pname(P.p))} can’t be made on ${esc(S.rock)}` +
           (W.noBld[P.p] ? ' – it needs a ' + W.noBld[P.p].join(' or ') + ', and there isn’t one here.' : '.') + '</div>' +
@@ -2120,6 +2125,11 @@
       if (!window.YICSTKADD) return say('Couldn’t save');
       const bx = sw.W.steps.map((st) => ({ kind: 'proc', proc: st.r.name, runs: Math.max(1, Math.ceil(st.runs)) }));
       say(window.YICSTKADD('Make ' + k.amt(P.p, sw.qty) + ' ' + k.pname(P.p), k.astId(S.rock) || S.rock, bx) ? '✓ ' + bx.length + ' on the Sticky Wall' : 'Couldn’t save');
+    });
+    on('pp-flystk', 'click', (e) => {
+      const sw = P.stkW, its = Object.keys(sw.W.fly).map((p) => ({ p: +p, a: Math.ceil(sw.W.fly[p]) }));
+      const ok = window.YICSTKADD && window.YICSTKADD('✈ Fly in for ' + k.amt(P.p, sw.qty) + ' ' + k.pname(P.p), k.astId(S.rock) || S.rock, null, its);
+      if (window.YICSTKSAY) window.YICSTKSAY(e.currentTarget, ok ? '✓ ' + its.length + ' on the Sticky Wall' : 'Couldn’t save');
     });
     on('pp-rounds', 'click', () => { const q = P.roundTo; if (!q) return; if (k.bulk(P.p)) { P.unit = q >= 1e6 ? 'kt' : q >= 1000 ? 't' : 'kg'; P.q = Math.ceil(q / UNITS[P.unit] * 1000) / 1000; } else P.q = q; P.maxTxt = ''; k.render(); });
   }
