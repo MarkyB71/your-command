@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 31 Dec 2026 – ⚖ Mining › Supply chain: new Compare buttons. Pick the asteroids you want to see side by side, or just one to see what it's missing. Help page updated.
+
 ## 28 Dec 2026 – 🗺 A clear map when planning a flight (needs extension 0.8.2): your asteroids with names, your ships, and tick boxes for orbits, Favorites, marketplaces and more. The switches show in Deck controls once your extension has them. Help page updated.
 
 ## 28 Dec 2026 – ⛏ The "No, I'll mine it" button is gone from Production: it only ever showed for resources that asteroid can't mine. What it can mine already goes on the mine list by itself.
