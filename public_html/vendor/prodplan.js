@@ -443,7 +443,7 @@
         // one line each (Mark, 26 Dec: "not sure if it's too much? no link either?") – which plans it's for is in the hover text
         L.push(`<div style="margin:3px 0" title="For your ${want[p].map((z) => esc(z.nm)).join(', ')}">🧪 <b style="color:#ffd94f">${esc(k.pname(+p))}</b> ${k.amt(+p, sh)} short on ${esc(rock)} – ` +
           use.map((s) => `<b>lot ${s.lot.toLocaleString('en-GB')}</b> has ${k.amt(+p, s.amt)}${when(s) ? ' <span class="src">(' + when(s) + ')</span>' : ''}${wGL('/building/' + s.b.id, 'Open lot ' + s.lot + ' in the game')}`).join(', ') + (left > 0 ? ' <span class="src">– covers part of it</span>' : '') +
-          (use.some((s) => s.idle) ? ` <button type="button" class="dk-shipbtn" data-minefor="${+p}" data-minerock="${esc(rock)}" style="cursor:pointer;padding:1px 8px">⛏ Mine it</button>` : '') + '</div>');
+          (use.some((s) => s.idle) ? ` <button type="button" class="dk-shipbtn" data-minefor="${+p}" data-minerock="${esc(rock)}" style="cursor:pointer;padding:1px 8px">⛏ Mine it</button>` : '') + warnStk('Mine ' + k.amt(+p, sh) + ' ' + k.pname(+p) + ' on lot ' + use.map((s) => s.lot).join(', lot '), rock) + '</div>');
       });
     });
     return L.length ? '<div style="margin-bottom:10px;padding:8px 10px;border:1px solid #ffd94f;border-radius:6px;background:rgba(255,217,79,.07)">' + L.join('') + '</div>' : '';
@@ -452,6 +452,9 @@
   // PLANNED extractor – "show that there is a site to mine but it's not built yet. That might make the player build the extractor".
   // For each raw resource the steps still to start need, that the plan doesn't make and the whole rock is short of
   // (deliveries counted): the best planned site, when it beats every extractor already built there. YICCORE.sites (coresample.js).
+  // 🗒️ WARNSTK (?beta=1 only, 31 Dec 2026 – Mark: "do the same for any other warnings"): a Sticky button on the tracker's red box and on both yellow boxes
+  const noneSum = (ss) => { const o = {}; ss.forEach((x) => (x.none || []).forEach(([p, n]) => { o[p] = (o[p] || 0) + n; })); return o; };
+  const warnStk = (text, rock) => (isBeta() && window.YICSTK ? window.YICSTK(text, K().astId(rock) || rock) : '');
   function siteHTML(plan, ss) {
     if (!window.YICCORE || !window.YICCORE.sites) return '';
     const k = K(), esc = k.esc, on = k.allB().filter((b) => k.rockOf(b) === plan.rock), made = new Set(plan.steps.map((s) => +s.p)), need = {};
@@ -463,7 +466,7 @@
       const s = window.YICCORE.sites(plan.rock, +ip); if (!s || !s.site || (s.built && s.built.ab >= s.site.ab)) return '';
       const t = s.site, link = wGL('/building/' + t.b.id, 'Open this site in the game');
       return `<div style="margin-top:4px"><b style="color:#ffd94f">⛏ ${esc(k.pname(+ip))} – ${k.amt(+ip, sh)} short on ${esc(plan.rock)}</b> <span class="src">(step ${need[ip].st}, ${esc(need[ip].nm)})</span><br>` +
-        `You have a better site for it: <b>lot ${t.lot.toLocaleString('en-GB')}</b>, ${pc(t.ab)} ${esc(k.pname(+ip))}. The extractor is ${t.planned === 2 ? 'still being built' : '<b>planned but not built yet</b>'}.${link}` +
+        `You have a better site for it: <b>lot ${t.lot.toLocaleString('en-GB')}</b>, ${pc(t.ab)} ${esc(k.pname(+ip))}. The extractor is ${t.planned === 2 ? 'still being built' : '<b>planned but not built yet</b>'}.${link}${warnStk((t.planned === 2 ? 'Finish building' : 'Build') + ' the extractor on lot ' + t.lot + ' (' + pc(t.ab) + ' ' + k.pname(+ip) + ') – ' + k.amt(+ip, sh) + ' short', plan.rock)}` +
         `<br><span class="src">${t.samp > 0 ? '🧪 A ' + k.amt(+ip, t.samp) + ' core sample is ready there.' : '🧪 No ' + esc(k.pname(+ip)) + ' core sample there yet.'} ${s.built ? 'Your best built extractor for it here is on ' + pc(s.built.ab) + '.' : 'None of your built extractors here can mine it.'}</span></div>`;
     }).filter(Boolean);
     return L.length ? '<div style="margin-top:10px;padding:8px 10px;border:1px solid #ffd94f;border-radius:6px;background:rgba(255,217,79,.07)">' + L.join('') + '</div>' : '';
@@ -518,7 +521,7 @@
     let h = back + `<div class="card"><h2><span class="n">📋</span>${esc(k.pname(plan.p))} ${k.amt(plan.p, plan.qty)} on ${esc(plan.rock)}</h2>` +
       `<div class="row"><span class="src">Planned ${esc(whenTxt(plan.made / 1000))} · materials in ${esc(byId(plan.mat) ? k.nm(byId(plan.mat)) : '?')}</span></div>` +
       (`<div class="dkp-sum" style="margin-top:10px">${sumBox(t.done, 'done', COL.done)}${sumBox(t.run, 'running', COL.run)}${firstC ? sumBox(t.col, 'to collect' + wGL('/building/' + firstC.colB, 'Open ' + k.nm(byId(firstC.colB)) + ' in the game to collect it'), COL.collect) : sumBox(t.col, 'to collect', COL.collect)}${sumBox(t.ready, 'ready now', COL.ready)}${firstW && byId(firstW.wb) ? sumBox(t.wait, 'waiting' + wGL('/building/' + firstW.wb, 'Open ' + k.nm(byId(firstW.wb)) + ' in the game'), COL.wait) : sumBox(t.wait, 'waiting', COL.wait)}</div>`) +
-      (ss.some((x) => x.none) ? `<div style="margin-top:10px;padding:8px 10px;border:1px solid #ff4d4d;border-radius:6px;background:rgba(255,77,77,.08)"><b style="color:#ff4d4d">⛔ This plan can’t finish yet.</b> You don’t have ${ss.filter((x) => x.none).map((x) => x.none.map(([p2, n2]) => '<b>' + esc(k.pname(p2)) + '</b> (' + k.amt(p2, n2) + ' needed for step ' + (x.i + 1) + ')').join(', ')).join(', ')} anywhere on ${esc(plan.rock)}, and nothing in this plan makes it. Fly it in or buy it – the 🚀 Cargo bay can load a ship for it – and the plan carries on from there.</div>` : '') +
+      (ss.some((x) => x.none) ? `<div style="margin-top:10px;padding:8px 10px;border:1px solid #ff4d4d;border-radius:6px;background:rgba(255,77,77,.08)"><b style="color:#ff4d4d">⛔ This plan can’t finish yet.</b> You don’t have ${ss.filter((x) => x.none).map((x) => x.none.map(([p2, n2]) => '<b>' + esc(k.pname(p2)) + '</b> (' + k.amt(p2, n2) + ' needed for step ' + (x.i + 1) + ')').join(', ')).join(', ')} anywhere on ${esc(plan.rock)}, and nothing in this plan makes it. Fly it in or buy it – the 🚀 Cargo bay can load a ship for it – and the plan carries on from there.${isBeta() ? flyStk(plan.p, plan.qty, plan.rock, noneSum(ss)) : ''}</div>` : '') +
       siteHTML(plan, ss) +
       `<table style="margin-top:10px"><thead><tr><th>#</th><th>Process</th><th>Makes</th><th class="num">Needs</th><th>Status</th></tr></thead><tbody>` +
       ss.map((x) => {
@@ -1012,15 +1015,13 @@
     return h + (P.appr || '');
   }
   // ⛔ NOGO (LIVE 14 Dec): say plainly before approving that the plan will stop at a step until something not on the rock is flown in or bought
-  // 🗒️ FLYLIST (LIVE 31 Dec 2026 – Mark): what has to be flown in, as a tick list on Skippys Sticky Wall
-  function flyStk() {
-    return `${stkCss()}<div style="margin-top:6px"><button type="button" class="yic-stkl" id="pp-flystk" title="Put this list on Skippys Sticky Wall (Captain’s log on the Bridge) – tick each one off once it’s on its way">🗒️ Fly-in list to Sticky Wall</button></div>`;
-  }
+  // 🗒️ FLYLIST (LIVE 31 Dec 2026 – Mark): what has to be flown in, as a tick list on Skippys Sticky Wall (shared button in captainslog.js)
+  const flyStk = (p, qty, rock, need) => (window.YICSTKFLY ? '<div style="margin-top:6px">' + window.YICSTKFLY(K().amt(p, qty) + ' ' + K().pname(p), K().astId(rock) || rock, need) + '</div>' : '');
   function flyWarn(W) {
     if (!W || !Object.keys(W.fly || {}).length) return '';
     const k = K(), esc = k.esc, ps = Object.keys(W.fly);
     const at = (p) => { const j = W.steps.findIndex((s2) => s2.r && s2.r.inp[p]); return j >= 0 ? ' (step ' + (j + 1) + ')' : ''; };
-    return `<div style="margin:0 0 8px;padding:8px 10px;border:1px solid #ff4d4d;border-radius:6px;background:rgba(255,77,77,.08)"><b style="color:#ff4d4d">⚠ You don’t have everything for this on ${esc(k.S.rock)}:</b> ${ps.map((p) => '<b>' + esc(k.pname(+p)) + '</b> ' + k.amt(+p, W.fly[p]) + at(p)).join(', ')}. The plan will stop at that step until you fly it in or buy it. You can still approve and bring it in later.${flyStk()}</div>`;
+    return `<div style="margin:0 0 8px;padding:8px 10px;border:1px solid #ff4d4d;border-radius:6px;background:rgba(255,77,77,.08)"><b style="color:#ff4d4d">⚠ You don’t have everything for this on ${esc(k.S.rock)}:</b> ${ps.map((p) => '<b>' + esc(k.pname(+p)) + '</b> ' + k.amt(+p, W.fly[p]) + at(p)).join(', ')}. The plan will stop at that step until you fly it in or buy it. You can still approve and bring it in later.${flyStk(P.p, P.stkW.qty, k.S.rock, W.fly)}</div>`;
   }
   const fluidOnly = (st) => st && Object.keys(st.r.out).every((o) => K().TANKOK.has(+o));
   // ---------- Cargo bay: which rock has it, which ship, flight times, how many trips (Mark, 9 Nov) ----------
@@ -1344,7 +1345,7 @@
 
     if (P.p && qty > 0) {
       const W = tm('working it out', () => (cargo ? work(P.p, qty) : planWork(fsh ? Math.min(qty, fRoom) : qty)));
-      P.stkW = { W, qty }; // for the 🗒️ Sticky buttons
+      P.stkW = { W, qty }; // for 🗒️ Sticky and the fly-in list
       if (!W.steps.length) {
         h += `<div class="card"><h2><span class="n">3</span>What you need</h2><div class="src" style="color:var(--red)">✗ ${esc(k.pname(P.p))} can’t be made on ${esc(S.rock)}` +
           (W.noBld[P.p] ? ' – it needs a ' + W.noBld[P.p].join(' or ') + ', and there isn’t one here.' : '.') + '</div>' +
@@ -2124,11 +2125,6 @@
       if (!window.YICSTKADD) return say('Couldn’t save');
       const bx = sw.W.steps.map((st) => ({ kind: 'proc', proc: st.r.name, runs: Math.max(1, Math.ceil(st.runs)) }));
       say(window.YICSTKADD('Make ' + k.amt(P.p, sw.qty) + ' ' + k.pname(P.p), k.astId(S.rock) || S.rock, bx) ? '✓ ' + bx.length + ' on the Sticky Wall' : 'Couldn’t save');
-    });
-    on('pp-flystk', 'click', (e) => {
-      const sw = P.stkW, its = Object.keys(sw.W.fly).map((p) => ({ p: +p, a: Math.ceil(sw.W.fly[p]) }));
-      const ok = window.YICSTKADD && window.YICSTKADD('✈ Fly in for ' + k.amt(P.p, sw.qty) + ' ' + k.pname(P.p), k.astId(S.rock) || S.rock, null, its);
-      if (window.YICSTKSAY) window.YICSTKSAY(e.currentTarget, ok ? '✓ ' + its.length + ' on the Sticky Wall' : 'Couldn’t save');
     });
     on('pp-rounds', 'click', () => { const q = P.roundTo; if (!q) return; if (k.bulk(P.p)) { P.unit = q >= 1e6 ? 'kt' : q >= 1000 ? 't' : 'kg'; P.q = Math.ceil(q / UNITS[P.unit] * 1000) / 1000; } else P.q = q; P.maxTxt = ''; k.render(); });
   }

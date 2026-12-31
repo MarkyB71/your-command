@@ -44,10 +44,16 @@
   window.YICSTKCSS = () => { try { if (document.getElementById('yic-stk-css')) return; const st = document.createElement('style'); st.id = 'yic-stk-css'; st.textContent = STKCSS; (document.body || document.documentElement).appendChild(st); } catch (e) {} };
   const stkEsc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   window.YICSTK = (text, rock, label) => text ? (window.YICSTKCSS(), '') + '<button type="button" class="yic-stk yic-stkl" data-stk="' + stkEsc(text) + '" data-stkr="' + stkEsc(rock == null ? '' : rock) + '" title="Put this on Skippys Sticky Wall as a to-do">🗒️' + (label === '' ? '' : ' ' + stkEsc(label || 'Sticky')) + '</button>' : '';
+  // window.YICSTKFLY(what for, rock, { product: amount }): the "🗒️ Fly-in list to Sticky Wall" button – one note, a tick box per product.
+  // One button for every "you don't have …" warning on the site (Mark, 31 Dec 2026).
+  window.YICSTKFLY = (what, rock, need) => {
+    const items = Object.keys(need).map((p) => ({ p: +p, a: Math.ceil(need[p]) }));
+    return window.YICSTK('✈ Fly in for ' + what, rock, 'Fly-in list to Sticky Wall').replace('<button ', '<button data-stki="' + stkEsc(JSON.stringify(items)) + '" ');
+  };
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('button.yic-stk'); if (!b) return;
     e.preventDefault(); e.stopPropagation();
-    window.YICSTKSAY(b, window.YICSTKADD(b.dataset.stk, b.dataset.stkr) ? '✓ On the wall' : 'Couldn’t save');
+    window.YICSTKSAY(b, window.YICSTKADD(b.dataset.stk, b.dataset.stkr, null, b.dataset.stki ? JSON.parse(b.dataset.stki) : null) ? '✓ On the wall' : 'Couldn’t save');
   }, true);
   // 📌 Start page (Mark, 29 Nov 2026 – LIVE): the Bridge opens on the Captain's log or the map, whichever the player picked.
   // Saved in this browser only. (First try sat in pages/workload.js and followed the old Today's workload view – fixed 29 Nov.)
