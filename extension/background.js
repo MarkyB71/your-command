@@ -248,15 +248,14 @@ async function planToOpen() {
 }
 
 // 🗒️ Sticky note pins (0.8.3): a pin clicked in the game opens that note on Skippys Sticky Wall – in the open Command Deck
-// tab without a reload when it can, else by address (?note=…). TESTING: beta=1 is added because the site part is still on
-// ?beta=1 – take it out at release.
+// tab without a reload when it can, else by address (?note=…).
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (!msg || msg.type !== 'yic-note' || !sender.tab || sender.origin !== GAME || !/^[\w-]{1,40}$/.test(msg.id)) return;
   openNote(msg.id).then(() => reply({ ok: true }), () => reply({ ok: false }));
   return true;
 });
 async function openNote(id) {
-  const url = SITE + '/?beta=1&note=' + id;
+  const url = SITE + '/?note=' + id;
   const tabs = await chrome.tabs.query({ url: SITE + '/*' });
   if (!tabs.length) { await chrome.tabs.create({ url }); return; }
   const t = tabs.find(x => x.active) || tabs[0];

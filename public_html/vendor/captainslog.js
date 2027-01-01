@@ -201,12 +201,11 @@
     return a;
   };
   const save = (a) => { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) {} sendPins(a); };
-  // 📌 Notes pinned to a lot in the game (Mark, 1 Jan 2027 – TEST on ?beta=1, needs extension 0.8.3): a note written on a lot in
+  // 📌 Notes pinned to a lot in the game (Mark, 1 Jan 2027, tested on ?beta=1 – needs extension 0.8.3): a note written on a lot in
   // the game lands here with lot = the game's lot id (asteroid + lot number × 2^32). The extension gets the open ones back
   // so the game can show a marker. Nothing leaves this browser.
-  const isBeta = () => !!window.__YICBETA || /[?&]beta=1\b/.test(location.search);
   const lotOf = (id) => { try { const n = BigInt(id); return { ast: Number(n & 0xffffffffn), lot: Number(n >> 32n) }; } catch (e) { return { ast: null, lot: 0 }; } };
-  const sendPins = (a) => { if (isBeta() && document.documentElement.dataset.yicGameExt) window.postMessage({ type: 'yic-wall-pins', pins: a.filter((n) => n.lot && !n.done).map((n) => ({ id: n.id, lot: n.lot, text: n.text })) }, location.origin); };
+  const sendPins = (a) => { if (document.documentElement.dataset.yicGameExt) window.postMessage({ type: 'yic-wall-pins', pins: a.filter((n) => n.lot && !n.done).map((n) => ({ id: n.id, lot: n.lot, text: n.text })) }, location.origin); };
   const redraw = () => { const s = document.querySelector('.cl-scr'); if (s && on && tab === 'notes' && !editFor && !needsFor && !procFor && !s.querySelector('.cl-note.drag') && !((s.querySelector('.cl-add input') || {}).value)) draw(s); label(); };
   let hit = null, hitT = 0; // note opened from its pin in the game: shown with a bright edge for a few seconds
   const showNote = (id) => {
@@ -217,36 +216,34 @@
     const el = br.querySelector('.cl-note[data-n="' + id + '"]'); if (el) el.scrollIntoView({ block: 'center' });
     return true;
   };
-  if (isBeta()) {
-    window.addEventListener('message', (e) => {
-      const d = e.data;
-      if (e.source !== window || e.origin !== location.origin || !d || d.type !== 'yic-pin-new' || !Array.isArray(d.pins)) return;
-      const a = load(), R = rocks(), ids = [];
-      d.pins.forEach((p) => {
-        if (!p || !/^[\w-]{1,40}$/.test(p.id) || !/^\d{5,16}$/.test(p.lot) || typeof p.text !== 'string') return;
-        ids.push(p.id);
-        if (a.some((n) => n.id === p.id)) return;
-        const s = spot(a), L = lotOf(p.lot);
-        a.push({ id: p.id, text: p.text.slice(0, 200), added: +p.at || Date.now(), done: false, x: s.x, py: s.py, rot: +(Math.random() * 4 - 2).toFixed(1), rock: L.ast, rockName: (R.find((r) => r.id === L.ast) || {}).name || String(p.rock || '').slice(0, 60) || null, lot: p.lot });
-      });
-      if (!ids.length) return;
-      save(a);
-      if (!load().some((n) => n.id === ids[ids.length - 1])) return; // couldn't save: the extension keeps them
-      window.postMessage({ type: 'yic-pin-got', ids }, location.origin);
-      redraw();
+  window.addEventListener('message', (e) => {
+    const d = e.data;
+    if (e.source !== window || e.origin !== location.origin || !d || d.type !== 'yic-pin-new' || !Array.isArray(d.pins)) return;
+    const a = load(), R = rocks(), ids = [];
+    d.pins.forEach((p) => {
+      if (!p || !/^[\w-]{1,40}$/.test(p.id) || !/^\d{5,16}$/.test(p.lot) || typeof p.text !== 'string') return;
+      ids.push(p.id);
+      if (a.some((n) => n.id === p.id)) return;
+      const s = spot(a), L = lotOf(p.lot);
+      a.push({ id: p.id, text: p.text.slice(0, 200), added: +p.at || Date.now(), done: false, x: s.x, py: s.py, rot: +(Math.random() * 4 - 2).toFixed(1), rock: L.ast, rockName: (R.find((r) => r.id === L.ast) || {}).name || String(p.rock || '').slice(0, 60) || null, lot: p.lot });
     });
-    // the extension calls this when a pin is clicked in the game; ?note=… does the same when the page opens
-    window.YICWALLGO = (id) => {
-      const back = document.querySelector('[data-dkback]');
-      if (back) back.click(); else if (!document.querySelector('.brs') && window.YICgoDeck) window.YICgoDeck('bridge');
-      if (showNote(id)) return true;
-      let n = 0; const t = setInterval(() => { if (showNote(id) || ++n > 100) clearInterval(t); }, 200);
-      return true;
-    };
-    const u = new URLSearchParams(location.search), go = u.get('note');
-    if (go) { u.delete('note'); try { history.replaceState(null, '', location.pathname + '?' + u.toString() + location.hash); } catch (e) {} if (/^[\w-]{1,40}$/.test(go)) window.YICWALLGO(go); }
-    window.addEventListener('load', () => { sendPins(load()); window.postMessage({ type: 'yic-pins-get' }, location.origin); });
-  }
+    if (!ids.length) return;
+    save(a);
+    if (!load().some((n) => n.id === ids[ids.length - 1])) return; // couldn't save: the extension keeps them
+    window.postMessage({ type: 'yic-pin-got', ids }, location.origin);
+    redraw();
+  });
+  // the extension calls this when a pin is clicked in the game; ?note=… does the same when the page opens
+  window.YICWALLGO = (id) => {
+    const back = document.querySelector('[data-dkback]');
+    if (back) back.click(); else if (!document.querySelector('.brs') && window.YICgoDeck) window.YICgoDeck('bridge');
+    if (showNote(id)) return true;
+    let n = 0; const t = setInterval(() => { if (showNote(id) || ++n > 100) clearInterval(t); }, 200);
+    return true;
+  };
+  const noteQ = new URLSearchParams(location.search), noteGo = noteQ.get('note');
+  if (noteGo) { noteQ.delete('note'); try { history.replaceState(null, '', location.pathname + (noteQ.toString() ? '?' + noteQ.toString() : '') + location.hash); } catch (e) {} if (/^[\w-]{1,40}$/.test(noteGo)) window.YICWALLGO(noteGo); }
+  window.addEventListener('load', () => { sendPins(load()); window.postMessage({ type: 'yic-pins-get' }, location.origin); });
   const loadL = () => { try { const a = JSON.parse(localStorage.getItem(LKEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
   const saveL = (a) => { try { localStorage.setItem(LKEY, JSON.stringify(a)); } catch (e) {} };
   // Rock colours – 10 from the game's own palette (influence-client theme.js, as already used on the site:

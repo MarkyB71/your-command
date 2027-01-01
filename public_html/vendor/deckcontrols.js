@@ -56,6 +56,7 @@
   const OPTS = [
     ['In the game'],
     ['statusDots', 'Building status dots', 'A tiny dot beside each of your buildings on the asteroid view: green ready, yellow under 3 hours left, red busy.'],
+    ['lotPins', '🗒️ Sticky notes on lots', 'Pin a note to any lot, building or construction site in the game. It goes on Skippys Sticky Wall, and a small yellow note marks the lot.', false, true],   // extension 0.8.3 – only shows once yours has it
     ['crewFood', 'Crew food %', "A food bar on each crew's card in My Crews."],
     ['shipProp', 'Ship propellant %', 'A propellant bar on each ship in My Assets › Ships.'],
     ['lotColours', 'Keep lot colours on', 'Switches on Building Categories colours each time the game loads.'],
