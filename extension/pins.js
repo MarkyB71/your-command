@@ -58,11 +58,11 @@
 
   // ---- 2. The button beside "Lot #339", and the little writing box ---------------------------
   const CSS = `
-#yic-pinbar{position:fixed;z-index:50;display:flex;align-items:center;gap:6px;font-family:system-ui,sans-serif}
+#yic-pinbar{position:fixed;z-index:2147482998;display:flex;align-items:center;gap:6px;font-family:system-ui,sans-serif}
 #yic-pinbar button,#yic-pinbox button{all:unset;box-sizing:border-box;cursor:pointer;padding:3px 9px;border:1px solid #ffd94f;border-radius:5px;background:rgba(20,18,6,.88);color:#ffd94f;font:600 12px/1.3 system-ui,sans-serif;white-space:nowrap}
 #yic-pinbar button:hover,#yic-pinbox button:hover,#yic-pinbar button:focus-visible,#yic-pinbox button:focus-visible{background:#ffd94f;color:#14120a}
 #yic-pinbar .nt{max-width:260px;overflow:hidden;text-overflow:ellipsis;background:#ffd94f;color:#14120a}
-#yic-pinbox{position:fixed;z-index:51;width:300px;box-sizing:border-box;padding:10px;border:1px solid #ffd94f;border-radius:6px;background:#0d1219;box-shadow:0 0 16px -4px #ffd94f;font:12px/1.4 system-ui,sans-serif;color:#c4cdd9}
+#yic-pinbox{position:fixed;z-index:2147482999;width:300px;box-sizing:border-box;padding:10px;border:1px solid #ffd94f;border-radius:6px;background:#0d1219;box-shadow:0 0 16px -4px #ffd94f;font:12px/1.4 system-ui,sans-serif;color:#c4cdd9}
 #yic-pinbox b{display:block;margin-bottom:6px;color:#ffd94f;font-size:12px}
 #yic-pinbox textarea{display:block;box-sizing:border-box;width:100%;height:64px;margin:0 0 8px;padding:6px;resize:none;border:1px solid #2a3646;border-radius:4px;background:#05090e;color:#fff;font:13px/1.35 system-ui,sans-serif}
 #yic-pinbox .r{display:flex;align-items:center;gap:8px}#yic-pinbox .m{flex:1;color:#ff7a7a}
@@ -116,9 +116,11 @@
     const l = line(); if (!l) { hideBar(); return; }
     const b = l.querySelector('b'), r = (b || l).getBoundingClientRect();
     if (!r.width) { hideBar(); return; }
-    // under one of the game's own windows? then stay out of the way
-    const top = document.elementFromPoint(r.left + 3, r.top + r.height / 2);
-    if (top && !l.contains(top) && !top.contains(l)) { hideBar(); return; }
+    // The button sits above the game's title panel (which reaches across it, see-through, and was catching the clicks –
+    // Mark, 1 Jan). So check for one of the game's own windows over the lot number or over the button, and stay out of its way.
+    const y = r.top + r.height / 2, br = bar && bar.getBoundingClientRect();
+    const covered = x => { const e = document.elementsFromPoint(x, y).find(e => !(bar && bar.contains(e)) && !(box && box.contains(e)) && !(layer && layer.contains(e)) && e.id !== 'yic-dots'); return e && e.tagName !== 'CANVAS' && !l.contains(e) && !e.contains(l); };
+    if (covered(r.left + 3) || (br && covered(br.left + br.width / 2))) { hideBar(); return; }
     if (b && LOT.test(b.textContent.trim())) at = { x: Math.round(r.right + 14), y: Math.round(r.top + r.height / 2 - 12) };
     if (!at) return;
     if (box && boxLot !== w.lot) closeBox();
