@@ -24,7 +24,7 @@ window.addEventListener('message', e => {
 // friend / foe tags, and send back changes. Only the known settings are accepted; nothing else
 // on the page is read, and everything stays saved in this browser only.
 (() => {
-  const DEFAULTS = { planAlerts: true, sideButton: true, lotColours: true, hideUsedDeposits: true, autoSample: true, chainLink: true, deckStrip: true, statusDots: true, crewFood: true, shipProp: true, mapTags: true, mapMarkets: true, mapFlights: true, planMyRocks: true, planMyShips: true, planOrbits: false, planFavs: false, planMarkets: false, planOtherShips: false, planAll: false, flightsFriendly: true, flightsNeutral: true, flightsHostile: true, flightsOther: true, tagCol_friendly: '#88e675', tagCol_neutral: '#ffd94f', tagCol_hostile: '#ff564d' };
+  const DEFAULTS = { planAlerts: true, sideButton: true, lotColours: true, hideUsedDeposits: true, autoSample: true, chainLink: true, deckStrip: true, statusDots: true, lotPins: true, crewFood: true, shipProp: true, mapTags: true, mapMarkets: true, mapFlights: true, planMyRocks: true, planMyShips: true, planOrbits: false, planFavs: false, planMarkets: false, planOtherShips: false, planAll: false, flightsFriendly: true, flightsNeutral: true, flightsHostile: true, flightsOther: true, tagCol_friendly: '#88e675', tagCol_neutral: '#ffd94f', tagCol_hostile: '#ff564d' };
   const TAG = { friendly: 1, neutral: 1, hostile: 1 };
   const alive = () => { try { return !!(chrome.runtime && chrome.runtime.id); } catch (e) { return false; } };
   const reply = () => {
@@ -91,5 +91,28 @@ window.addEventListener('message', e => {
       next: n(p.next), col: n(p.col), ready: n(p.ready), left: n(p.left), beta: !!p.beta
     }));
     chrome.storage.local.set({ planSum: { at: Date.now(), plans: out } });
+  });
+})();
+
+// 🗒️ Sticky notes on lots (0.8.3): notes you write in the game are handed to Skippys Sticky Wall here, and the wall sends
+// back its notes that belong to a lot so the game can show a pin. Kept in this browser only; nothing goes to any server.
+(() => {
+  const alive = () => { try { return !!(chrome.runtime && chrome.runtime.id); } catch (e) { return false; } };
+  const hand = () => { if (alive()) chrome.storage.local.get(null, o => {
+    const pins = Object.keys(o || {}).filter(k => k.startsWith('pinq:')).map(k => o[k]);
+    if (pins.length) window.postMessage({ type: 'yic-pin-new', pins }, location.origin);
+  }); };
+  chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && Object.keys(ch).some(k => k.startsWith('pinq:') && ch[k].newValue)) hand(); });
+  window.addEventListener('message', e => {
+    if (e.source !== window || e.origin !== location.origin || !alive()) return;
+    const d = e.data;
+    if (!d || typeof d.type !== 'string') return;
+    if (d.type === 'yic-pins-get') hand();
+    else if (d.type === 'yic-pin-got' && Array.isArray(d.ids)) chrome.storage.local.remove(d.ids.filter(x => typeof x === 'string').map(x => 'pinq:' + x));
+    else if (d.type === 'yic-wall-pins' && Array.isArray(d.pins)) {
+      const pins = d.pins.slice(0, 500).filter(p => p && /^[\w-]{1,40}$/.test(p.id) && /^\d{5,16}$/.test(p.lot) && typeof p.text === 'string')
+        .map(p => ({ id: p.id, lot: p.lot, text: p.text.slice(0, 200) }));
+      chrome.storage.local.set({ wallPins: pins });
+    }
   });
 })();

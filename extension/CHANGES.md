@@ -3,6 +3,9 @@
 The browser extension for https://your-command.adalia.academy and the Influence game.
 Newest first. Get it from the [Chrome Web Store](https://chromewebstore.google.com/detail/pbiobnkpgohjcpednldpopbkedlhgpcd) – updates arrive automatically.
 
+## 0.8.3 – coming soon (testing)
+- **Sticky notes on lots** – click any lot, building or construction site in the game and press "Pin a note" beside its lot number. The note goes on Skippys Sticky Wall in your Command Deck, and a small yellow note marks the lot in the game. Hover it to read it, click it to open it on the wall. Tick it done on the wall and the marker goes. Saved in your browser only.
+
 ## 0.8.2 – 28 Dec 2026
 - **A clear map when planning a flight** – from the moment you start picking a destination, the map shows only what you choose: your asteroids (with names) and your ships to start with. You can add your asteroids' orbits (brighter where each will be over the next 7 days), your Favorites, marketplaces, other players' ships or every other asteroid in Options › System map › "When planning a flight, show". They stay on the map after you've picked a destination too, where the game takes them all away. The normal map isn't changed, and if you have fewer than two asteroids to show, every asteroid stays.
 

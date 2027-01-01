@@ -121,6 +121,7 @@
     const N = lotCount(ast), th = PHI * (lot - 1), y = 1 - 2 * (lot - 1) / (N - 1), r = Math.sqrt(Math.max(0, 1 - y * y));
     return [r * Math.cos(th), y, r * Math.sin(th)];
   }
+  window.__yicRockGeo = { radiusKm, lotCount, lotDir, findRock, points }; // shared with the sticky note pins (pins.js)
   let view = null; // { rock, ast, key, lots: [{lot, el, p: [x,y,z] in rock space]}] }
   function shown(o) { for (; o; o = o.parent) if (!o.visible) return false; return true; }
   const srcOf = m => m.material && m.material.map && m.material.map.source && m.material.map.source.data && m.material.map.source.data.src;
