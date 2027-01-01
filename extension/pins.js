@@ -118,9 +118,9 @@
     if (!r.width) { hideBar(); return; }
     // The button sits above the game's title panel (which reaches across it, see-through, and was catching the clicks –
     // Mark, 1 Jan). So check for one of the game's own windows over the lot number or over the button, and stay out of its way.
-    const y = r.top + r.height / 2, br = bar && bar.getBoundingClientRect();
+    const y = r.top + r.height / 2;
     const covered = x => { const e = document.elementsFromPoint(x, y).find(e => !(bar && bar.contains(e)) && !(box && box.contains(e)) && !(layer && layer.contains(e)) && e.id !== 'yic-dots'); return e && e.tagName !== 'CANVAS' && !l.contains(e) && !e.contains(l); };
-    if (covered(r.left + 3) || (br && covered(br.left + br.width / 2))) { hideBar(); return; }
+    if (covered(r.left + 3) || covered(r.right + 50)) { hideBar(); return; }
     if (b && LOT.test(b.textContent.trim())) at = { x: Math.round(r.right + 14), y: Math.round(r.top + r.height / 2 - 12) };
     if (!at) return;
     if (box && boxLot !== w.lot) closeBox();
