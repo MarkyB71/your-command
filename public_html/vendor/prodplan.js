@@ -504,7 +504,7 @@
     const mvOn = (x) => !!(x.mv && x.mv.length && P.mvPick[plan.id + ':' + x.i]); // MOVEIN – unticked until chosen
     const fixes = [].concat(...ss.filter((x) => x.fix && x.fix.length).map((x) => x.fix), ...ss.filter(mvOn).map((x) => x.mv));
     if (fixes.length) S.calls = fixes.map((f) => ({ from: f.from, to: f.to, items: f.items }));
-    if (isBeta()) { // CAPROOM (dock.js): no more than fits in the store it goes to
+    { // CAPROOM (dock.js): no more than fits in the store it goes to
       k.capRoom(ready, S.calls).forEach((c) => { const x = ss[c.i]; if (x.s === 'ready') { x.s = 'wait'; x.why = c.roomTxt; } else { x.why = ''; x.need = (x.need ? x.need + ' · ' : '') + c.roomTxt; } delete x.start; delete x.part; });
       t = tally(ss);
     }
@@ -930,7 +930,7 @@
       ready.push({ i, b, slot: k.freeSlot(b), r: st.r, p: st.p, runs: one.runs, capTxt: one.capTxt, from: org, to: st.to, crew: P.runner || S.mover });
     });
     S.calls = moves.map((x) => ({ from: x.from, to: x.to, items: x.items }));
-    if (isBeta()) k.capRoom(ready, S.calls).forEach((c) => wait.push([c.i, W.steps[c.i], c.roomTxt])); // CAPROOM (dock.js)
+    k.capRoom(ready, S.calls).forEach((c) => wait.push([c.i, W.steps[c.i], c.roomTxt])); // CAPROOM (dock.js)
     S.startList = P.start || SIMPLE() ? ready : [];
     // feed the crews first (Mark, 9 Nov) – same amount and source as the hub's crew step: a year's food at most,
     // from the biggest Food stock on this rock (shared out); goes first in the same approval (dock.js buildCalls S.feedCalls)

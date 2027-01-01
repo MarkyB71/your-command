@@ -2,6 +2,8 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 1 Jan 2027 – 📦 Production: a process now starts only as many runs as will fit in the store they go to, and says so, instead of the whole approval failing ("inventory volume exceeded"). The rest stays in the plan to start when there's room. Help page updated.
+
 ## 1 Jan 2027 – ♻ Every Hub tool now reads the game again just before your wallet opens when you collect or start something. Anything already collected is left out instead of failing the whole approval ("processor not running"), and if a building is already working it tells you which one. Help page updated.
 
 ## 1 Jan 2027 – Fixed: the steps table in a production plan ran off the side of the screen and hid the Status column. It now fits.

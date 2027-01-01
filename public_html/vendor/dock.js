@@ -313,7 +313,7 @@ ${R.map(route).join('')}
   const maxRuns = (name, rate) => { const t = PT[name]; return t && t[1] > 0 ? Math.floor((MAXPT * (rate || 1) * (rate ? 0.995 : 1) - (t[0] || 0)) / t[1]) : Infinity; }; // setup time counts too (Mark, 15 Nov: 2 Natural Flavorings runs + setup failed E6049)
   // rate = crewRate(crew, building type); left out = a crew at normal speed
   const capRuns = (c, rate) => { const mx = maxRuns(c.r.name, rate); if (mx < 1) return false; if (c.runs > mx) { c.capTxt = 'game limit' + (rate && rate < 0.995 ? ' with this crew' : '') + ': ' + mx.toLocaleString('en-GB') + ' of ' + Math.ceil(c.runs).toLocaleString('en-GB') + ' runs now – start the rest when it finishes'; c.runs = mx; } return true; };
-  // 📦 CAPROOM (Mark, 1 Jan 2027, ?beta=1): 222 Pressure Vessels (58,300 m³) into a store with 45,000 m³ free failed the whole approval
+  // 📦 CAPROOM (Mark, 1 Jan 2027 – LIVE 1 Jan, tested on ?beta=1): 222 Pressure Vessels (58,300 m³) into a store with 45,000 m³ free failed the whole approval
   // ('inventory volume exceeded'). Cuts each start down to the runs whose goods fit in the store they go to, and takes out (and returns) the
   // ones with no room for even one run. In order, as the game does it (asked the game: 172 runs accepted, 173 refused): a start takes its
   // inputs out first, then keeps room for everything it makes. The moves in the same approval keep room too. By-products at 62.5%, the most seen.
