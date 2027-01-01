@@ -103,6 +103,8 @@
 .cl-list .li{display:flex!important;align-items:center;gap:6px;width:auto!important;margin:4px 0!important;padding:0!important;font-size:12px;line-height:1.3;color:#c4cdd9;cursor:pointer}
 .cl-list .li span{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}.cl-list .li b{flex:none;color:#ff8c1a;font-weight:600;white-space:nowrap}
 .cl-list .li.ok{opacity:.55}.cl-list .li.ok span{text-decoration:line-through}.cl-list .li.ok b{color:#57ff65}
+.cl-note .lt{display:block;margin:0 0 4px;color:#ffd94f;font-size:11px}.cl-note .lt .yicg{font-size:10.5px;line-height:15px;padding:0 5px}
+.cl-note.hit{box-shadow:0 0 0 2px #ffd94f,0 0 26px 0 #ffd94f;z-index:4}
 .cl-note.done{opacity:.6}
 .cl-note.done .t{color:#8b9ab0;text-decoration:line-through}
 .cl-tabs{display:flex;gap:4px;flex:none}
@@ -198,7 +200,53 @@
     if (a.some((n) => n.x == null)) { const b = a.filter((n) => n.x != null); a.forEach((n) => { if (n.x == null) { const p = spot(b); n.x = p.x; n.py = p.py; n.rot = 0; b.push(n); } }); save(a); }
     return a;
   };
-  const save = (a) => { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) {} };
+  const save = (a) => { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) {} sendPins(a); };
+  // 📌 Notes pinned to a lot in the game (Mark, 1 Jan 2027 – TEST on ?beta=1, needs extension 0.8.3): a note written on a lot in
+  // the game lands here with lot = the game's lot id (asteroid + lot number × 2^32). The extension gets the open ones back
+  // so the game can show a marker. Nothing leaves this browser.
+  const isBeta = () => !!window.__YICBETA || /[?&]beta=1\b/.test(location.search);
+  const lotOf = (id) => { try { const n = BigInt(id); return { ast: Number(n & 0xffffffffn), lot: Number(n >> 32n) }; } catch (e) { return { ast: null, lot: 0 }; } };
+  const sendPins = (a) => { if (isBeta() && document.documentElement.dataset.yicGameExt) window.postMessage({ type: 'yic-wall-pins', pins: a.filter((n) => n.lot && !n.done).map((n) => ({ id: n.id, lot: n.lot, text: n.text })) }, location.origin); };
+  const redraw = () => { const s = document.querySelector('.cl-scr'); if (s && on && tab === 'notes' && !editFor && !needsFor && !procFor && !s.querySelector('.cl-note.drag') && !((s.querySelector('.cl-add input') || {}).value)) draw(s); label(); };
+  let hit = null, hitT = 0; // note opened from its pin in the game: shown with a bright edge for a few seconds
+  const showNote = (id) => {
+    const br = document.querySelector('.brs');
+    if (!br || !br.querySelector('.cl-chair') || !load().some((x) => x.id === id)) return false;
+    hit = id; clearTimeout(hitT); hitT = setTimeout(() => { hit = null; document.querySelectorAll('.cl-note.hit').forEach((e) => e.classList.remove('hit')); }, 6000);
+    tab = 'notes'; setOn(br, true);
+    const el = br.querySelector('.cl-note[data-n="' + id + '"]'); if (el) el.scrollIntoView({ block: 'center' });
+    return true;
+  };
+  if (isBeta()) {
+    window.addEventListener('message', (e) => {
+      const d = e.data;
+      if (e.source !== window || e.origin !== location.origin || !d || d.type !== 'yic-pin-new' || !Array.isArray(d.pins)) return;
+      const a = load(), R = rocks(), ids = [];
+      d.pins.forEach((p) => {
+        if (!p || !/^[\w-]{1,40}$/.test(p.id) || !/^\d{5,16}$/.test(p.lot) || typeof p.text !== 'string') return;
+        ids.push(p.id);
+        if (a.some((n) => n.id === p.id)) return;
+        const s = spot(a), L = lotOf(p.lot);
+        a.push({ id: p.id, text: p.text.slice(0, 200), added: +p.at || Date.now(), done: false, x: s.x, py: s.py, rot: +(Math.random() * 4 - 2).toFixed(1), rock: L.ast, rockName: (R.find((r) => r.id === L.ast) || {}).name || String(p.rock || '').slice(0, 60) || null, lot: p.lot });
+      });
+      if (!ids.length) return;
+      save(a);
+      if (!load().some((n) => n.id === ids[ids.length - 1])) return; // couldn't save: the extension keeps them
+      window.postMessage({ type: 'yic-pin-got', ids }, location.origin);
+      redraw();
+    });
+    // the extension calls this when a pin is clicked in the game; ?note=… does the same when the page opens
+    window.YICWALLGO = (id) => {
+      const back = document.querySelector('[data-dkback]');
+      if (back) back.click(); else if (!document.querySelector('.brs') && window.YICgoDeck) window.YICgoDeck('bridge');
+      if (showNote(id)) return true;
+      let n = 0; const t = setInterval(() => { if (showNote(id) || ++n > 100) clearInterval(t); }, 200);
+      return true;
+    };
+    const u = new URLSearchParams(location.search), go = u.get('note');
+    if (go) { u.delete('note'); try { history.replaceState(null, '', location.pathname + '?' + u.toString() + location.hash); } catch (e) {} if (/^[\w-]{1,40}$/.test(go)) window.YICWALLGO(go); }
+    window.addEventListener('load', () => { sendPins(load()); window.postMessage({ type: 'yic-pins-get' }, location.origin); });
+  }
   const loadL = () => { try { const a = JSON.parse(localStorage.getItem(LKEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
   const saveL = (a) => { try { localStorage.setItem(LKEY, JSON.stringify(a)); } catch (e) {} };
   // Rock colours – 10 from the game's own palette (influence-client theme.js, as already used on the site:
@@ -367,8 +415,9 @@
     const needCard = (x) => '<div class="cl-note cl-need" data-n="' + esc(x.id) + '" style="left:' + (x.x || 0) + '%;top:' + (x.py != null ? x.py + 'px' : (x.y || 0) + '%') + ';--rot:0deg' + (x.rock ? ';--rc:' + rockCol(x.rock, R) : '') + '">' +
       '<span class="rk">' + esc((R.find((r) => r.id === x.rock) || {}).name || x.rockName || '') + (NO[x.id] && NO[x.rock] > 1 ? ' · ' + NO[x.id] + ' of ' + NO[x.rock] : '') + '</span><span class="t">' + (x.kind === 'proc' ? '⚙ ' + esc(x.proc) + ' <i class="nd-x">× ' + (+x.runs || 1) + (((procs().find((q) => q[0] === x.proc) || [])[1]) ? ' · ' + PT[procs().find((q) => q[0] === x.proc)[1]] : '') + '</i>' : (x.kind === 'total' ? '🧮 Total for the rock' : '📦 ' + esc(bName(x.bld)))) + '</span>' + needsBody(x, UB[x.id]) +
       '<span class="ft"><span style="flex:1"></span><button type="button" class="ln" data-ln="' + esc(x.id) + '" title="Link to another note">🔗</button><button type="button" class="rm" data-rm="' + esc(x.id) + '" title="Remove this box">✕</button></span></div>';
-    const note = (x) => (x.kind === 'needs' || x.kind === 'proc' || x.kind === 'total') ? needCard(x) : '<div class="cl-note' + (x.items ? ' cl-list' : '') + (x.done ? ' done' : '') + (linkFrom === x.id ? ' linking' : '') + '" data-n="' + esc(x.id) + '" title="' + (x.done ? 'Done ' + day(x.doneAt) : 'Added ' + day(x.added)) + '" style="left:' + (x.x || 0) + '%;top:' + (x.py != null ? x.py + 'px' : (x.y || 0) + '%') + ';--rot:' + (x.rot || 0) + 'deg' + (x.rock ? ';--rc:' + rockCol(x.rock, R) : '') + (needsFor === x.id || procFor === x.id ? ';z-index:60' : '') + '">' +
+    const note = (x) => (x.kind === 'needs' || x.kind === 'proc' || x.kind === 'total') ? needCard(x) : '<div class="cl-note' + (x.items ? ' cl-list' : '') + (x.done ? ' done' : '') + (linkFrom === x.id ? ' linking' : '') + (hit === x.id ? ' hit' : '') + '" data-n="' + esc(x.id) + '" title="' + (x.done ? 'Done ' + day(x.doneAt) : 'Added ' + day(x.added)) + '" style="left:' + (x.x || 0) + '%;top:' + (x.py != null ? x.py + 'px' : (x.y || 0) + '%') + ';--rot:' + (x.rot || 0) + 'deg' + (x.rock ? ';--rc:' + rockCol(x.rock, R) : '') + (needsFor === x.id || procFor === x.id ? ';z-index:60' : '') + '">' +
       (x.rock ? '<span class="rk">' + esc((R.find((r) => r.id === x.rock) || {}).name || x.rockName || 'Asteroid #' + x.rock) + '</span>' : '') +
+      (x.lot ? '<span class="lt">📌 Lot #' + lotOf(x.lot).lot.toLocaleString('en-GB') + (window.GL ? window.GL('/lot/' + x.lot, 'Go to this lot in the game') : '') + '</span>' : '') +
       (editFor === x.id ? '<textarea class="cl-ed" data-edt="' + esc(x.id) + '" rows="3">' + esc(x.text) + '</textarea>' : '<span class="t">' + esc(x.text) + '</span>') +
       (x.items || []).map((it, i) => '<label class="li' + (it.ok ? ' ok' : '') + '"><input type="checkbox" data-li="' + esc(x.id) + '" data-i="' + i + '"' + (it.ok ? ' checked' : '') + ' title="Tick once it\'s on its way"><span>' + esc(pnm(it.p)) + '</span><b>' + esc(window.YIC ? window.YIC.pfmt(+it.p, it.a) : '') + '</b></label>').join('') + '<span class="ft">' +
       (R.length ? '<select data-rock="' + esc(x.id) + '" title="Which rock is this for?">' + opts(x.rock || null) + '</select>' : '<span style="flex:1"></span>') +
@@ -438,7 +487,7 @@
     // rock picker on each note
     scr.querySelectorAll('select[data-rock]').forEach((sl) => sl.addEventListener('change', () => {
       const a = load(), x = a.find((y) => y.id === sl.dataset.rock), rk = sl.value ? +sl.value : null;
-      if (x) { x.rock = rk; x.rockName = rk ? (R.find((r) => r.id === rk) || {}).name : null; save(a); }
+      if (x) { x.rock = rk; x.rockName = rk ? (R.find((r) => r.id === rk) || {}).name : null; if (x.lot && lotOf(x.lot).ast !== rk) delete x.lot; save(a); } // another rock: no longer that lot's note
       draw(scr);
     }));
     // 📦 pick a building, then a "still needed" box appears beside the note, linked to it
