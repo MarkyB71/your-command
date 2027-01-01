@@ -19,7 +19,7 @@
    → { ok: true, hash, calls } once the wallet has sent it, else { ok: false } – the reason has already been said.
 
    Every send, in this order: a wallet (🧪 practice mode's stand-in when that's on) → it's the wallet the page is showing →
-   build → ONCE: already finished or started somewhere else? (?beta=1) → fresh game data → not the same thing twice → the tool's own checks → the wallet. Nothing is sent if any of them fails. */
+   build → ONCE: already finished or started somewhere else? → fresh game data → not the same thing twice → the tool's own checks → the wallet. Nothing is sent if any of them fails. */
 (function () {
   'use strict';
   const KEY = 'sk_sent_keys', AGAIN = 15 * 60000;
@@ -55,14 +55,13 @@
   const samplesNow = () => fetch('samples.php?core=1&fresh=1&wallet=' + encodeURIComponent(K().D().wallet || ''), { cache: 'no-store' }).then((r) => r.json()).then((j) => (j && !j.error && Array.isArray(j.rows) ? j.rows : null)).catch(() => null);
   const stop = (l) => { const u = [...new Set(l)]; throw new Stop('Checked just before sending – nothing was sent:<br>• ' + u.slice(0, 5).map(esc).join('<br>• ') + (u.length > 5 ? '<br>• …and ' + (u.length - 5) + ' more like these.' : '')); };
 
-  // ♻ ONCE (Mark, 1 Jan 2027, ?beta=1: "can this check be used throughout the whole site"): a job can only be collected once, and one refused
+  // ♻ ONCE (Mark, 1 Jan 2027 – LIVE 1 Jan, tested on ?beta=1: "can this check be used throughout the whole site"): a job can only be collected once, and one refused
   // action fails the whole approval ("processor not running": Finish all had collected a refinery a minute before the plan page tried to).
   // For every tool: when an approval finishes or starts something, the game data is read again just before the wallet opens.
   // - already finished (in the game, another tab or another tool) → taken out, the rest still goes
   // - a building already working, or a ship already launched → nothing is sent, and it says which
   // What this browser finished itself is remembered for 5 minutes, as the game's data takes a minute or so to show it.
   // Core samples have their own fresh check (samplesNow), and arrivals only the memory: the site's data doesn't say enough.
-  const isBeta = () => !!window.__YICBETA || /[?&]beta=1\b/.test(location.search);
   const SLOTS = { ProcessProductsFinish: 'Processors', ExtractResourceFinish: 'Extractors', AssembleShipFinish: 'DryDocks' };
   const FINISH = { ProcessProductsFinish: 1, ExtractResourceFinish: 1, AssembleShipFinish: 1, ConstructionFinish: 1, ReceiveDelivery: 1, ScanSurfaceFinish: 1, ScanResourcesFinish: 1, TransitBetweenFinish: 1 };
   const START = { ProcessProductsStart: 1, ExtractResourceStart: 1, UndockShip: 1 };
@@ -128,8 +127,8 @@
       if (!k.sameAddr(a, k.D().wallet)) throw new Error('That wallet (' + a + ') is not the one this page is showing. Switch account in your wallet and try again.');
       let calls = await o.build();
       if (!calls || !calls.length) throw new Error('Nothing to send.');
-      if (isBeta()) calls = await once(calls, o);
-      const fins = isBeta() ? calls.map(what).filter((w) => FINISH[w.sys]).map(doneKey) : []; // before the wallet: the game data can change while it's open
+      calls = await once(calls, o);
+      const fins = calls.map(what).filter((w) => FINISH[w.sys]).map(doneKey); // before the wallet: the game data can change while it's open
       const errs = [], old = o.oldMin || 10, at = o.dataAt ? o.dataAt() : k.S.dataAt;
       if (!at || Date.now() - at > old * 60000) errs.push('The game data is over ' + old + ' minutes old – press ↻ Check the game again first.');
       const was = late(o.kind) ? {} : recent(), keys = o.same ? o.same() : [[finger(JSON.stringify(calls)), 'These exact actions were sent']];

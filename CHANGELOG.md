@@ -2,6 +2,10 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
+## 1 Jan 2027 – ♻ Every Hub tool now reads the game again just before your wallet opens when you collect or start something. Anything already collected is left out instead of failing the whole approval ("processor not running"), and if a building is already working it tells you which one. Help page updated.
+
+## 1 Jan 2027 – Fixed: the steps table in a production plan ran off the side of the screen and hid the Status column. It now fits.
+
 ## 31 Dec 2026 – 🗒️ Production: when a plan needs things that aren't on the asteroid, a new button puts them on Skippys Sticky Wall as a fly-in list. Tick each one off once it's on its way. Help page updated.
 
 ## 31 Dec 2026 – ⚖ Mining › Supply chain: new Compare buttons. Pick the asteroids you want to see side by side, or just one to see what it's missing. Help page updated.
