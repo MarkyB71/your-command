@@ -419,7 +419,7 @@ ${R.map(route).join('')}
         if (t.Building.buildingType === TANK && !TANKOK.has(p)) errs.push(nm(t) + ' is a tank farm and can’t take ' + pname(p) + '.');
       });
     });
-    (S.batchStart || []).forEach((x) => { if (!freeSlot(x.b) && !(S.finList || []).some((f) => f.b.id === x.b.id && f.slot === x.slot)) errs.push(nm(x.b) + ' is no longer free.'); });
+    (S.batchStart || []).forEach((x) => { if (!freeSlot(x.b) && !(S.finList || []).some((f) => f.b.id === x.b.id && f.slot === x.slot) && !(S.gone || []).some((g) => g.sys === 'ProcessProductsFinish' && g.id === x.b.id && g.slot === x.slot)) errs.push(nm(x.b) + ' is no longer free.'); });
     (S.finList || []).forEach((f) => { const q = (f.b.Processors || []).find((p) => (p.slot || 1) === f.slot); if (!q || q.status !== 1 || !(q.finishTime <= Date.now() / 1000)) errs.push(nm(f.b) + ' has already been collected – press ↻ Check the game again.'); });
     (S.accList || []).forEach((a) => { if (!(S.incList || []).some((r) => r[0] === a.id && r[1] === 4 && r[2] <= Date.now() / 1000)) errs.push('A delivery is no longer waiting to be accepted – press ↻ Check the game again.'); });
     return [...new Set(errs)];
@@ -488,7 +488,13 @@ ${R.map(route).join('')}
         if ((S.accList || []).length) await loadDeliveries(true); // ACCEPT: make sure they're still waiting (the list can be 2 min old)
         if (S.calls.length && !(S.accList || []).length) await loadDeliveries(true);
         before = new Set((S.delAll || []).map((r) => r[0])); feeds = (S.feedCalls || (S.feed && S.feedCall ? [S.feedCall] : [])).slice();
+        S.gone = [];
         return buildCalls();
+      },
+      // ONCE (vendor/send.js): already collected / accepted somewhere else, so not in this approval any more
+      left: (gone) => {
+        const has = (sys, id) => gone.some((g) => g.sys === sys && g.id === id); S.gone = gone;
+        S.finList = (S.finList || []).filter((f) => !has('ProcessProductsFinish', f.b.id)); S.accList = (S.accList || []).filter((a) => !has('ReceiveDelivery', a.id));
       },
       check: checks
     });
@@ -570,7 +576,7 @@ ${R.map(route).join('')}
   }
   // the hub's own helpers, shared by every Hub tool
   window.YICDOCK = { S, D, esc, nm, inv, isStore, rockOf, allB, pname, amt, grams, bulk, tonnes, astId, astName, lotOf, kmBetween, tripSecs, tripTxt, kmTxt, crews, crewReady,
-    holds: (b, p) => holds(b, p), recipes: () => R || [], mv: () => MV, render: () => render(), loadDeliveries: () => loadDeliveries(), wallets, account, sameAddr, isOwner, hex, short, DISPATCHER, SLOT, TANK, BTN, FBT,
+    holds: (b, p) => holds(b, p), recipes: () => R || [], mv: () => MV, render: () => render(), loadDeliveries: (fresh) => loadDeliveries(fresh === true), wallets, account, sameAddr, isOwner, hex, short, DISPATCHER, SLOT, TANK, BTN, FBT,
     canMine, onRock, freeSlot, rocks, procSecs, crewRate, capRuns, incoming, TANKOK, capOf, sentHold, sentKey,
     approve: () => approve(), PID };
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);

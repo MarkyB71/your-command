@@ -11,6 +11,7 @@
                                            //   default: the whole approval. The same key can't be sent again for 15 minutes
      kind: 'mine',                         // optional: this tool's name in the 📡 Sent watcher – once that says the last approval
                                            //   never showed in the game (5 minutes), the same things can be sent again
+     left: (gone) => {},                   // optional: told what ONCE (below) took out, [{ sys, id, slot }], so the tool's own list matches
      dataAt: () => ms,                     // optional: when the tool's own game data was read, if it isn't using the Hub's
      oldMin: 10,                           // game data older than this many minutes stops it (default 10)
      pickIn: element                       // optional: where to ask which wallet, when the browser has more than one
@@ -18,7 +19,7 @@
    → { ok: true, hash, calls } once the wallet has sent it, else { ok: false } – the reason has already been said.
 
    Every send, in this order: a wallet (🧪 practice mode's stand-in when that's on) → it's the wallet the page is showing →
-   build → fresh game data → not the same thing twice → the tool's own checks → the wallet. Nothing is sent if any of them fails. */
+   build → ONCE: already finished or started somewhere else? (?beta=1) → fresh game data → not the same thing twice → the tool's own checks → the wallet. Nothing is sent if any of them fails. */
 (function () {
   'use strict';
   const KEY = 'sk_sent_keys', AGAIN = 15 * 60000;
@@ -54,6 +55,61 @@
   const samplesNow = () => fetch('samples.php?core=1&fresh=1&wallet=' + encodeURIComponent(K().D().wallet || ''), { cache: 'no-store' }).then((r) => r.json()).then((j) => (j && !j.error && Array.isArray(j.rows) ? j.rows : null)).catch(() => null);
   const stop = (l) => { const u = [...new Set(l)]; throw new Stop('Checked just before sending – nothing was sent:<br>• ' + u.slice(0, 5).map(esc).join('<br>• ') + (u.length > 5 ? '<br>• …and ' + (u.length - 5) + ' more like these.' : '')); };
 
+  // ♻ ONCE (Mark, 1 Jan 2027, ?beta=1: "can this check be used throughout the whole site"): a job can only be collected once, and one refused
+  // action fails the whole approval ("processor not running": Finish all had collected a refinery a minute before the plan page tried to).
+  // For every tool: when an approval finishes or starts something, the game data is read again just before the wallet opens.
+  // - already finished (in the game, another tab or another tool) → taken out, the rest still goes
+  // - a building already working, or a ship already launched → nothing is sent, and it says which
+  // What this browser finished itself is remembered for 5 minutes, as the game's data takes a minute or so to show it.
+  // Core samples have their own fresh check (samplesNow), and arrivals only the memory: the site's data doesn't say enough.
+  const isBeta = () => !!window.__YICBETA || /[?&]beta=1\b/.test(location.search);
+  const SLOTS = { ProcessProductsFinish: 'Processors', ExtractResourceFinish: 'Extractors', AssembleShipFinish: 'DryDocks' };
+  const FINISH = { ProcessProductsFinish: 1, ExtractResourceFinish: 1, AssembleShipFinish: 1, ConstructionFinish: 1, ReceiveDelivery: 1, ScanSurfaceFinish: 1, ScanResourcesFinish: 1, TransitBetweenFinish: 1 };
+  const START = { ProcessProductsStart: 1, ExtractResourceStart: 1, UndockShip: 1 };
+  const text = (h) => { const x = BigInt(h).toString(16), y = x.length % 2 ? '0' + x : x; let s = ''; for (let i = 0; i < y.length; i += 2) s += String.fromCharCode(parseInt(y.slice(i, i + 2), 16)); return s; };
+  // a call → { sys, id, slot }: what it finishes or starts
+  function what(c) {
+    const sys = text(c.calldata[0]), n = (i) => Number(BigInt(c.calldata[2 + i])), at = sys === 'ExtractResourceStart' ? 4 : 1;
+    return { sys, id: n(at), slot: SLOTS[sys] || sys === 'ProcessProductsStart' || sys === 'ExtractResourceStart' ? n(at + 1) : 0 };
+  }
+  const bld = (id) => ((K().D() || {}).allB || []).find((b) => b.id === id);
+  const part = (b, kind, slot) => ((b && b[kind]) || []).find((q) => (q.slot || 1) === slot);
+  // the job's own finish time is in the key, so the building's NEXT job is never taken for this one
+  function doneKey(w) {
+    const b = bld(w.id), x = SLOTS[w.sys] ? part(b, SLOTS[w.sys], w.slot) : w.sys === 'ConstructionFinish' ? b && b.Building : null;
+    return 'once:' + w.sys + ':' + w.id + ':' + w.slot + ':' + ((x && x.finishTime) || 0);
+  }
+  const justDone = (w) => Date.now() - (recent()[doneKey(w)] || 0) < 5 * 60000;
+  function isGone(w) {
+    if (justDone(w)) return true;
+    const t = Date.now() / 1000, b = bld(w.id);
+    if (SLOTS[w.sys]) { const q = part(b, SLOTS[w.sys], w.slot); return !!q && !(q.status === 1 && q.finishTime <= t); }
+    if (w.sys === 'ConstructionFinish') return !!b && b.Building.status === 3;
+    if (w.sys === 'ReceiveDelivery') { const r = (K().S.delAll || []).find((d) => d[0] === w.id); return !!r && r[1] === 2; }
+    if (w.sys === 'ScanSurfaceFinish' || w.sys === 'ScanResourcesFinish') { const a = ((K().D() || {}).owned || []).find((x) => x.id === w.id); return !!a && !!a.Celestial && a.Celestial.scanStatus !== (w.sys === 'ScanSurfaceFinish' ? 1 : 3); }
+    return false;
+  }
+  // why a start can't go any more, or ''. fin = what the same approval finishes first
+  function isBusy(w, fin) {
+    if (w.sys === 'UndockShip') { const s = ((K().D() || {}).ships || []).find((x) => x.id === w.id); return s && s.sst !== 'd' ? s.name + ' has already been launched.' : ''; }
+    const ex = w.sys === 'ExtractResourceStart', b = bld(w.id), q = part(b, ex ? 'Extractors' : 'Processors', w.slot), f = { sys: ex ? 'ExtractResourceFinish' : 'ProcessProductsFinish', id: w.id, slot: w.slot };
+    if (!q || q.status === 0 || fin.some((x) => x.sys === f.sys && x.id === f.id && x.slot === f.slot) || justDone(f)) return '';
+    return K().nm(b) + (q.finishTime > Date.now() / 1000 ? ' is already working on another job.' : ' has a finished job to collect first.');
+  }
+  async function once(calls, o) {
+    const W = calls.map(what), has = (sys) => W.some((w) => w.sys === sys);
+    if (!W.some((w) => FINISH[w.sys] || START[w.sys])) return calls;
+    // never keep the player waiting more than 8 seconds: without an answer it goes by what the page has
+    await Promise.race([Promise.all([window.YICgameNow ? window.YICgameNow() : 0, has('ReceiveDelivery') ? K().loadDeliveries(true) : 0]).catch(() => {}), new Promise((ok) => setTimeout(ok, 8000))]);
+    const gone = W.map((w) => !!FINISH[w.sys] && isGone(w)), out = W.filter((w, i) => gone[i]), fin = W.filter((w, i) => FINISH[w.sys] && !gone[i]);
+    const stuck = W.filter((w) => START[w.sys]).map((w) => isBusy(w, fin)).filter(Boolean);
+    if (stuck.length) stop(stuck);
+    if (!out.length) return calls;
+    if (out.length === calls.length) halt((out.length === 1 ? 'That was' : 'Those ' + out.length + ' were') + ' already finished or collected a moment ago – nothing was sent, and nothing needs doing.');
+    if (o.left) o.left(out);
+    return calls.filter((c, i) => !gone[i]);
+  }
+
   let busy = false;
   async function send(o) {
     const k = K(), say = o.say || (() => {});
@@ -70,8 +126,10 @@
       const a = await k.account(w);
       if (!a) throw new Error('The wallet did not share an address.');
       if (!k.sameAddr(a, k.D().wallet)) throw new Error('That wallet (' + a + ') is not the one this page is showing. Switch account in your wallet and try again.');
-      const calls = await o.build();
+      let calls = await o.build();
       if (!calls || !calls.length) throw new Error('Nothing to send.');
+      if (isBeta()) calls = await once(calls, o);
+      const fins = isBeta() ? calls.map(what).filter((w) => FINISH[w.sys]).map(doneKey) : []; // before the wallet: the game data can change while it's open
       const errs = [], old = o.oldMin || 10, at = o.dataAt ? o.dataAt() : k.S.dataAt;
       if (!at || Date.now() - at > old * 60000) errs.push('The game data is over ' + old + ' minutes old – press ↻ Check the game again first.');
       const was = late(o.kind) ? {} : recent(), keys = o.same ? o.same() : [[finger(JSON.stringify(calls)), 'These exact actions were sent']];
@@ -83,7 +141,7 @@
       if (typeof w.request === 'function') res = await w.request({ type: 'wallet_addInvokeTransaction', params: { calls } });
       else if (w.account && typeof w.account.execute === 'function') res = await w.account.execute(calls.map((c) => ({ contractAddress: c.contract_address, entrypoint: c.entry_point, calldata: c.calldata })));
       else throw new Error('This wallet cannot send transactions from a web page.');
-      remember(keys.map((x) => x[0]));
+      remember(keys.map((x) => x[0]).concat(fins));
       const hash = (res && (res.transaction_hash || res.transactionHash)) || '';
       return { ok: true, hash, calls };
     } catch (e) {

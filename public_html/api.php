@@ -13,7 +13,8 @@ if ($wallet !== $default && !in_array('*', $allowed, true) && !in_array($wallet,
 
 // ---- short cache ----
 $cf = $CACHE . '/stock_' . sha1($wallet) . '.json';
-if (is_file($cf) && time() - filemtime($cf) < CACHE_SECONDS) { readfile($cf); exit; }
+// fresh=1 (vendor/send.js, just before the wallet opens): at most 5 seconds old; the fair-use limit below still applies
+if (is_file($cf) && time() - filemtime($cf) < (empty($_GET['fresh']) ? CACHE_SECONDS : 5)) { readfile($cf); exit; }
 
 // ---- fair use: limit fresh look-ups per visitor (protects the API key and the server) ----
 $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';

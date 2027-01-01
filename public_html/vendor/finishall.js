@@ -234,6 +234,8 @@
         }
         return list.map((o) => SD.act(o.sys, o.data));
       },
+      // ONCE (vendor/send.js): finished somewhere else since this list was drawn
+      left: (gone) => { list = list.filter((o) => { const g = gone.some((x) => x.sys === o.sys && x.id === o.data[1] && (!x.slot || x.slot === o.data[2])); if (g) F.done[o.key] = 1; return !g; }); },
       same: () => list.map((o) => [id(o), o.what + ' was finished'])
     }).then((r) => { if (r.ok) after(r.hash, list); });
   }

@@ -334,18 +334,20 @@ let bgW='',bgSig='',bgLast=0,bgBusy=false,bgDirty=false;
 const bgSigOf=j=>{const c=Object.assign({},j);delete c.fetched;return JSON.stringify(c)};
 const bgSafe=()=>{if(document.hidden)return false;const a=document.activeElement;if(a&&a.matches&&a.matches('input,textarea,select,[contenteditable],[contenteditable] *'))return false;const g=window.getSelection&&window.getSelection();return !(g&&String(g).length)};
 const bgApply=()=>{if(bgDirty&&window.YICredraw&&bgSafe()){bgDirty=false;try{window.YICredraw()}catch(e){}}};
-async function bgTick(force){
+async function bgTick(force,fresh){
  if(!bgW||bgBusy||document.hidden||!window.YICquiet)return;
  if(!force&&Date.now()-bgLast<60000)return;
  bgBusy=true;bgLast=Date.now();const w=bgW;
- try{const r=await fetch('api.php?wallet='+encodeURIComponent(w),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.error||w!==bgW)return;
-  const s=bgSigOf(j);if(s===bgSig){window.YICquiet(null,j.fetched);return}
-  const N=buildD(j);if(!N)return;bgSig=s;window.YICquiet(N);bgDirty=true;bgApply();
+ try{const r=await fetch('api.php?wallet='+encodeURIComponent(w)+(fresh?'&fresh=1':''),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.error||w!==bgW)return;
+  const s=bgSigOf(j);if(s===bgSig){window.YICquiet(null,j.fetched);return true}
+  const N=buildD(j);if(!N)return;bgSig=s;window.YICquiet(N);bgDirty=true;bgApply();return true;
  }catch(e){}finally{bgBusy=false}
 }
 /* RFX (LIVE 20 Nov 2026, tested on ?beta=1 – Mark; player report): ⟳ Refresh Game Data did nothing on many pages – add-on pages and Travel
    skipped the redraw, belt-wide data (market, belt flights, trades) was only fetched once per visit, and a refresh while the
    background check was running was dropped. Now: wait for that check, fetch, tell the belt pages to drop their copies, redraw the page you're on. */
+/* the newest game data, for the check just before the wallet opens (vendor/send.js): true when it was read */
+window.YICgameNow=async()=>{for(let i=0;bgBusy&&i<40;i++)await new Promise(r=>setTimeout(r,200));return !!(await bgTick(true,true))};
 window.YICrefreshNow=async()=>{
   /* ⟳ Refresh on the decks: fetch now, no page rebuild */
  for(let i=0;bgBusy&&i<100;i++)await new Promise(r=>setTimeout(r,200));
