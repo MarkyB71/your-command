@@ -136,9 +136,11 @@
   }
 
   // ---- 3. The markers on the asteroid ---------------------------------------------------------
-  let layer = null, tip = null, view = null, marks = [], last = '', coverAt = 0;
+  let layer = null, tip = null, tipOn = null, view = null, marks = [], last = '', coverAt = 0;
   function wipe() { if (layer) layer.remove(); layer = null; marks = []; last = ''; hideTip(); }
-  function hideTip() { if (tip) tip.remove(); tip = null; }
+  function hideTip() { if (tip) tip.remove(); tip = null; tipOn = null; }
+  // the asteroid is always turning a little, so the text follows its marker
+  function placeTip() { if (!tip || !tipOn) return; tip.style.left = Math.min(tipOn.x + 16, innerWidth - 275) + 'px'; tip.style.top = Math.max(4, Math.min(tipOn.y - 10, innerHeight - tip.offsetHeight - 8)) + 'px'; }
   function build(w) {
     const geo = window.__yicRockGeo, store = window.__yicR3f;
     const here = {}; if (w && w.in && w.ast) pins.forEach(p => { const s = split(p.lot); if (s.ast === w.ast) (here[s.lot] = here[s.lot] || []).push(p); });
@@ -166,7 +168,7 @@
     }
     view = { rock, lotW: radius * Math.sqrt(4 * Math.PI / N) };
     if (!layer || !layer.isConnected) { wipe(); layer = mk('div', { id: 'yic-pinmarks' }); document.body.append(layer); }
-    marks.filter(m => !pos[m.lot]).forEach(m => { m.el.remove(); });
+    marks.filter(m => !pos[m.lot]).forEach(m => { m.el.remove(); if (tipOn === m) hideTip(); });
     marks = Object.keys(pos).map(l => {
       const m = marks.find(x => x.lot === +l) || { lot: +l, el: mk('div', { className: 'pm' }), show: false, open: false };
       m.p = pos[l]; m.list = here[l];
@@ -175,8 +177,7 @@
       m.el.onmouseenter = () => {
         hideTip();
         tip = mk('div', { id: 'yic-pintip', textContent: m.list.map(p => p.text).join('\n') }, [mk('small', { textContent: 'Lot #' + m.lot.toLocaleString('en-GB') + ' – click to open on Skippys Sticky Wall' })]);
-        document.body.append(tip);
-        tip.style.left = Math.min(m.x + 16, innerWidth - 275) + 'px'; tip.style.top = Math.max(4, Math.min(m.y - 10, innerHeight - tip.offsetHeight - 8)) + 'px';
+        document.body.append(tip); tipOn = m; placeTip();
       };
       m.el.onmouseleave = hideTip;
       if (!m.el.isConnected) { m.el.style.display = 'none'; layer.append(m.el); }
@@ -208,13 +209,13 @@
         m.show = m.x >= cr.left && m.x <= cr.right && m.y >= cr.top && m.y <= cr.bottom;
         m.el.style.transform = 'translate(' + m.x.toFixed(1) + 'px,' + m.y.toFixed(1) + 'px)';
       }
-      if (tip) hideTip();
+      placeTip();
     }
     if (cover) {
       coverAt = t;
       for (const m of marks) if (m.show) m.open = document.elementsFromPoint(m.x, m.y).find(e => !layer.contains(e) && e.id !== 'yic-dots') === canvas; // hidden under the game's windows
     }
-    for (const m of marks) { const d = m.show && m.open ? '' : 'none'; if (m.el.style.display !== d) { m.el.style.display = d; if (d && tip) hideTip(); } }
+    for (const m of marks) { const d = m.show && m.open ? '' : 'none'; if (m.el.style.display !== d) { m.el.style.display = d; if (d && tipOn === m) hideTip(); } }
   }
 
   // ---- start ----------------------------------------------------------------------------------
