@@ -313,6 +313,36 @@ ${R.map(route).join('')}
   const maxRuns = (name, rate) => { const t = PT[name]; return t && t[1] > 0 ? Math.floor((MAXPT * (rate || 1) * (rate ? 0.995 : 1) - (t[0] || 0)) / t[1]) : Infinity; }; // setup time counts too (Mark, 15 Nov: 2 Natural Flavorings runs + setup failed E6049)
   // rate = crewRate(crew, building type); left out = a crew at normal speed
   const capRuns = (c, rate) => { const mx = maxRuns(c.r.name, rate); if (mx < 1) return false; if (c.runs > mx) { c.capTxt = 'game limit' + (rate && rate < 0.995 ? ' with this crew' : '') + ': ' + mx.toLocaleString('en-GB') + ' of ' + Math.ceil(c.runs).toLocaleString('en-GB') + ' runs now – start the rest when it finishes'; c.runs = mx; } return true; };
+  // 📦 CAPROOM (Mark, 1 Jan 2027, ?beta=1): 222 Pressure Vessels (58,300 m³) into a store with 45,000 m³ free failed the whole approval
+  // ('inventory volume exceeded'). Cuts each start down to the runs whose goods fit in the store they go to, and takes out (and returns) the
+  // ones with no room for even one run. In order, as the game does it (asked the game: 172 runs accepted, 173 refused): a start takes its
+  // inputs out first, then keeps room for everything it makes. The moves in the same approval keep room too. By-products at 62.5%, the most seen.
+  function capRoom(list, moves) {
+    const left = {}, room = (b) => { if (!left[b.id]) { const i = inv(b) || {}, c = capOf(b); left[b.id] = [c[0] - (i.mass || 0) - (i.reservedMass || 0), c[1] - (i.volume || 0) - (i.reservedVolume || 0)]; } return left[b.id]; };
+    const size = (set, main) => Object.keys(set).reduce((t, p) => { const n = set[p] * (main == null || +p === +main ? 1 : 0.625), m = MV[p] || [1000, 1000]; return [t[0] + n * m[0], t[1] + n * m[1]]; }, [0, 0]);
+    const put = (b, s, n) => { const r = room(b); r[0] -= s[0] * n; r[1] -= s[1] * n; };
+    (moves || []).forEach((x) => {
+      const t = Object.fromEntries(x.items), a = !x.fromShip && allB().find((b) => b.id === x.from), b = !x.ship && allB().find((y) => y.id === x.to);
+      if (a && isStore(a)) put(a, size(t), -1);
+      if (b && isStore(b)) put(b, size(t), 1);
+    });
+    const none = [];
+    list.forEach((c) => {
+      const ins = size(c.r.inp), out = size(c.r.out, c.p), ship = !c.to || c.to.ship, same = !ship && c.from && c.from.id === c.to.id;
+      if (!ship) {
+        const r = room(c.to), net = same ? [out[0] - ins[0], out[1] - ins[1]] : out;
+        const fit = Math.max(0, Math.floor(Math.min(...[0, 1].map((j) => (net[j] > 0 ? r[j] / net[j] : Infinity))))), want = Math.ceil(c.runs);
+        if (fit < c.runs) {
+          if (fit < 1) { c.roomTxt = 'no room in ' + nm(c.to) + ' for what this makes – make some space there first'; none.push(c); return; }
+          c.roomTxt = 'only ' + fit.toLocaleString('en-GB') + ' of ' + want.toLocaleString('en-GB') + ' runs fit in ' + nm(c.to) + ' – start the rest when there’s room'; c.runs = fit;
+        }
+        put(c.to, out, c.runs);
+      }
+      if (c.from && !c.from.ship) put(c.from, ins, -c.runs);
+    });
+    none.forEach((c) => list.splice(list.indexOf(c), 1));
+    return none;
+  }
   const astName = (id) => { if (id === 1) return 'Adalia Prime'; const a = (Y().asts || []).find((x) => x.id === id) || ((D() || {}).owned || []).find((x) => x.id === id); return a ? (a.name || (a.Name && a.Name.name)) : ('Asteroid #' + id); };
   const astId = (name) => ((Y().asts || []).find((a) => a.name === name) || {}).id;
 
@@ -577,7 +607,7 @@ ${R.map(route).join('')}
   // the hub's own helpers, shared by every Hub tool
   window.YICDOCK = { S, D, esc, nm, inv, isStore, rockOf, allB, pname, amt, grams, bulk, tonnes, astId, astName, lotOf, kmBetween, tripSecs, tripTxt, kmTxt, crews, crewReady,
     holds: (b, p) => holds(b, p), recipes: () => R || [], mv: () => MV, render: () => render(), loadDeliveries: (fresh) => loadDeliveries(fresh === true), wallets, account, sameAddr, isOwner, hex, short, DISPATCHER, SLOT, TANK, BTN, FBT,
-    canMine, onRock, freeSlot, rocks, procSecs, crewRate, capRuns, incoming, TANKOK, capOf, sentHold, sentKey,
+    canMine, onRock, freeSlot, rocks, procSecs, crewRate, capRuns, capRoom, incoming, TANKOK, capOf, sentHold, sentKey,
     approve: () => approve(), PID };
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();

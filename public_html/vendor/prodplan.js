@@ -482,7 +482,7 @@
       if ((plan.started[x.i] || []).some((e) => pend.has('s' + e.b))) { L.push('start'); if (x.s === 'done' || x.s === 'wait') x.s = 'run'; }
       x.sent = [...new Set(L)].join(' · ');
     });
-    const t = tally(ss);
+    let t = tally(ss);
     if (t.done === plan.steps.length) ss.acc = []; // nothing left to approve – Finish all takes any delivery left
     const on = k.allB().filter((b) => k.rockOf(b) === plan.rock), byId = (id) => on.find((b) => b.id === +id);
     const cl = k.crews(plan.rock);
@@ -504,6 +504,10 @@
     const mvOn = (x) => !!(x.mv && x.mv.length && P.mvPick[plan.id + ':' + x.i]); // MOVEIN – unticked until chosen
     const fixes = [].concat(...ss.filter((x) => x.fix && x.fix.length).map((x) => x.fix), ...ss.filter(mvOn).map((x) => x.mv));
     if (fixes.length) S.calls = fixes.map((f) => ({ from: f.from, to: f.to, items: f.items }));
+    if (isBeta()) { // CAPROOM (dock.js): no more than fits in the store it goes to
+      k.capRoom(ready, S.calls).forEach((c) => { const x = ss[c.i]; if (x.s === 'ready') { x.s = 'wait'; x.why = c.roomTxt; } else { x.why = ''; x.need = (x.need ? x.need + ' · ' : '') + c.roomTxt; } delete x.start; delete x.part; });
+      t = tally(ss);
+    }
     // Colour coding (Mark, 23 Nov – now live): each status its own colour, game palette (theme.js, as used
     // elsewhere on the site): done green, ready bright green, running blue, to collect yellow, waiting orange (no free
     // building) or grey (waiting on an earlier step). Summary boxes match.
@@ -528,7 +532,7 @@
       `<table class="pt-t" style="margin-top:10px"><thead><tr><th>#</th><th>Process</th><th>Makes</th><th class="num">Needs</th><th>Status</th></tr></thead><tbody>` +
       ss.map((x) => {
         const st = x.st, b = x.start && x.start.b;
-        const cap = x.start && x.start.capTxt ? '<br><span class="src">⏱ ' + esc(x.start.capTxt) + '</span>' : '';
+        const cap = (x.start && x.start.capTxt ? '<br><span class="src">⏱ ' + esc(x.start.capTxt) + '</span>' : '') + (x.start && x.start.roomTxt ? '<br><span class="src" style="color:var(--amber)">📦 ' + esc(x.start.roomTxt) + '</span>' : '');
         const extra = x.s === 'run' ? (x.runningFin ? ' · finishes ' + esc(whenTxt(x.runningFin)) : '') + (x.game ? ' · started in the game' : '') : x.s === 'ready' ? ' · ' + esc(k.nm(b)) + cap : '';
         // PARTRUN: the green option text ticks/unticks it too (Mark, 7 Dec: "trying to click on the green text and missed the tick box")
         const more = x.start && x.s !== 'ready' ? (x.part ? '<br><span class="ok" data-picktxt="' + plan.id + ':' + x.i + '" style="cursor:pointer" title="Click to ' + (pick(x) ? 'leave these runs out' : 'start these runs now') + '">' + (pick(x) ? '☑ ' : '☐ ') + (x.partTxt ? esc(x.partTxt) : esc(x.why) + ' in ' + esc(k.nm(b))) + '</span>' : '<br><span class="ok">▶ ' + esc(x.why) + ' in ' + esc(k.nm(b)) + '</span>') + cap : '';
@@ -926,6 +930,7 @@
       ready.push({ i, b, slot: k.freeSlot(b), r: st.r, p: st.p, runs: one.runs, capTxt: one.capTxt, from: org, to: st.to, crew: P.runner || S.mover });
     });
     S.calls = moves.map((x) => ({ from: x.from, to: x.to, items: x.items }));
+    if (isBeta()) k.capRoom(ready, S.calls).forEach((c) => wait.push([c.i, W.steps[c.i], c.roomTxt])); // CAPROOM (dock.js)
     S.startList = P.start || SIMPLE() ? ready : [];
     // feed the crews first (Mark, 9 Nov) – same amount and source as the hub's crew step: a year's food at most,
     // from the biggest Food stock on this rock (shared out); goes first in the same approval (dock.js buildCalls S.feedCalls)
@@ -974,7 +979,7 @@
       `<label style="margin:0 0 8px"><input type="checkbox" id="pp-start"${P.start ? ' checked' : ''}> Start the ones that are ready in the same approval (${ready.length})</label>` +
       `<table><thead><tr><th>#</th><th>Process</th><th>Building</th><th>Status</th><th class="num">Takes</th><th class="num">Finishes about</th></tr></thead><tbody>` +
       W.steps.map((st, i) => { const c = ready.find((x) => x.i === i), w = wait.find((x) => x[0] === i);
-        return c ? `<tr><td>${i + 1}</td><td>▶ ${esc(c.r.name)}</td><td>${esc(k.nm(c.b))}</td><td class="ok">ready now${c.capTxt ? `<br><span class="src">⏱ ${esc(c.capTxt)}</span>` : ''}</td>${tcells(i)}</tr>`
+        return c ? `<tr><td>${i + 1}</td><td>▶ ${esc(c.r.name)}</td><td>${esc(k.nm(c.b))}</td><td class="ok">ready now${c.capTxt ? `<br><span class="src">⏱ ${esc(c.capTxt)}</span>` : ''}${c.roomTxt ? `<br><span class="src" style="color:var(--amber)">📦 ${esc(c.roomTxt)}</span>` : ''}</td>${tcells(i)}</tr>`
           : `<tr><td>${i + 1}</td><td class="src">⏳ ${esc(st.r.name)}</td><td></td><td class="src">${esc(w ? w[2] : '')}</td>${tcells(i)}</tr>`; }).join('') + '</tbody></table>' +
       `<div class="hint">All done about <b>${when(Math.max(...T.map((x) => x.fin)))}</b>. Times use ${runner ? esc(runner.name) + '’s' : 'no'} speed bonus, without building bonuses; moves still to finish in the game can add to it.</div>` +
       '<div class="hint">A process can only start once its inputs are in the materials warehouse – moves have to be finished in the game first. The rest wait their turn.</div></div>';
