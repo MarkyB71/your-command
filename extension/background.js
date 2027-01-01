@@ -9,7 +9,7 @@ const OK = /^\/(building|lot|ship|asteroids|crew|crewmate)\/\d{1,20}$/;
 let last = 0;
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
-  if (msg && (msg.type === 'yic-markets' || msg.type === 'yic-flights')) return; // answered by the listeners below
+  if (msg && (msg.type === 'yic-markets' || msg.type === 'yic-flights' || msg.type === 'yic-note')) return; // answered by the listeners below
   // "SkippyChain ↗" button in the game's process window (chainlink.js): open it on the Command Deck.
   if (msg && msg.type === 'yic-chain' && sender.tab && sender.origin === GAME) {
     const n = typeof msg.n === 'string' ? msg.n.trim() : '', a = typeof msg.a === 'string' ? msg.a.trim() : '';
@@ -245,4 +245,23 @@ async function planToOpen() {
   const now = Date.now() / 1000, plans = (planSum && planSum.plans) || [];
   const due = (p) => (p.next && p.next <= now) || planSeen[p.id + ':' + p.next];
   return plans.filter(due).sort((a, b) => (a.next || 0) - (b.next || 0))[0] || plans.find(p => p.ready) || plans.find(p => p.col) || null;
+}
+
+// 🗒️ Sticky note pins (0.8.3): a pin clicked in the game opens that note on Skippys Sticky Wall – in the open Command Deck
+// tab without a reload when it can, else by address (?note=…). TESTING: beta=1 is added because the site part is still on
+// ?beta=1 – take it out at release.
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (!msg || msg.type !== 'yic-note' || !sender.tab || sender.origin !== GAME || !/^[\w-]{1,40}$/.test(msg.id)) return;
+  openNote(msg.id).then(() => reply({ ok: true }), () => reply({ ok: false }));
+  return true;
+});
+async function openNote(id) {
+  const url = SITE + '/?beta=1&note=' + id;
+  const tabs = await chrome.tabs.query({ url: SITE + '/*' });
+  if (!tabs.length) { await chrome.tabs.create({ url }); return; }
+  const t = tabs.find(x => x.active) || tabs[0];
+  await chrome.tabs.update(t.id, { active: true });
+  await chrome.windows.update(t.windowId, { focused: true });
+  const r = await chrome.scripting.executeScript({ target: { tabId: t.id }, world: 'MAIN', func: id => !!(window.YICWALLGO && window.YICWALLGO(id)), args: [id] }).catch(() => null);
+  if (!r || !r[0] || !r[0].result) await chrome.tabs.update(t.id, { url });
 }

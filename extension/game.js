@@ -9,7 +9,7 @@
 // and sends nothing anywhere.
 (() => {
   if (window.top !== window || document.getElementById('yic-s')) return;
-  const DEFAULTS = { sideButton: true, lotColours: true, hideUsedDeposits: true, autoSample: true, chainLink: true, deckStrip: true, statusDots: true, crewFood: true, shipProp: true, mapTags: true, mapMarkets: true, mapFlights: true, planMyRocks: true, planMyShips: true, planOrbits: false, planFavs: false, planMarkets: false, planOtherShips: false, planAll: false, flightsFriendly: true, flightsNeutral: true, flightsHostile: true, flightsOther: true, tagCol_friendly: '#88e675', tagCol_neutral: '#ffd94f', tagCol_hostile: '#ff564d' };
+  const DEFAULTS = { sideButton: true, lotColours: true, hideUsedDeposits: true, autoSample: true, chainLink: true, deckStrip: true, statusDots: true, lotPins: true, crewFood: true, shipProp: true, mapTags: true, mapMarkets: true, mapFlights: true, planMyRocks: true, planMyShips: true, planOrbits: false, planFavs: false, planMarkets: false, planOtherShips: false, planAll: false, flightsFriendly: true, flightsNeutral: true, flightsHostile: true, flightsOther: true, tagCol_friendly: '#88e675', tagCol_neutral: '#ffd94f', tagCol_hostile: '#ff564d' };
 
   chrome.storage.sync.get(DEFAULTS, opts => {
     // Hand the choices to the page-side script (lotcolours.js) through a page attribute.
@@ -27,6 +27,7 @@
     hideUsed(() => opts.hideUsedDeposits !== false);
     autoSample(() => opts.autoSample !== false);
     tagBridge();
+    pinBridge();
     marketBridge(() => opts.mapMarkets !== false || opts.planMarkets === true);
     flightBridge(() => opts.mapFlights !== false || opts.planOtherShips === true);
   });
@@ -67,6 +68,33 @@
     };
     get(); timer = setInterval(get, 300000);
     chrome.storage.onChanged.addListener((ch, area) => { if (area === 'sync' && (ch.mapMarkets || ch.planMarkets)) setTimeout(get, 50); });
+  }
+
+  function pinBridge() {
+    // 🗒️ Sticky notes on lots (0.8.3): passes the notes to pins.js in the page, and keeps a note you write in the game
+    // until your Command Deck tab puts it on Skippys Sticky Wall (site.js). One storage entry per waiting note ('pinq:…').
+    const send = () => { try { chrome.storage.local.get(null, o => {
+      if (chrome.runtime.lastError) return;
+      const pins = [...(o.wallPins || [])], have = new Set(pins.map(p => p.id));
+      Object.keys(o).filter(k => k.startsWith('pinq:')).forEach(k => { if (!have.has(o[k].id)) pins.push(o[k]); });
+      window.postMessage({ yic: 'pins', pins }, location.origin);
+    }); } catch (e) {} };
+    chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && Object.keys(ch).some(k => k === 'wallPins' || k.startsWith('pinq:'))) send(); });
+    window.addEventListener('message', e => {
+      if (e.source !== window || !e.data || !/^pins?-/.test(e.data.yic || '')) return;
+      const d = e.data;
+      try {
+        if (!chrome.runtime || !chrome.runtime.id) throw new Error('gone');
+        if (d.yic === 'pins-get') send();
+        else if (d.yic === 'pin-open' && typeof d.id === 'string') chrome.runtime.sendMessage({ type: 'yic-note', id: d.id });
+        else if (d.yic === 'pin-add' && /^\d{5,16}$/.test(d.lot) && typeof d.text === 'string' && d.text.trim()) {
+          const id = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+          chrome.storage.local.set({ ['pinq:' + id]: { id, lot: d.lot, text: d.text.trim().slice(0, 200), rock: typeof d.rock === 'string' ? d.rock.slice(0, 60) : '', at: Date.now() } },
+            () => window.postMessage({ yic: 'pin-saved', ok: !chrome.runtime.lastError }, location.origin));
+        }
+      } catch (err) { window.postMessage({ yic: 'pin-saved', ok: false }, location.origin); }
+    });
+    send();
   }
 
   function tagBridge() {
