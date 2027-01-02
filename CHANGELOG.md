@@ -2,7 +2,7 @@
 
 Newest first. Version = the number in the site footer (it rises by one with every commit). Each change was tried on ?beta=1 first, then made live.
 
-## 1 Jan 2027 – 🗒️ Sticky notes on lots (needs extension 0.8.3, coming soon): click any lot, building or construction site in the game and pin a note to it. It goes on Skippys Sticky Wall, and a small yellow note marks the lot in the game. Hover to read it, click to open it on the wall. Help page updated.
+## 1 Jan 2027 – 🗒️ Sticky notes on lots (needs extension 0.8.3): click any lot, building or construction site in the game and pin a note to it. It goes on Skippys Sticky Wall, and a small yellow note marks the lot in the game. Hover to read it, click to open it on the wall. Help page updated.
 
 ## 1 Jan 2027 – 📦 Production: a process now starts only as many runs as will fit in the store they go to, and says so, instead of the whole approval failing ("inventory volume exceeded"). The rest stays in the plan to start when there's room. Help page updated.
 

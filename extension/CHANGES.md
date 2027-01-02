@@ -3,7 +3,7 @@
 The browser extension for https://your-command.adalia.academy and the Influence game.
 Newest first. Get it from the [Chrome Web Store](https://chromewebstore.google.com/detail/pbiobnkpgohjcpednldpopbkedlhgpcd) – updates arrive automatically.
 
-## 0.8.3 – coming soon
+## 0.8.3 – 2 Jan 2027
 - **Sticky notes on lots** – click any lot, building or construction site in the game and press "Pin a note" beside its lot number. The note goes on Skippys Sticky Wall in your Command Deck, and a small yellow note marks the lot in the game. Hover it to read it, click it to open it on the wall. Tick it done on the wall and the marker goes. Saved in your browser only.
 
 ## 0.8.2 – 28 Dec 2026
